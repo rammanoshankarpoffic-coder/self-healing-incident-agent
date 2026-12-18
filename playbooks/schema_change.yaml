@@ -1,0 +1,23 @@
+id: schema_change
+name: Schema or data-contract change
+failure_domain: schema_or_data_contract
+description: A producer changed a column, type or contract that a consumer relies on.
+match_signals: [column, schema, field, type mismatch, missing, not found, contract, cast, parse]
+hypothesis_templates:
+  - id: column_renamed_or_dropped
+    statement: An upstream producer renamed or dropped a column the consumer reads.
+    evidence_to_check:
+      - tool: get_changes
+        why: Find schema or migration changes before the failure.
+      - tool: search_logs
+        why: Find column-not-found or field-missing errors.
+  - id: type_changed
+    statement: A column type or format changed and broke parsing or casting.
+    evidence_to_check:
+      - tool: search_logs
+        why: Find cast, type or parse errors.
+      - tool: get_dependencies
+        why: Find which consumers read the changed table.
+strategy: >
+  Find the first consumer error, trace to the upstream table, and compare the
+  producer's recent changes with what the consumer expects.
