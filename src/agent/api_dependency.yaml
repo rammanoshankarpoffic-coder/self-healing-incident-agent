@@ -1,0 +1,19 @@
+id: api_dependency
+name: API failure, rate limit or dependency issue
+failure_domain: api_dependency
+description: An external or internal API failed, throttled us, or changed behavior.
+match_signals: [api, 429, rate limit, throttl, 500, 502, 503, retry, backoff, third-party, endpoint, response, quota, dependency]
+hypothesis_templates:
+  - id: rate_limited
+    statement: Request volume exceeded an API limit and calls were throttled.
+    evidence_to_check:
+      - tool: search_logs
+        why: Find 429 or throttle messages and their timing.
+      - tool: get_changes
+        why: Find changes that increased call volume or removed backoff.
+  - id: dependency_outage
+    statement: The upstream API had an outage or changed its response.
+    evidence_to_check:
+      - tool: search_logs
+        why: Find 5xx errors and unexpected response formats.
+strategy: Establish whether failures are caused by our call pattern or by the dependency itself.

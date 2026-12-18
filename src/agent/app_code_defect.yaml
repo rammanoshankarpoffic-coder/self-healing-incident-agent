@@ -1,0 +1,19 @@
+id: app_code_defect
+name: Framework or application-code defect
+failure_domain: app_code_defect
+description: A bug in application or framework code caused an exception or wrong behavior.
+match_signals: [exception, traceback, stack trace, nullpointer, keyerror, typeerror, attributeerror, regression, bug, unhandled, assertion, race condition]
+hypothesis_templates:
+  - id: regression_in_commit
+    statement: A recent commit introduced a defect in the failing code path.
+    evidence_to_check:
+      - tool: git_log
+        why: Find recent commits to the file named in the stack trace.
+      - tool: read_file
+        why: Read the failing function.
+  - id: unhandled_edge_case
+    statement: An older latent bug was triggered by a new input or condition.
+    evidence_to_check:
+      - tool: search_logs
+        why: Find the exact input or state at the time of the exception.
+strategy: Locate the failing line from the stack trace, then check blame and recent commits for it.

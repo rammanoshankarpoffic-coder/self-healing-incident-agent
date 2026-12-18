@@ -1,0 +1,19 @@
+id: data_quality
+name: Data quality or unexpected source data
+failure_domain: data_quality
+description: Source data contained unexpected values, volumes or formats.
+match_signals: [null, nulls, duplicate, outlier, anomaly, row count, drop in, spike, invalid, malformed, empty file, encoding, validation, freshness]
+hypothesis_templates:
+  - id: source_data_anomaly
+    statement: The source delivered abnormal data (volume, nulls, format) with no code change.
+    evidence_to_check:
+      - tool: search_logs
+        why: Find validation failures and row-count anomalies.
+      - tool: get_run_history
+        why: Compare recent row counts or sizes with earlier runs.
+  - id: upstream_extract_changed
+    statement: The upstream extract or ingestion logic changed what it delivers.
+    evidence_to_check:
+      - tool: get_changes
+        why: Find recent changes to the ingestion step.
+strategy: Compare the bad batch with earlier good batches, then find what differs at the source.
