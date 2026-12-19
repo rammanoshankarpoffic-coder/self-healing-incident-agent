@@ -32,12 +32,45 @@ def ledger_add(tool_result, excerpt: str) -> str:
     return stubs.ledger.add(tool_result, excerpt)
 
 
+def to_root_cause(rc: dict):
+    """Build C's real RootCause model from the agent's dict."""
+    from src.schemas.models import RootCause, Claim
+    claims = [
+        Claim(statement=str(s.get("step", "")),
+              evidence_ids=[str(e) for e in (s.get("evidence_ids") or [])],
+              quote=str(s.get("quote", "")))
+        for s in (rc.get("causal_chain") or [])
+    ]
+    ids = sorted({i for c in claims for i in c.evidence_ids})
+    return RootCause(
+        symptom=str(rc.get("symptom", "")),
+        cause=str(rc.get("underlying_cause", "")),
+        where=str(rc.get("where", "")),
+        causal_chain=[c.statement for c in claims],
+        claims=claims,
+        confidence=float(rc.get("confidence", 0) or 0),
+        evidence_ids=ids,
+        missing_evidence=[str(m) for m in (rc.get("missing_evidence") or [])],
+    )
+
+
 def ledger_validate(root_cause) -> list:
-    if _ledger is not None and hasattr(_ledger, "validate"):
-        return _ledger.validate(root_cause)
-    return stubs.ledger.validate(root_cause)
+    if _ledger is None or not hasattr(_ledger, "validate"):
+        return stubs.ledger.validate(root_cause)
+    try:
+        obj = to_root_cause(root_cause) if isinstance(root_cause, dict) else root_cause
+        return [str(p) for p in _ledger.validate(obj)]
+    except Exception as e:
+        return [f"could not validate root cause: {type(e).__name__}: {str(e)[:200]}"]
 
 
 def trace_log(event: dict) -> None:
     if _trace is not None and hasattr(_trace, "log"):
         _trace.log(event)
+
+
+def start_incident(incident_id: str, out_dir: str) -> None:
+    if _ledger is not None and hasattr(_ledger, "reset"):
+        _ledger.reset()
+    if _trace is not None and hasattr(_trace, "start"):
+        _trace.start(incident_id, out_dir=out_dir)

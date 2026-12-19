@@ -4,4 +4,4 @@ requests
 pyyaml
 pydantic
 langgraph
-pytest
+pytestjinja2

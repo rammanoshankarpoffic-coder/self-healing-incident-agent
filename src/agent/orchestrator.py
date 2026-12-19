@@ -230,6 +230,7 @@ def enforce_honesty(rc: dict, problems: list[str]) -> dict:
 # ---------- main flow ----------
 def investigate(bundle: str, signal: str = "", out_dir: str | None = None) -> dict:
     state = State(bundle, signal)
+    deps.start_incident(Path(bundle).name, out_dir or "out")
     deps.load_bundle(bundle)
     state.tool_specs = deps.list_tools()
     state.tool_names = {t["name"] for t in state.tool_specs}
