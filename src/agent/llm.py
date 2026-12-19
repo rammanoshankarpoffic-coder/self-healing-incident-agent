@@ -98,13 +98,19 @@ def _call_ollama(model, seed, system, prompt, json_mode):
 
 
 def generate(prompt: str, system: str = "", json_mode: bool = False,
-             use_cache: bool = True, retries: int = 3) -> str:
-    """Send one prompt to the configured model and return the text."""
+             use_cache: bool = True, retries: int = 6) -> str:
+    """Send one prompt to the configured model and return the text.
+    On overload (503/429) it waits longer each time and rotates through
+    LLM_FALLBACK_MODELS (comma separated, optional) if you set them."""
     s = _settings()
     provider = s["provider"]
-    model = s["ollama_model"] if provider == "ollama" else s["model"]
+    primary = s["ollama_model"] if provider == "ollama" else s["model"]
+    fallbacks = []
+    if provider == "gemini":
+        fallbacks = [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", "").split(",") if m.strip()]
+    models = [primary] + fallbacks
 
-    path = _cache_path(provider, model, system, prompt, json_mode)
+    path = _cache_path(provider, primary, system, prompt, json_mode)
     if use_cache and path.exists():
         USAGE.cache_hits += 1
         return json.loads(path.read_text(encoding="utf-8"))["text"]
@@ -112,6 +118,7 @@ def generate(prompt: str, system: str = "", json_mode: bool = False,
     call = _call_ollama if provider == "ollama" else _call_gemini
     last_err = None
     for attempt in range(retries):
+        model = models[attempt % len(models)]
         try:
             text, tin, tout = call(model, s["seed"], system, prompt, json_mode)
             USAGE.calls += 1
@@ -122,7 +129,9 @@ def generate(prompt: str, system: str = "", json_mode: bool = False,
                 CACHE_DIR.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps({"text": text}), encoding="utf-8")
             return text
-        except Exception as e:  # rate limits, network blips
+        except Exception as e:
             last_err = e
-            time.sleep(2 ** attempt * 2)
+            wait = min(60, 5 * 2 ** attempt)
+            print(f"  [llm] {model} failed ({str(e)[:80]}...). Retrying in {wait}s")
+            time.sleep(wait)
     raise RuntimeError(f"LLM call failed after {retries} attempts: {last_err}")
