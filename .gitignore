@@ -228,3 +228,4 @@ venv/
 out/
 .cache/
 sample_incidents/_scratch/
+output/

@@ -4,3 +4,4 @@ requests
 pyyaml
 pydantic
 langgraph
+pytest

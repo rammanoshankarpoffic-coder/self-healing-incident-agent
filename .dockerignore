@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+.venv
+venv
+output
+__pycache__
+*.pyc
+.pytest_cache
+**/expected_answer.json

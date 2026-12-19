@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident {{ p.incident.incident_id }} - approval package</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+{% macro evlinks(ids) %}{% for i in ids %}<a class="ev" href="#ev-{{ i }}">{{ i }}</a>{% if not loop.last %} {% endif %}{% else %}<span class="muted">none</span>{% endfor %}{% endmacro %}
+<header>
+  <div class="top">
+    <h1>Incident {{ p.incident.incident_id }}</h1>
+    <span class="badge status">PENDING HUMAN DECISION</span>
+    <span class="badge sev-{{ p.incident.severity.level }}">Severity: {{ p.incident.severity.level }}</span>
+    {% if not p.incident.is_real_incident %}<span class="badge">Judged a false alarm</span>{% endif %}
+  </div>
+  <p class="muted">Domain: {{ p.incident.failure_domain }} &middot; generated {{ generated }} &middot; The agent is read-only: nothing described here has been applied.</p>
+</header>
+<main>
+<section aria-label="Summary">
+  <div class="grid">
+    <div class="card">
+      <h2>What broke</h2>
+      <p class="big">{{ p.root_cause.symptom if p.root_cause else p.incident.signal_summary }}</p>
+      <p class="muted">First affected component: {{ p.incident.first_affected_component }}{% if p.root_cause %}<br>Where: {{ p.root_cause.where }}{% endif %}</p>
+    </div>
+    <div class="card">
+      <h2>Why</h2>
+      {% if p.root_cause %}<p class="big">{{ p.root_cause.cause }}</p>{% else %}<p class="muted">No root cause established yet.</p>{% endif %}
+    </div>
+    <div class="card">
+      <h2>What to change</h2>
+      {% if p.recommendation %}
+      <p class="big">{{ p.recommendation.action_type }}: {{ p.recommendation.target }}</p>
+      <span class="notapplied">NOT APPLIED</span>
+      {% else %}<p class="muted">No recommendation in this package.</p>{% endif %}
+    </div>
+    <div class="card conf-{{ conf_level }}">
+      <h2>Confidence</h2>
+      {% if conf is not none %}
+      <p class="big">{{ conf_pct }}% ({{ conf_level }})</p>
+      <div class="bar"><span style="width:{{ conf_pct }}%"></span></div>
+      {% if p.root_cause.missing_evidence %}<p class="muted">Still missing: {{ p.root_cause.missing_evidence | join("; ") }}</p>{% endif %}
+      {% else %}<p class="muted">Not assessed.</p>{% endif %}
+    </div>
+  </div>
+  {% if flags %}
+  <div class="banner"><strong>Untrusted-data warning.</strong> {{ flags | length }} prompt-injection attempt(s) were detected in source data. They were treated as data, not instructions, and were not followed.
+    <ul>{% for f in flags %}<li><code>{{ f }}</code></li>{% endfor %}</ul></div>
+  {% endif %}
+  {% if problems %}
+  <div class="banner"><strong>Evidence checks failed.</strong> Treat this analysis with caution.
+    <ul>{% for q in problems %}<li>{{ q }}</li>{% endfor %}</ul></div>
+  {% endif %}
+</section>
+
+<section aria-label="Details">
+<details><summary>Incident details</summary><div class="body">
+  <p><strong>Signal:</strong> {{ p.incident.signal_summary }}</p>
+  <p><strong>Severity justification:</strong> {{ p.incident.severity.justification }}{% if p.incident.severity.sla_breached is not none %} (SLA breached: {{ "yes" if p.incident.severity.sla_breached else "no" }}){% endif %}</p>
+  {% if p.incident.detection_rationale %}<p><strong>Detection:</strong> {{ p.incident.detection_rationale }}</p>{% endif %}
+  <p><strong>Blast radius:</strong> {{ p.incident.blast_radius | join(", ") if p.incident.blast_radius else "none identified" }}</p>
+  {% if p.incident.related_alert_ids %}<p><strong>Related alerts:</strong> {{ p.incident.related_alert_ids | join(", ") }}</p>{% endif %}
+</div></details>
+
+<details><summary>Timeline ({{ timeline | length }})</summary><div class="body">
+  {% if timeline %}<table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+  {% for t in timeline %}<tr><td>{{ t.timestamp }}</td><td>{{ t.component }}</td><td>{{ t.description }}</td><td>{{ evlinks(t.evidence_ids) }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="muted">No timeline recorded.</p>{% endif %}
+</div></details>
+
+<details><summary>Hypotheses opened and closed ({{ p.hypotheses | length }})</summary><div class="body">
+  {% for h in p.hypotheses %}
+  <p><strong>{{ h.hypothesis_id }}</strong> <span class="st-{{ h.status }}">[{{ h.status }}]</span> {{ h.statement }}<br>
+  <span class="muted">opened {{ h.opened_at }}{% if h.closed_at %}, closed {{ h.closed_at }}{% endif %}</span><br>
+  Supporting: {{ evlinks(h.supporting_evidence_ids) }} &middot; Refuting: {{ evlinks(h.refuting_evidence_ids) }}
+  {% if h.rationale %}<br>Why: {{ h.rationale }}{% endif %}</p>
+  {% else %}<p class="muted">No hypotheses recorded.</p>{% endfor %}
+</div></details>
+
+{% if p.root_cause %}
+<details><summary>Root cause and causal chain</summary><div class="body">
+  <p><strong>Symptom:</strong> {{ p.root_cause.symptom }}</p>
+  <p><strong>Cause:</strong> {{ p.root_cause.cause }}</p>
+  <p><strong>Where:</strong> {{ p.root_cause.where }}</p>
+  {% if p.root_cause.causal_chain %}<p><strong>Causal chain (cause to symptom):</strong></p><ol>{% for s in p.root_cause.causal_chain %}<li>{{ s }}</li>{% endfor %}</ol>{% endif %}
+  {% if p.root_cause.claims %}<p><strong>Claims and their evidence:</strong></p>
+  <ul>{% for c in p.root_cause.claims %}<li>{{ c.statement }} ({{ evlinks(c.evidence_ids) }}){% if c.quote %}<pre>{{ c.quote }}</pre>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if p.root_cause.missing_evidence %}<p><strong>Missing evidence:</strong></p><ul>{% for m in p.root_cause.missing_evidence %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+</div></details>
+{% endif %}
+
+<details><summary>Evidence ({{ p.evidence | length }})</summary><div class="body">
+  {% for e in p.evidence %}
+  <div id="ev-{{ e.evidence_id }}">
+    <p><strong>{{ e.evidence_id }}</strong> &middot; {{ e.tool }} &middot;
+    {% if e.source_ref is url %}<a href="{{ e.source_ref }}" rel="noopener noreferrer">{{ e.source_ref }}</a>{% else %}<code>{{ e.source_ref }}</code>{% endif %}
+    &middot; <span class="muted">{{ e.timestamp }}</span>
+    {% if e.injection_flags %}<span class="badge sev-high">contains injection attempt</span>{% endif %}</p>
+    <pre>{{ e.excerpt }}</pre>
+  </div>
+  {% else %}<p class="muted">No evidence recorded.</p>{% endfor %}
+</div></details>
+
+{% if p.recommendation %}
+<details><summary>Recommendation <span class="notapplied">NOT APPLIED</span></summary><div class="body">
+  <p><strong>Type:</strong> {{ p.recommendation.action_type }} &middot; <strong>Target:</strong> {{ p.recommendation.target }}</p>
+  <pre>{{ p.recommendation.proposed_change }}</pre>
+</div></details>
+<details><summary>Risks and impact</summary><div class="body">
+  <p><strong>Risks:</strong></p><ul>{% for r in p.recommendation.risks %}<li>{{ r }}</li>{% else %}<li class="muted">none listed</li>{% endfor %}</ul>
+  <p><strong>Impacted components:</strong> {{ p.recommendation.impacted_components | join(", ") if p.recommendation.impacted_components else "none listed" }}</p>
+</div></details>
+<details><summary>Validation and rollback</summary><div class="body">
+  <p><strong>How to validate:</strong> {{ p.recommendation.validation_approach or "not provided" }}</p>
+  <p><strong>Rollback:</strong> {{ p.recommendation.rollback or "not provided" }}</p>
+</div></details>
+{% endif %}
+
+{% if p.usage %}
+<details><summary>Usage declaration</summary><div class="body">
+  <p>Input tokens: {{ p.usage.input_tokens }} &middot; Output tokens: {{ p.usage.output_tokens }} &middot; Tool calls: {{ p.usage.tool_calls }} &middot; Wall clock: {{ p.usage.wall_clock_seconds }} s</p>
+  <p>Models: {% for m in p.usage.models %}{{ m.name }} {{ m.version }}{% if not loop.last %}, {% endif %}{% else %}none{% endfor %}
+  &middot; External services: {{ p.usage.external_services | join(", ") if p.usage.external_services else "none declared" }}</p>
+</div></details>
+{% endif %}
+
+<details open><summary>Decision (display only)</summary><div class="body">
+  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+  <div class="buttons">
+    <button type="button" disabled>Approve</button>
+    <button type="button" disabled>Reject</button>
+    <button type="button" disabled>Request more investigation</button>
+  </div>
+</div></details>
+</section>
+</main>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> ({{ event_count }} events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+</body>
+</html>
