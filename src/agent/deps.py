@@ -73,4 +73,10 @@ def start_incident(incident_id: str, out_dir: str) -> None:
     if _ledger is not None and hasattr(_ledger, "reset"):
         _ledger.reset()
     if _trace is not None and hasattr(_trace, "start"):
+        from pathlib import Path
         _trace.start(incident_id, out_dir=out_dir)
+        # C's start() nests the file under <out_dir>/<incident_id>/.
+        # Point the tracer straight at <out_dir>/trace.jsonl instead,
+        # which is where the renderer looks.
+        if hasattr(_trace, "Tracer"):
+            _trace._current = _trace.Tracer(incident_id, Path(out_dir) / "trace.jsonl")
