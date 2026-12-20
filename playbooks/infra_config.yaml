@@ -1,0 +1,19 @@
+id: infra_config
+name: Infrastructure or configuration change
+failure_domain: infra_config
+description: A deployment, environment variable, scaling or infrastructure setting changed behavior.
+match_signals: [deploy, deployment, config, environment variable, env var, terraform, scaling, memory, cpu, container, image, version, rollout, replica]
+hypothesis_templates:
+  - id: bad_deployment
+    statement: A recent deployment or image change introduced the fault.
+    evidence_to_check:
+      - tool: get_changes
+        why: Find deployments shortly before the first anomaly.
+      - tool: git_show
+        why: Inspect what the suspect change modified.
+  - id: config_drift
+    statement: A configuration value differs from its previous or expected setting.
+    evidence_to_check:
+      - tool: get_config
+        why: Read the current config for the affected component.
+strategy: Align the first anomaly time with the nearest preceding change and inspect that change.

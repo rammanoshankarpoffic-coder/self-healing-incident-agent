@@ -1,0 +1,19 @@
+id: gcp_service
+name: GCP service degradation or misconfiguration
+failure_domain: gcp_service
+description: A cloud service was degraded, throttled, or misconfigured.
+match_signals: [gcp, bigquery, pubsub, dataflow, cloud storage, gcs, composer, quota, region, service unavailable, 503, slots, bucket]
+hypothesis_templates:
+  - id: service_config_changed
+    statement: A service setting (quota, region, retention, subscription, bucket policy) was changed.
+    evidence_to_check:
+      - tool: get_changes
+        why: Find configuration changes to the service.
+      - tool: get_config
+        why: Read the current configuration of the affected component.
+  - id: service_degradation
+    statement: The service itself was degraded or quota-limited.
+    evidence_to_check:
+      - tool: search_logs
+        why: Look for 5xx, quota exceeded or resource exhausted messages.
+strategy: Separate platform-side degradation from our own configuration, using change history and timing.

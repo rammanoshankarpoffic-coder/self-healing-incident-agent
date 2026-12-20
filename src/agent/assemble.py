@@ -1,0 +1,155 @@
+"""Turn the agent's result dict into C's ApprovalPackage and render it.
+Level 1: no recommendation yet (recommendation=None). Status is always
+pending_human_decision (the model enforces it)."""
+from datetime import datetime, timezone
+from typing import get_args
+
+from . import deps
+from src.schemas.models import (ApprovalPackage, Incident, Severity,
+                                Hypothesis, TimelineEvent)
+
+DOMAINS = ["data_pipeline", "schema_or_contract_change", "sql_or_transformation",
+           "gcp_service", "auth_permissions_connectivity",
+           "infrastructure_or_config_change", "api_failure_or_rate_limit",
+           "data_quality_or_source_data", "framework_or_application_code",
+           "other_unclassified"]
+
+# keyword rules, checked in order (generic, not tied to any incident)
+DOMAIN_RULES = [
+    ("schema_or_contract_change", ["schema", "contract"]),
+    ("sql_or_transformation", ["sql", "transform"]),
+    ("gcp_service", ["gcp", "cloud"]),
+    ("auth_permissions_connectivity", ["auth", "permission", "connectiv", "iam"]),
+    ("infrastructure_or_config_change", ["infra", "config", "deploy"]),
+    ("api_failure_or_rate_limit", ["api", "rate", "dependency"]),
+    ("data_quality_or_source_data", ["quality", "source"]),
+    ("framework_or_application_code", ["app_code", "application", "framework", "code"]),
+    ("data_pipeline", ["pipeline"]),
+]
+SEVERITY = {"p1": "critical", "p2": "high", "p3": "medium", "p4": "low"}
+
+
+def map_domain(text: str) -> str:
+    t = (text or "").lower()
+    if t in DOMAINS:
+        return t
+    for domain, keys in DOMAIN_RULES:
+        if any(k in t for k in keys):
+            return domain
+    return "other_unclassified"
+
+
+def map_severity(text: str) -> str:
+    t = (text or "").strip().lower()
+    if t in ("low", "medium", "high", "critical"):
+        return t
+    return SEVERITY.get(t[:2], "medium")
+
+
+def _literals(tp) -> list:
+    out = []
+    for a in get_args(tp):
+        out += _literals(a) if get_args(a) else [a]
+    return [o for o in out if isinstance(o, str)]
+
+
+def map_hyp_status(value: str) -> str:
+    options = _literals(Hypothesis.model_fields["status"].annotation)
+    v = (value or "open").lower()
+    if not options:
+        return v
+    wanted = {"confirmed": ("confirm", "support"),
+              "rejected": ("reject", "refut", "disprov")}.get(v, ("open", "investig", "pending"))
+    for w in wanted:
+        for o in options:
+            if o.lower().startswith(w):
+                return o
+    return options[0]
+
+
+def _ledger_evidence() -> list:
+    led = getattr(deps, "_ledger", None)
+    if led is not None and hasattr(led, "get_ledger"):
+        return led.get_ledger().export()
+    return []
+
+
+def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
+    warnings = []
+    tri = result.get("incident") or {}
+    component = str(tri.get("first_affected_component") or "unknown")
+
+    incident = Incident(
+        incident_id=incident_id,
+        signal_summary=str(tri.get("symptom") or "unknown"),
+        is_real_incident=tri.get("is_real_incident") is not False,
+        detection_rationale=str(tri.get("reasoning") or ""),
+        failure_domain=map_domain(tri.get("failure_domain", "")),
+        severity=Severity(level=map_severity(tri.get("severity", "")),
+                          justification=str(tri.get("severity_justification") or "not provided")),
+        first_affected_component=component,
+    )
+    run_started = str(result.get("started_at") or datetime.now(timezone.utc).isoformat())
+    run_finished = datetime.now(timezone.utc).isoformat()
+
+    hyps = []
+    for h in result.get("hypotheses", []):
+        try:
+            status = map_hyp_status(h.get("status"))
+            closed = status.lower().startswith(("confirm", "reject", "clos", "refut"))
+            hyps.append(Hypothesis(hypothesis_id=str(h.get("id")),
+                                   statement=str(h.get("statement", "")),
+                                   status=status,
+                                   opened_at=run_started,
+                                   closed_at=(run_finished if closed else None),
+                                   rationale=str(h.get("reason", ""))))
+        except Exception as e:
+            warnings.append(f"hypothesis {h.get('id')} skipped: {str(e)[:150]}")
+
+    timeline = []
+    for t in result.get("timeline", []):
+        try:
+            timeline.append(TimelineEvent(timestamp=str(t.get("time", "")),
+                                          component=component,
+                                          description=str(t.get("event", "")),
+                                          evidence_ids=[str(t.get("evidence_id"))]))
+        except Exception as e:
+            warnings.append(f"timeline event skipped: {str(e)[:150]}")
+
+    rc = result.get("root_cause") or None
+    root = deps.to_root_cause(rc) if rc else None
+
+    usage = None
+    if tracker is not None:
+        try:
+            u = result.get("usage", {})
+            models = u.get("models") or ["unknown"]
+            for i, m in enumerate(models):
+                tracker.record_model_call(m, "api", u.get("input_tokens", 0) if i == 0 else 0,
+                                          u.get("output_tokens", 0) if i == 0 else 0)
+            for e in result.get("evidence", {}).values():
+                tracker.record_tool_call(e.get("tool", "tool"))
+            usage = tracker.stop_and_declare()
+        except Exception as e:
+            warnings.append(f"usage declaration failed: {type(e).__name__}: {str(e)[:150]}")
+
+    pkg = ApprovalPackage(
+        incident=incident, timeline=timeline, hypotheses=hyps,
+        evidence=_ledger_evidence(), root_cause=root, recommendation=None,
+        injection_flags=list(result.get("injection_flags", [])), usage=usage,
+        created_at=datetime.now(timezone.utc).isoformat(),
+    )
+
+    led = getattr(deps, "_ledger", None)
+    if led is not None and hasattr(led, "validate_package"):
+        try:
+            warnings += [f"package check: {p}" for p in led.validate_package(pkg)]
+        except Exception as e:
+            warnings.append(f"validate_package failed: {str(e)[:150]}")
+
+    try:
+        from src.outputs import render
+        render(pkg, out_dir)
+    except Exception as e:
+        warnings.append(f"render failed: {type(e).__name__}: {str(e)[:300]}")
+    return pkg, warnings

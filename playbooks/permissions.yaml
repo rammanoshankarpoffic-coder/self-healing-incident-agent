@@ -1,0 +1,26 @@
+id: permissions
+name: Authentication, permissions or connectivity
+failure_domain: auth_permissions_connectivity
+description: Access was denied, a credential expired, or a network path broke.
+match_signals: [denied, forbidden, 403, 401, unauthorized, permission, credential, token, expired, timeout, unreachable, connection refused]
+hypothesis_templates:
+  - id: permission_revoked
+    statement: A role or permission was removed or changed for a service account.
+    evidence_to_check:
+      - tool: get_changes
+        why: Find IAM, role or policy changes before the failure.
+      - tool: search_logs
+        why: Find permission-denied errors and the identity involved.
+  - id: credential_expired
+    statement: A token, key or secret expired or was rotated.
+    evidence_to_check:
+      - tool: search_logs
+        why: Find authentication failures and expiry messages.
+  - id: network_path_broken
+    statement: A firewall, DNS or network configuration change blocked connectivity.
+    evidence_to_check:
+      - tool: get_changes
+        why: Find network or firewall changes.
+strategy: >
+  Identify the denied identity and resource, then find the change or expiry
+  that removed its access.

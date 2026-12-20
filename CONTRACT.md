@@ -26,6 +26,8 @@ Tools entry point (B): src/tools/registry.py
 
 &#x20; list\_tools() -> list of {name, description, args\_schema}
 
+&#x20; load\_bundle(path: str) -> None   # points all tools at one incident bundle
+
 
 
 Safety (C):
