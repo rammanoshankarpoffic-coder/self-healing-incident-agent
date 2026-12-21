@@ -184,8 +184,14 @@ running with empty input, it is still an intermediate step: set needs_more_inves
 and request calls on what happened BEFORE it (changes, schedules, run history, upstream
 dependencies, timeline). Check that the order of events in time supports your causal chain.
 Treat items that do not fit the timeline as possible red herrings and say so.
+Also ask: why was this not caught or blocked earlier? Check configuration and validation settings of
+the first affected component (read_file, get_config) and include any setting that let the fault pass.
 Never state that one event happened before or after another unless you cite both timestamps in
 the quote or step text. If the evidence does not show the order, list it under missing_evidence.
+Always list in missing_evidence anything you did not directly verify (for example exact counts,
+the full text of a change, or logs you could not retrieve). Do not return an empty list unless
+every causal step is backed by a verified quote. Distinguish red herrings (events that do not fit
+the timeline or numbers) from the cause, and name them in the causal chain notes.
 Return JSON: {{
  "hypothesis_updates": [{{"id": str, "status": "confirmed|rejected|open", "reason": str}}],
  "root_cause": {{"symptom": str, "underlying_cause": str, "where": str,
@@ -284,6 +290,8 @@ def investigate(bundle: str, signal: str = "", out_dir: str | None = None) -> di
                                 "next_calls": [c.get("tool") for c in calls]})
             state.log("loop_back", to="investigate", reason=state.loops[-1]["reason"])
         rc = enforce_honesty(rc, verify_root_cause(state, rc))
+        if rc.get("symptom"):
+            state.triage["symptom"] = rc["symptom"]
         timeline = [t for t in timeline if t.get("evidence_id") in state.evidence]
 
     result = {
