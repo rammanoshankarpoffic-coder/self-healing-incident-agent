@@ -1,0 +1,20 @@
+[
+  {
+    "timestamp": "2026-12-08T10:00:00Z",
+    "component": "orders_ingest",
+    "type": "deploy",
+    "description": "orders_ingest v5.1.0: idempotency key on event_id"
+  },
+  {
+    "timestamp": "2026-12-09T12:00:00Z",
+    "component": "finance_reconciliation",
+    "type": "config_change",
+    "description": "Airflow variable recon_tolerance_pct re-saved at 1.0 (value unchanged, formatting only)"
+  },
+  {
+    "timestamp": "2026-12-09T15:40:12Z",
+    "component": "revenue_aggregator",
+    "type": "deploy",
+    "description": "Release v3.4.0: refactor the dedupe step to run before aggregation (memory and speed). Released by sanjay.iyer@acme-retail.example"
+  }
+]

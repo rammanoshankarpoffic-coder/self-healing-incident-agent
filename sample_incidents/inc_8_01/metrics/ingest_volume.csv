@@ -1,0 +1,8 @@
+timestamp,component,metric,value
+2026-12-11T02:12:00Z,apac_orders_ingest,rows_loaded,49980
+2026-12-12T02:12:00Z,apac_orders_ingest,rows_loaded,47310
+2026-12-13T02:12:00Z,apac_orders_ingest,rows_loaded,50877
+2026-12-14T02:12:00Z,apac_orders_ingest,rows_loaded,51904
+2026-12-15T02:12:00Z,apac_orders_ingest,rows_loaded,61
+2026-12-14T02:12:00Z,apac_orders_ingest,rows_rejected,0
+2026-12-15T02:12:00Z,apac_orders_ingest,rows_rejected,48211

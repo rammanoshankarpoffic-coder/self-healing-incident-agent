@@ -1,0 +1,23 @@
+[
+  {
+    "alert_id": "AL-8101",
+    "timestamp": "2026-12-15T04:00:00Z",
+    "component": "emea_orders_ingest",
+    "severity": "WARNING",
+    "message": "Late file: EMEA export arrived 40 minutes after the expected time"
+  },
+  {
+    "alert_id": "AL-8102",
+    "timestamp": "2026-12-15T06:10:00Z",
+    "component": "revenue_daily",
+    "severity": "ERROR",
+    "message": "Revenue anomaly: region=APAC dt=2026-12-15 revenue_usd=0 (7-day average 1,920,400)"
+  },
+  {
+    "alert_id": "AL-8103",
+    "timestamp": "2026-12-15T06:15:00Z",
+    "component": "exec_dashboard",
+    "severity": "WARNING",
+    "message": "Total revenue tile is down 31% versus the previous day"
+  }
+]

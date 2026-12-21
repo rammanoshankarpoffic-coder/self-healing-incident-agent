@@ -1,0 +1,45 @@
+[
+  {
+    "run_id": "apac-20261213",
+    "pipeline": "apac_orders_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-13T02:10:00Z",
+    "end_time": "2026-12-13T02:11:25Z",
+    "rows_loaded": 50877,
+    "rows_rejected": 0
+  },
+  {
+    "run_id": "apac-20261214",
+    "pipeline": "apac_orders_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-14T02:10:00Z",
+    "end_time": "2026-12-14T02:11:20Z",
+    "rows_loaded": 51904,
+    "rows_rejected": 0
+  },
+  {
+    "run_id": "apac-20261215",
+    "pipeline": "apac_orders_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-15T02:10:00Z",
+    "end_time": "2026-12-15T02:11:22Z",
+    "rows_loaded": 61,
+    "rows_rejected": 48211
+  },
+  {
+    "run_id": "emea-20261215",
+    "pipeline": "emea_orders_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-15T04:12:00Z",
+    "end_time": "2026-12-15T04:13:50Z",
+    "rows_loaded": 39880,
+    "rows_rejected": 0
+  },
+  {
+    "run_id": "rev-20261215",
+    "pipeline": "revenue_daily",
+    "status": "SUCCESS",
+    "start_time": "2026-12-15T06:00:03Z",
+    "end_time": "2026-12-15T06:00:41Z"
+  }
+]

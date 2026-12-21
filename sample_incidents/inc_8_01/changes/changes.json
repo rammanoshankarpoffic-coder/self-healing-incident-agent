@@ -1,0 +1,20 @@
+[
+  {
+    "timestamp": "2026-12-13T11:00:00Z",
+    "component": "exec_dashboard",
+    "type": "deploy",
+    "description": "exec_dashboard v7: add region filter"
+  },
+  {
+    "timestamp": "2026-12-14T08:30:00Z",
+    "component": "emea_orders_ingest",
+    "type": "config_change",
+    "description": "emea_orders_ingest retry delay changed from 60s to 120s"
+  },
+  {
+    "timestamp": "2026-12-14T21:05:00Z",
+    "component": "apac_erp_export",
+    "type": "ticket",
+    "description": "Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN). Requested by priya.menon@acme-retail.example. No schema change."
+  }
+]

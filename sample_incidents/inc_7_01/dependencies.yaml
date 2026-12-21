@@ -1,0 +1,6 @@
+carrier_api: {downstream: [shipment_enricher]}
+order_events: {downstream: [shipment_enricher]}
+shipment_enricher: {upstream: [carrier_api, order_events], downstream: [enriched_shipments]}
+warehouse_bq: {downstream: [enriched_shipments]}
+enriched_shipments: {upstream: [shipment_enricher, warehouse_bq], downstream: [delivery_dashboard]}
+delivery_dashboard: {upstream: [enriched_shipments]}

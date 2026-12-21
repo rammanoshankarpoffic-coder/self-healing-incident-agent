@@ -1,0 +1,6 @@
+timestamp,component,metric,value
+2026-12-08T02:03:00Z,feed_loader,rows_loaded,17980
+2026-12-09T02:03:00Z,feed_loader,rows_loaded,18115
+2026-12-10T02:03:00Z,feed_loader,rows_loaded,18442
+2026-12-11T02:03:00Z,feed_loader,rows_loaded,0
+2026-12-11T02:31:00Z,feed_loader,load_failures,2
