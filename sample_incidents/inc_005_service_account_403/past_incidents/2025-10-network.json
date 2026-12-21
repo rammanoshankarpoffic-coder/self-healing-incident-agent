@@ -1,0 +1,7 @@
+{
+  "id": "INC-0911",
+  "title": "Intermittent connection resets to metrics endpoint",
+  "date": "2025-10-04",
+  "root_cause": "firewall rule too strict for statsd port",
+  "resolution": "opened the port; job was never affected"
+}

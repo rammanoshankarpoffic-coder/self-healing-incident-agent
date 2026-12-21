@@ -1,0 +1,12 @@
+orders_db:
+  downstream: [extract_orders]
+extract_orders:
+  downstream: [raw_orders]
+raw_orders:
+  downstream: [transform_sales]
+transform_sales:
+  downstream: [mart_daily_sales]
+mart_daily_sales:
+  downstream: [dashboard_sales]
+inventory_sync:
+  downstream: [dashboard_sales]

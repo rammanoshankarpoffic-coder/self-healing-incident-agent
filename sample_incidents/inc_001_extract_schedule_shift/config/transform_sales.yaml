@@ -1,0 +1,6 @@
+name: transform_sales
+input_table: raw.orders
+partition: business_date = run_date - 1
+output_table: mart.daily_sales
+row_count_guard: disabled
+retries: 2

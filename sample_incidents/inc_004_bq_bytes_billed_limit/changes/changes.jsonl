@@ -1,0 +1,2 @@
+{"ts": "2026-12-08T09:00:00Z", "id": "TF-912", "type": "infra", "service": "dataflow_stock_stream", "message": "terraform apply: dataflow max_workers 8 -> 12", "author": "ravi.k"}
+{"ts": "2026-12-09T15:00:00Z", "id": "TF-918", "type": "infra", "service": "bigquery", "message": "terraform apply: cost control FIN-77 - default maximum_bytes_billed set to 1000000000 for project analytics-prod", "author": "finops-bot"}

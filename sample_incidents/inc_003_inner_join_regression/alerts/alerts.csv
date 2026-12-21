@@ -1,0 +1,4 @@
+alert_id,time,severity,service,message
+a-3003,2026-12-10T01:40:00Z,WARNING,ingest_customers,customers file arrived 12 minutes late
+a-3001,2026-12-10T06:40:00Z,WARNING,mart_daily_sales,row_count anomaly: 62015 vs 7-day avg 99870 (-37.9%)
+a-3002,2026-12-10T09:10:00Z,ERROR,finance_report,reconciliation mismatch: report revenue 1.21M vs payment gateway 1.95M (-37.9%)

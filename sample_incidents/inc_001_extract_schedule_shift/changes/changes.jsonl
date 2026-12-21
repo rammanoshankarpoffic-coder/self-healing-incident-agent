@@ -1,0 +1,3 @@
+{"ts": "2026-12-08T10:00:00Z", "change_id": "CHG-2225", "type": "config", "service": "inventory_sync", "message": "inventory_sync batch size 500 -> 1000", "author": "ravi.k"}
+{"ts": "2026-12-09T14:05:00Z", "change_id": "CHG-2229", "type": "deploy", "service": "dashboard_sales", "message": "update chart palette for Sales Overview", "author": "mei.l"}
+{"ts": "2026-12-09T17:42:00Z", "change_id": "CHG-2231", "type": "deploy", "service": "scheduler", "message": "Deploy platform-schedules: stagger nightly extract jobs to reduce source DB load", "author": "priya.n"}

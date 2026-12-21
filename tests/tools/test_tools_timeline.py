@@ -51,7 +51,7 @@ def test_timeline_filters(b):
 def test_timeline_limit_keeps_priority(b):
     c = call_tool("build_timeline", limit=3).content
     assert "showing 3" in c.splitlines()[0]
-    assert "retry" not in c and "change role binding" in c       # low-priority WARNING log dropped
+    assert "retry" not in c and "table stale" in c and "started" not in c   # WARNING log dropped; recent high-priority kept
 
 
 def test_timeline_empty(tmp_path):

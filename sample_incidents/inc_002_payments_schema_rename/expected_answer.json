@@ -1,0 +1,28 @@
+{
+  "_sentinel": "HIDDEN-ANSWER-SENTINEL",
+  "failure_class": "schema_or_contract_change",
+  "first_affected_component": "load_payments (schema drift)",
+  "symptom": "mart_revenue revenue_usd is NULL for every row; finance dashboard KPI empty",
+  "root_cause": "Payments partner released export v2 renaming 'amount' to 'amount_minor' (PAY-481, not actioned). load_payments has allow_missing_columns=true so it loaded NULL amounts and succeeded; fx_normalize then produced NULL revenue.",
+  "where": "load_payments mapping/config (config/load_payments.yaml) vs data contract payments_export v1",
+  "causal_chain": [
+    "partner renamed amount -> amount_minor",
+    "loader loaded NULL amount (allow_missing_columns)",
+    "fx_normalize skipped conversion on NULL amounts",
+    "mart_revenue null rate 100%",
+    "dashboard KPI empty"
+  ],
+  "key_evidence": [
+    "changes/changes.json PAY-481",
+    "logs/load_payments.log schema drift warning",
+    "config/contracts/payments_export.yaml",
+    "config/load_payments.yaml allow_missing_columns",
+    "logs/fx_normalize.log NULL amount warning"
+  ],
+  "red_herrings": [
+    "fx_rates_cache slow refresh warning",
+    "CHG-3310 EUR rounding change",
+    "pandas bump commit"
+  ],
+  "recommended_fix": "Map amount_minor/100 to amount in the load, update contract to v2, make missing required columns a hard failure, reload 2026-12-10 and rerun fx_normalize."
+}
