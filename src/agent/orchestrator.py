@@ -16,7 +16,7 @@ from .playbooks import select_playbooks, hypotheses_from
 
 MAX_ROUNDS = 3
 MAX_CALLS_PER_ROUND = 4
-EXCERPT_CHARS = 1500
+EXCERPT_CHARS = 4000
 TIME_BUDGET_S = 15 * 60
 CONF_OK = 0.6
 
@@ -154,6 +154,8 @@ Give 3 to 5 hypotheses, most likely first."""
 def plan_calls(state: State) -> list[dict]:
     prompt = f"""STAGE: investigate. Choose up to {MAX_CALLS_PER_ROUND} read-only tool calls that best
 confirm or reject the open hypotheses. Do not repeat calls already made.
+In the first round prefer breadth: recent changes, run history, a merged timeline, upstream
+dependencies and logs of the first affected component, rather than many similar log searches.
 Tools: {json.dumps(state.tool_specs)}
 Incident: {json.dumps({k: state.triage.get(k) for k in ('symptom','first_affected_component')})}
 Hypotheses: {json.dumps([{k: h[k] for k in ('id','statement','status')} for h in state.hypotheses])}
@@ -175,6 +177,15 @@ Evidence (cite ids like E1):
 Separate the SYMPTOM from the underlying CAUSE. Every causal-chain step needs evidence_ids and a
 "quote" copied EXACTLY (verbatim) from that evidence. If evidence is weak, give low confidence and
 list what is missing. Confidence is 0 to 1.
+Root-cause rule: keep asking "why did that happen?" until you reach the EARLIEST event or change
+in the evidence that explains everything downstream (a change, deployment, schedule, config or
+input change). If your current cause is itself a component failing, producing bad output or
+running with empty input, it is still an intermediate step: set needs_more_investigation to true
+and request calls on what happened BEFORE it (changes, schedules, run history, upstream
+dependencies, timeline). Check that the order of events in time supports your causal chain.
+Treat items that do not fit the timeline as possible red herrings and say so.
+Never state that one event happened before or after another unless you cite both timestamps in
+the quote or step text. If the evidence does not show the order, list it under missing_evidence.
 Return JSON: {{
  "hypothesis_updates": [{{"id": str, "status": "confirmed|rejected|open", "reason": str}}],
  "root_cause": {{"symptom": str, "underlying_cause": str, "where": str,
@@ -215,11 +226,13 @@ def enforce_honesty(rc: dict, problems: list[str]) -> dict:
     chain = rc.get("causal_chain", [])
     if not chain:
         conf = min(conf, 0.2)
-    unverified = [s for s in chain if not s.get("verified")]
-    if unverified:
+    if [s for s in chain if not s.get("verified")]:
         conf = min(conf, 0.3)
-    rc["confidence"] = round(max(0.0, min(conf, 1.0)), 2)
     missing = list(rc.get("missing_evidence") or [])
+    if missing:
+        conf = min(conf, 0.8)
+    conf = min(conf, 0.95)
+    rc["confidence"] = round(max(0.0, min(conf, 1.0)), 2)
     if rc["confidence"] < CONF_OK and not missing:
         missing.append("Evidence was insufficient or unverified; more logs, changes or config are needed.")
     rc["missing_evidence"] = missing
@@ -243,6 +256,9 @@ def investigate(bundle: str, signal: str = "", out_dir: str | None = None) -> di
         state.log("false_alarm", reasoning=state.triage.get("reasoning"))
     else:
         hypothesize(state)
+        for base in ("get_changes", "build_timeline", "get_run_history"):
+            if base in state.tool_names:
+                run_tool(state, base, {}, "baseline: collect history before choosing specific calls")
         calls = plan_calls(state)
         for rnd in range(1, MAX_ROUNDS + 1):
             for c in calls:
@@ -258,6 +274,7 @@ def investigate(bundle: str, signal: str = "", out_dir: str | None = None) -> di
             problems = verify_root_cause(state, rc)
             state.log("diagnosis", round=rnd, confidence=rc.get("confidence"), problems=problems)
             weak = float(rc.get("confidence", 0) or 0) < CONF_OK or bool(problems)
+            weak = weak or bool(rc.get("missing_evidence")) or bool(d.get("needs_more_investigation"))
             if not weak or rnd == MAX_ROUNDS or state.out_of_time():
                 break
             calls = d.get("next_calls", [])
