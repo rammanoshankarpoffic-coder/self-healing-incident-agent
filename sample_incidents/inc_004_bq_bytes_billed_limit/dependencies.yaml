@@ -1,0 +1,9 @@
+nodes:
+  - name: raw_inventory
+    downstream: [scheduled_query_inventory]
+  - name: scheduled_query_inventory
+    downstream: [mart_inventory]
+  - name: mart_inventory
+    downstream: [dashboard_ops]
+  - name: dataflow_stock_stream
+    downstream: [raw_inventory]

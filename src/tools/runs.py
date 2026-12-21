@@ -27,11 +27,14 @@ def run_status(r: Record) -> tuple[str, str]:
     return "other", text
 
 
-def _line(r: Record) -> str:
+def summary(r: Record) -> str:
+    """Compact one-line run description: status, run id, row/byte counts, duration, error."""
     kind, status = run_status(r)
     raw = r.raw if isinstance(r.raw, dict) else {}
-    parts = [r.timestamp or "no-ts", r.component or "?", f"status={status or '?'}"]
+    parts = [f"status={status or '?'}"]
     for label, keys in (("run_id", ("run_id", "execution_id", "job_id", "id")),
+                        ("rows", ("rows_written", "rows", "rows_loaded", "rows_processed")),
+                        ("bytes_billed", ("bytes_billed", "bytes_processed")),
                         ("end", ("end_time", "ended_at", "finished_at", "completed_at")),
                         ("duration", ("duration", "duration_seconds", "elapsed", "runtime"))):
         v = find_field(raw, keys, 1)
@@ -39,7 +42,11 @@ def _line(r: Record) -> str:
             parts.append(f"{label}={v}")
     err = find_field(raw, ("error_message", "error", "exception", "reason", "failure_reason"), 1)
     tail = f" | {clip_message(str(err), 200, 2)}" if err is not None and kind != "success" else ""
-    return f"[{r.source_ref}] " + " ".join(parts) + tail
+    return " ".join(parts) + tail
+
+
+def _line(r: Record) -> str:
+    return f"[{r.source_ref}] {r.timestamp or 'no-ts'} {r.component or '?'} " + summary(r)
 
 
 @tool("get_run_history",

@@ -1,0 +1,5 @@
+partner_drop_bucket: [ ]
+ingest_events: [partner_drop_bucket]
+sessionize: [ingest_events]
+mart_engagement: [sessionize]
+product_dashboard: [mart_engagement]

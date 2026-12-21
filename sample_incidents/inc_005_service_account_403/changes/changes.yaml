@@ -1,0 +1,11 @@
+events:
+  - time: "2026-12-07T15:00:00Z"
+    id: NET-77
+    type: network
+    service: metrics_agent
+    message: moved statsd host to new subnet
+  - time: "2026-12-09T20:05:00Z"
+    id: SEC-212
+    type: security
+    service: ingest_events
+    message: rotate ingest service account; ingest_events now runs as sa-ingest-v2 (old key revoked)

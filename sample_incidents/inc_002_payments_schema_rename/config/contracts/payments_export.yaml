@@ -1,0 +1,7 @@
+# data contract with payments partner
+version: 1
+columns:
+  order_id: {type: string, required: true}
+  amount: {type: decimal(12,2), required: true}
+  currency: {type: string, required: true}
+  paid_at: {type: timestamp, required: true}

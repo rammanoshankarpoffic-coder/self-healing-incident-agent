@@ -1,0 +1,6 @@
+name: analytics_dbt
+version: 1.4.0
+models:
+  analytics_dbt:
+    daily_sales:
+      materialized: table

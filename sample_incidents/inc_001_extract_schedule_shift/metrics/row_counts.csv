@@ -1,0 +1,8 @@
+timestamp,component,metric,value
+2026-12-04T02:30:00Z,mart_daily_sales,row_count,172756
+2026-12-05T02:30:00Z,mart_daily_sales,row_count,173739
+2026-12-06T02:30:00Z,mart_daily_sales,row_count,174039
+2026-12-07T02:30:00Z,mart_daily_sales,row_count,173526
+2026-12-08T02:30:00Z,mart_daily_sales,row_count,179202
+2026-12-09T02:30:00Z,mart_daily_sales,row_count,176174
+2026-12-10T02:30:00Z,mart_daily_sales,row_count,0

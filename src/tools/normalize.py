@@ -14,7 +14,8 @@ from typing import Any
 
 # ---- field aliases (priority order, case-insensitive, searched 3 levels deep) ----
 TS_KEYS = ("timestamp", "ts", "time", "@timestamp", "event_time", "eventtime", "datetime",
-           "start_time", "started_at", "created_at", "date", "updated_at")
+           "start_time", "started_at", "starttime", "startsat", "occurred_at", "created_at", "createtime",
+           "date", "updated_at", "updatetime")
 COMPONENT_KEYS = ("component", "service", "service_name", "pipeline", "pipeline_name", "dag_id",
                   "job", "job_name", "resource", "system", "table", "logger", "app", "module",
                   "source")
