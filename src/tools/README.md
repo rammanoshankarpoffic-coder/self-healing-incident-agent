@@ -1,0 +1,112 @@
+# src/tools: read-only investigation tools (Person B)
+
+Everything here only **reads**. There is no write/delete/restart function. Any attempt
+(path outside the bundle, write-mode open, `deny_write`) raises `GuardViolation` and is
+logged as a `guard_violation` event.
+
+## Assumed incident bundle format
+
+A bundle is one folder. Sub-folders are found by **name alias** (case-insensitive,
+`-`/space = `_`); a single file at the root with the same stem also works
+(e.g. `alerts.json`). Anything unrecognised is still reachable via `read_file`.
+
+```
+<bundle>/
+  alerts/          *.json *.jsonl *.csv *.yaml
+  logs/            *.log *.txt *.out *.err *.jsonl *.json   (one file per component, or mixed)
+  metrics/         *.csv *.json *.jsonl
+  runs/            pipeline run metadata  *.json *.jsonl *.csv
+  changes/         deploys, config changes, tickets  *.json *.jsonl *.csv
+  config/          any text/yaml/json/sql/ini file (read via get_config / read_file)
+  repo/            real git repo (repo/.git)  OR  commits.jsonl + files/
+  past_incidents/  *.json *.yaml *.md *.txt
+  dependencies.yaml  (or dependency_map.*, lineage.*; json/yaml/csv/txt/mermaid/dot)
+  meta.yaml        optional: incident id, window, platform name
+  expected_answer.json   SAMPLE BUNDLES ONLY - never read by the agent (guard blocks it)
+```
+
+| Category | Aliases |
+|---|---|
+| alerts | alerts, alert, alarms |
+| logs | logs, log, application_logs, app_logs |
+| metrics | metrics, metric, monitoring |
+| runs | runs, run_metadata, run_history, pipeline_runs, executions, jobs |
+| changes | changes, change_history, changelog, deployments, deploys, tickets |
+| config | config, configs, configuration, conf, settings |
+| repo | repo, repository, git, source, code |
+| past_incidents | past_incidents, postmortems, incident_history, history, kb |
+| dependencies | dependencies, dependency_map, deps, lineage, topology |
+| meta | meta, metadata, manifest |
+
+### Record normalization
+
+Every alert/log/metric/run/change/past-incident becomes a `Record`:
+`timestamp` (ISO-8601 UTC or `""`), `component`, `severity`
+(DEBUG/INFO/WARNING/ERROR/CRITICAL), `message`, `source_ref`, `category`, `raw`.
+
+Field aliases (first match wins, top-level before nested, nested up to 2 levels, e.g. GCP
+`resource.labels.service_name`, `jsonPayload.message`):
+
+| Field | Aliases |
+|---|---|
+| timestamp | timestamp, ts, time, @timestamp, event_time, datetime, start_time, started_at, created_at, date, updated_at |
+| component | component, service, service_name, pipeline, pipeline_name, dag_id, job, job_name, resource, system, table, logger, app, module, source |
+| severity | severity, level, lvl, log_level |
+| message | message, msg, text, textPayload, description, summary, error_message, error, detail, body, reason, event (fallback: `k=v` of scalar fields) |
+
+- Timestamps: ISO-8601 (Z / offsets / comma or dot fractions), epoch s/ms, a few common
+  formats. **Naive timestamps are assumed UTC.**
+- `source_ref`: `logs/etl.log:12-15` (line range), `alerts/a.json#3` (item no.), `alerts/a.csv:7` (csv line).
+- Plain-text logs: `<ts> [LEVEL] [component] message`. Lines without a timestamp
+  (stack traces) are appended to the previous record. JSON lines inside `.log` files are parsed.
+  If no component is found in the line, the **file name** (or parent folder) is used.
+- JSON/YAML: a top-level list, or a dict wrapping a list under keys like `alerts`, `events`,
+  `runs`, `commits`, `data`, `items`... (see `WRAPPER_KEYS`); otherwise the dict is one record.
+- Records are sorted by time; records without a timestamp come last in file order.
+
+### Dependency map (direction = data flows upstream -> downstream)
+
+Accepted shapes:
+```yaml
+loader:   {upstream: [raw_ingest], downstream: [dashboard]}   # also depends_on / feeds / inputs / outputs ...
+dashboard: [loader]                                           # list = depends_on (upstream)
+```
+```json
+{"edges": [{"from": "a", "to": "b"}]}      // also source/target, upstream/downstream
+{"nodes": [{"name": "x", "upstream": ["w"]}]}
+```
+Plain text / mermaid / dot: `a -> b -> c`.
+
+### Repo
+
+Either a real git repo in `repo/` (read through allow-listed `git log`/`git show`), or, for
+sample bundles (a nested `.git` cannot be committed), `repo/commits.jsonl`
+(`sha, author, date, message, files/diff`) plus `repo/files/`.
+
+## Code map
+
+| File | Role |
+|---|---|
+| `guard.py` | PathGuard (bundle jail, blocked files), `safe_open`, `deny_write`, violation log + `set_trace_hook` |
+| `normalize.py` | timestamp parsing, field aliases, `Record`, dependency-graph parsing |
+| `loaders.py` | per-format loaders; `register_loader` to add a format |
+| `bundle.py` | `Bundle`: discovery, `records(category)`, `read_text`, `dependency_edges`, repo info |
+
+## How to extend
+
+- **New file format**: `@register_loader(".ext")` in `loaders.py` (yield `(loc, payload)`).
+- **New folder name / field name**: add to `CATEGORY_ALIASES` (bundle.py) or the `*_KEYS` tuples (normalize.py).
+- **New category**: add to `CATEGORY_ALIASES` and `RECORD_CATEGORIES`.
+
+## Tests
+
+From the repo root: `python -m pytest tests/tools -q`
+
+## Dependencies and licenses
+
+| Library | Use | License |
+|---|---|---|
+| PyYAML | YAML parsing | MIT |
+| pytest | tests | MIT |
+
+Everything else is Python standard library.
