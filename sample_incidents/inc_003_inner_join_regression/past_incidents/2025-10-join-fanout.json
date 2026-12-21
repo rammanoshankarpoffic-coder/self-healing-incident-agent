@@ -1,0 +1,7 @@
+{
+  "id": "INC-0902",
+  "title": "Duplicate revenue after join fan-out",
+  "date": "2025-10-12",
+  "root_cause": "customer dimension had duplicate keys",
+  "resolution": "deduplicated dimension and added unique test"
+}

@@ -1,0 +1,3 @@
+incident_id: INC-SAMPLE-003
+platform: retail-analytics (dbt on BigQuery)
+reported_at: 2026-12-10T09:15:00Z

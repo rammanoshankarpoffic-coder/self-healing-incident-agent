@@ -1,0 +1,7 @@
+{
+  "id": "INC-0877",
+  "title": "Revenue slightly off due to stale FX rates",
+  "date": "2025-09-09",
+  "root_cause": "FX rate cache not refreshed",
+  "resolution": "restarted refresher and added freshness alert"
+}

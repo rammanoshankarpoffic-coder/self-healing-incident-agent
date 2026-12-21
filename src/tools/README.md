@@ -49,7 +49,7 @@ Field aliases (first match wins, top-level before nested, nested up to 2 levels,
 
 | Field | Aliases |
 |---|---|
-| timestamp | timestamp, ts, time, @timestamp, event_time, datetime, start_time, started_at, created_at, date, updated_at |
+| timestamp | timestamp, ts, time, @timestamp, event_time, datetime, start_time, started_at, startTime, startsAt, occurred_at, created_at, createTime, date, updated_at |
 | component | component, service, service_name, pipeline, pipeline_name, dag_id, job, job_name, resource, system, table, logger, app, module, source |
 | severity | severity, level, lvl, log_level |
 | message | message, msg, text, textPayload, description, summary, error_message, error, detail, body, reason, event (fallback: `k=v` of scalar fields) |

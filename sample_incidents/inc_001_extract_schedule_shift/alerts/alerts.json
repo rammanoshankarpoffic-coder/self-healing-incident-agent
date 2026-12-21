@@ -1,0 +1,32 @@
+{
+  "alerts": [
+    {
+      "alert_id": "a-1004",
+      "time": "2026-12-10T04:12:00Z",
+      "severity": "WARNING",
+      "service": "inventory_sync",
+      "summary": "slow query detected (4.8s) on stock_levels"
+    },
+    {
+      "alert_id": "a-1001",
+      "time": "2026-12-10T05:30:00Z",
+      "severity": "ERROR",
+      "service": "mart_daily_sales",
+      "summary": "row_count check failed: 0 rows for partition 2026-12-09 (expected > 50000)"
+    },
+    {
+      "alert_id": "a-1002",
+      "time": "2026-12-10T06:00:00Z",
+      "severity": "CRITICAL",
+      "service": "dashboard_sales",
+      "summary": "Daily revenue tile shows 0 for 2026-12-09; 06:00 SLA breached"
+    },
+    {
+      "alert_id": "a-1003",
+      "time": "2026-12-10T06:05:00Z",
+      "severity": "WARNING",
+      "service": "dashboard_sales",
+      "summary": "3 users reported a blank Sales Overview page"
+    }
+  ]
+}

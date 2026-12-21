@@ -9,15 +9,15 @@ from .common import (check_min_severity, clamp, clip_message, echo_filters, in_r
 from .gitops import history_source, load_commits
 from .graph import canon
 from .normalize import severity_rank
-from .runs import run_status
+from .runs import run_status, summary
 
 _SOURCES = ("alerts", "logs", "changes", "runs", "commits")
 
 
 @tool("build_timeline",
       "Merge events from alerts, logs (WARNING+ by default), changes, run history and commits into one "
-      "chronological timeline. When there are too many events, change/commit/alert/failed-run events and "
-      "ERROR+ logs are kept first.",
+      "chronological timeline. When there are too many events, change/commit/alert/failed-run events, "
+      "then ERROR logs, WARNING logs, are kept first (most recent first within a level).",
       {"time_range": {"type": "string", "description": "ISO range 'start/end' (either side optional)"},
        "component": {"type": "string", "description": "only events mentioning this text"},
        "sources": {"type": "string", "description": "comma list of: alerts,logs,changes,runs,commits (default all)"},
@@ -63,8 +63,8 @@ def build_timeline(bundle, time_range=None, component=None, sources=None, min_lo
     if "runs" in want:
         for r in bundle.records("runs"):
             kind, status = run_status(r)
-            add(r.ts, "run", 3 if kind == "failed" else 1, r.component, "ERROR" if kind == "failed" else "",
-                f"status={status or '?'} " + clip_message(r.message, 120, 1), r.source_ref, r.search_text())
+            add(r.ts, "run", 3 if kind == "failed" else 0, r.component, "ERROR" if kind == "failed" else "",
+                summary(r), r.source_ref, r.search_text())
     if "commits" in want and history_source(bundle):
         for c in load_commits(bundle, start, end, limit=200):
             add(c.ts, "commit", 3, "", "", f"{c.author}: {clip_message(c.subject, 140, 1)}"
@@ -78,7 +78,7 @@ def build_timeline(bundle, time_range=None, component=None, sources=None, min_lo
     counts = Counter(e[1] for e in events)
     chosen = events
     if len(events) > limit:
-        keep = sorted(range(len(events)), key=lambda i: (-events[i][2], i))[:limit]
+        keep = sorted(range(len(events)), key=lambda i: (-events[i][2], -i))[:limit]   # ties: most recent first
         chosen = [events[i] for i in sorted(keep)]
     head = (f"build_timeline: {len(events)} event(s) ({', '.join(f'{k}={v}' for k, v in counts.items())})"
             + (f", showing {len(chosen)} (highest priority kept)" if len(chosen) < len(events) else "")

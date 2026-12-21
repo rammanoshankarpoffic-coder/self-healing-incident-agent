@@ -1,0 +1,10 @@
+# effective IAM bindings (exported)
+buckets:
+  partner-drop:
+    roles/storage.objectViewer:
+      - serviceAccount:sa-ingest@analytics-prod.iam.gserviceaccount.com
+datasets:
+  raw:
+    roles/bigquery.dataEditor:
+      - serviceAccount:sa-ingest@analytics-prod.iam.gserviceaccount.com
+      - serviceAccount:sa-ingest-v2@analytics-prod.iam.gserviceaccount.com

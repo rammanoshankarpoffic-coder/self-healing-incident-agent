@@ -54,13 +54,15 @@ def _jaccard(a: set[str], b: set[str]) -> float:
 
 
 @tool("group_alerts",
-      "Cluster related alerts into incident candidates by time window, same/dependent component and "
-      "message similarity. Shows the most-upstream component of each group.",
-      {"window_minutes": {"type": "integer", "description": "max gap between related alerts (default 15)"},
+      "Cluster related alerts into incident candidates: same component or similar message within the window, "
+      "or components linked in the dependency map within 3x the window (cascades are slower). Shows the "
+      "most-upstream component per group and dependency hints between groups.",
+      {"window_minutes": {"type": "integer", "description": "max gap between related alerts (default 30)"},
        "similarity": {"type": "number", "description": "message token overlap 0-1 that links alerts (default 0.5)"},
        "max_groups": {"type": "integer", "description": "groups to show (default 10)"}})
-def group_alerts(bundle, window_minutes=15, similarity=0.5, max_groups=10) -> ToolOutput:
-    window = clamp(window_minutes, 1, 10_080, 15) * 60
+def group_alerts(bundle, window_minutes=30, similarity=0.5, max_groups=10) -> ToolOutput:
+    window = clamp(window_minutes, 1, 10_080, 30) * 60
+    dep_window = window * 3
     try:
         sim = min(1.0, max(0.0, float(similarity)))
     except (TypeError, ValueError):
@@ -81,10 +83,12 @@ def group_alerts(bundle, window_minutes=15, similarity=0.5, max_groups=10) -> To
     for j, aj in enumerate(alerts):
         for i in range(j):
             ai = alerts[i]
-            if ai.ts and aj.ts and abs((aj.ts - ai.ts).total_seconds()) > window:
+            gap = abs((aj.ts - ai.ts).total_seconds()) if ai.ts and aj.ts else None
+            if gap is not None and gap > dep_window:
                 continue
+            near = gap is None or gap <= window
             same = bool(ai.component) and canon(ai.component) == canon(aj.component)
-            if same or graph.connected(ai.component, aj.component) or _jaccard(toks[i], toks[j]) >= sim:
+            if (near and (same or _jaccard(toks[i], toks[j]) >= sim)) or graph.connected(ai.component, aj.component):
                 parent[find(j)] = find(i)
 
     groups: dict[int, list[Record]] = {}
@@ -93,14 +97,16 @@ def group_alerts(bundle, window_minutes=15, similarity=0.5, max_groups=10) -> To
     ordered = sorted(groups.values(), key=lambda g: (g[0].ts is None, g[0].ts.timestamp() if g[0].ts else 0))
 
     out = [f"group_alerts: {len(alerts)} alert(s) -> {len(ordered)} group(s) "
-           f"(window={window // 60}min, similarity>={sim})"]
+           f"(window={window // 60}min, dependency-linked up to {dep_window // 60}min, similarity>={sim})"]
     refs: list[str] = []
     shown_groups = clamp(max_groups, 1, 50, 10)
+    comps_of: list[list[str]] = []
     for n, g in enumerate(ordered[:shown_groups], 1):
         comps: list[str] = []
         for a in g:
             if a.component and a.component not in comps:
                 comps.append(a.component)
+        comps_of.append(comps)
         sev = max((a.severity for a in g), key=severity_rank, default="")
         stamps = [a.timestamp for a in g if a.timestamp]
         span = f"{stamps[0]} .. {stamps[-1]}" if stamps else "no timestamps"
@@ -115,6 +121,16 @@ def group_alerts(bundle, window_minutes=15, similarity=0.5, max_groups=10) -> To
             refs.append(a.source_ref)
         if len(g) > 5:
             out.append(f"  ... +{len(g) - 5} more")
+    hints = []
+    for i in range(len(comps_of)):
+        for j in range(i + 1, len(comps_of)):
+            pair = next(((a, b) for a in comps_of[i] for b in comps_of[j]
+                         if canon(a) in graph.upstream(b)), None)
+            if pair:
+                hints.append(f"  G{i + 1} -> G{j + 1}: {pair[0]} is upstream of {pair[1]} (possible cause/effect)")
+    if hints:
+        out.append("dependency hints between groups:")
+        out.extend(hints[:10])
     if len(ordered) > shown_groups:
         out.append(f"... {len(ordered) - shown_groups} more group(s) not shown")
     return ToolOutput("\n".join(out), refs_summary(refs))
