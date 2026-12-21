@@ -83,6 +83,33 @@ Either a real git repo in `repo/` (read through allow-listed `git log`/`git show
 sample bundles (a nested `.git` cannot be committed), `repo/commits.jsonl`
 (`sha, author, date, message, files/diff`) plus `repo/files/`.
 
+## Tools (entry point: `registry.py`)
+
+```python
+from src.tools.registry import load_bundle, call_tool, list_tools
+load_bundle("sample_incidents/<name>")        # select the bundle
+r = call_tool("search_logs", query="permission denied", component="loader")   # -> ToolResult
+list_tools()                                   # [{name, description, args_schema}]
+```
+
+`call_tool` never raises: bad tool/args, guard blocks and tool bugs come back as `content="ERROR: ..."`.
+Every result passes through `make_result` (clip -> sanitize -> ToolResult). Each content line starts
+with its own `[source_ref]` so the agent can cite exact lines.
+
+| Tool | Args | Notes |
+|---|---|---|
+| list_alerts | severity (min), component, time_range, limit | chronological, compact |
+| group_alerts | window_minutes=15, similarity=0.5, max_groups | time + same/dependent component + message overlap; shows most-upstream component |
+| search_logs | query, component, time_range, severity (min), limit | terms are AND, quote phrases, `re:<regex>`; keeps most severe if over limit |
+
+`time_range` = `"start/end"` ISO (either side optional). Component names are matched case-insensitively
+with `-`/space = `_`; exact names are needed to link alerts to the dependency map.
+
+### Sanitizer wiring
+
+`_stubs.py` uses an identity stub until `src.safety` exposes a callable `sanitize(text)`; then it is
+picked up automatically (fail-closed if it raises). `_stubs.sanitizer()[0]` says which one is active.
+
 ## Code map
 
 | File | Role |
@@ -91,6 +118,8 @@ sample bundles (a nested `.git` cannot be committed), `repo/commits.jsonl`
 | `normalize.py` | timestamp parsing, field aliases, `Record`, dependency-graph parsing |
 | `loaders.py` | per-format loaders; `register_loader` to add a format |
 | `bundle.py` | `Bundle`: discovery, `records(category)`, `read_text`, `dependency_edges`, repo info |
+| `base.py` / `common.py` / `graph.py` / `_stubs.py` | tool registration, ToolResult building + formatting, dependency graph, sanitizer hookup |
+| `registry.py`, `alerts.py`, `logs.py` | tool entry point and the tools |
 
 ## How to extend
 
