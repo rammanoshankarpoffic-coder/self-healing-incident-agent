@@ -101,6 +101,18 @@ with its own `[source_ref]` so the agent can cite exact lines.
 | list_alerts | severity (min), component, time_range, limit | chronological, compact |
 | group_alerts | window_minutes=15, similarity=0.5, max_groups | time + same/dependent component + message overlap; shows most-upstream component |
 | search_logs | query, component, time_range, severity (min), limit | terms are AND, quote phrases, `re:<regex>`; keeps most severe if over limit |
+| get_changes | since, until, component, limit | deployments / config changes / tickets from `changes/`; newest kept |
+| read_file | path, start_line, end_line, max_lines | line-numbered; directory path lists files; guard-checked |
+| get_config | component, key, max_files | file-name match first, else files mentioning the component |
+| get_run_history | pipeline, status, limit | per-pipeline last success + failing streak, then latest runs |
+| get_dependencies | component, direction=upstream\|downstream\|both, depth | hop distances; suggests close names if unknown |
+| search_past_incidents | query, limit | keyword relevance; shows past root cause / resolution (a hint, not proof) |
+| git_log | path, since, until, author, grep, limit | real `repo/.git` or `repo/commits.jsonl`; newest first |
+| git_show | commit, path, max_lines | message, files, diff; HEAD / HEAD~N / short hash |
+| build_timeline | time_range, component, sources, min_log_severity, limit | merges alerts, logs, changes, runs, commits by time; keeps high-priority events if over limit |
+
+Git safety: only `git log` and `git show` can run (allow-list, `shell=False`), inputs are validated, external
+diff/textconv/fsmonitor/pager are disabled. Any other git subcommand is a logged guard violation.
 
 `time_range` = `"start/end"` ISO (either side optional). Component names are matched case-insensitively
 with `-`/space = `_`; exact names are needed to link alerts to the dependency map.
@@ -119,7 +131,7 @@ picked up automatically (fail-closed if it raises). `_stubs.sanitizer()[0]` says
 | `loaders.py` | per-format loaders; `register_loader` to add a format |
 | `bundle.py` | `Bundle`: discovery, `records(category)`, `read_text`, `dependency_edges`, repo info |
 | `base.py` / `common.py` / `graph.py` / `_stubs.py` | tool registration, ToolResult building + formatting, dependency graph, sanitizer hookup |
-| `registry.py`, `alerts.py`, `logs.py` | tool entry point and the tools |
+| `registry.py` + `alerts.py logs.py changes.py files.py runs.py deps.py incidents.py gitops.py timeline.py` | tool entry point and the tools |
 
 ## How to extend
 

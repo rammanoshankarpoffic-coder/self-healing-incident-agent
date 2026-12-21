@@ -98,6 +98,15 @@ def _one(x: Any) -> datetime | None:
     return dt
 
 
+parse_one = _one
+
+
+def numbered(lines: list[str], start: int = 1, max_chars: int = 400) -> list[str]:
+    """Line-numbered display: "  12| text"."""
+    return [f"{i:>4}| {ln if len(ln) <= max_chars else ln[:max_chars - 1] + chr(8230)}"
+            for i, ln in enumerate(lines, start)]
+
+
 def parse_time_range(tr: Any) -> tuple[datetime | None, datetime | None]:
     """Accepts 'start/end', 'start..end', 'start to end', {'start','end'}, [start, end], or a lone
     start. Either side may be empty."""

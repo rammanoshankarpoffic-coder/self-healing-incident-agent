@@ -16,7 +16,7 @@ from .base import TOOLS, ToolOutput
 from .bundle import Bundle
 from .common import make_result
 from .guard import GuardViolation, PathLike
-from . import alerts, logs  # noqa: F401  (importing registers the tools)
+from . import alerts, changes, deps, files, gitops, incidents, logs, runs, timeline  # noqa: F401  (registers tools)
 
 _state: dict[str, Bundle | None] = {"bundle": None}
 

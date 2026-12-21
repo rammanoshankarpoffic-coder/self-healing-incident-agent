@@ -50,3 +50,17 @@ class Graph:
         """True if one is (transitively) upstream of the other."""
         ca, cb = canon(a), canon(b)
         return bool(ca and cb and ca != cb and (cb in self.upstream(a) or cb in self.downstream(a)))
+
+    def hops(self, comp: str, direction: str) -> dict[str, int]:
+        """{component_key: distance} walking 'up' (upstream) or 'down' (downstream)."""
+        table = self._up if direction == "up" else self._down
+        start = canon(comp)
+        dist: dict[str, int] = {}
+        queue = deque([(start, 0)])
+        while queue:
+            node, d = queue.popleft()
+            for nxt in table.get(node, ()):
+                if nxt != start and nxt not in dist:
+                    dist[nxt] = d + 1
+                    queue.append((nxt, d + 1))
+        return dist
