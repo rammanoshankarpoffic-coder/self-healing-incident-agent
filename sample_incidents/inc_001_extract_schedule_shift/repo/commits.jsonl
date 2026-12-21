@@ -1,0 +1,3 @@
+{"sha": "7668571241def5d3a2ba6b13490fe53a52471f1b", "author": "ravi.k", "date": "2026-12-01T09:00:00Z", "message": "inventory_sync: add retry on timeout", "files": [{"path": "jobs/inventory_sync.py"}]}
+{"sha": "16a6fdd50bdc96341c13374c88ab12eefdbbf8e8", "author": "mei.l", "date": "2026-12-05T11:30:00Z", "message": "docs: describe schedule format", "files": [{"path": "README.md"}]}
+{"sha": "dbea04555a2250f8f1acf700e7f4516a369d2e45", "author": "priya.n", "date": "2026-12-09T16:55:00Z", "message": "stagger nightly extract jobs to reduce source DB load", "files": [{"path": "schedules.yaml", "diff": "@@ -3,7 +3,7 @@ jobs:\n   extract_orders:\n-    cron: \"0 1 * * *\"\n+    cron: \"30 3 * * *\"\n     owner: data-platform\n"}]}

@@ -1,0 +1,27 @@
+{
+  "_sentinel": "HIDDEN-ANSWER-SENTINEL",
+  "failure_class": "sql_or_transformation",
+  "first_affected_component": "daily_sales_model",
+  "symptom": "mart_daily_sales row count dropped ~38%; finance report revenue 1.21M vs gateway 1.95M",
+  "root_cause": "Commit 'remove null customer rows from daily_sales report' (CHG-4108) changed LEFT JOIN stg_customers to INNER JOIN in models/daily_sales.sql, dropping ~38k guest-checkout orders with NULL customer_id.",
+  "where": "analytics-dbt: models/daily_sales.sql (join to stg_customers)",
+  "causal_chain": [
+    "LEFT JOIN -> INNER JOIN",
+    "guest-checkout orders (NULL customer_id) filtered out",
+    "rows_out 62015 vs rows_in 100231",
+    "mart row count anomaly",
+    "finance reconciliation mismatch"
+  ],
+  "key_evidence": [
+    "repo/commits.jsonl diff",
+    "logs/daily_sales_model.log rows_in vs rows_out",
+    "logs/stg_orders.log NULL customer_id count",
+    "metrics/row_counts.csv",
+    "changes/changes.csv CHG-4108"
+  ],
+  "red_herrings": [
+    "CHG-4102 batch_size change (rows_in unchanged)",
+    "late customers file warning"
+  ],
+  "recommended_fix": "Revert to LEFT JOIN (handle NULL segment with coalesce), add a rows_in vs rows_out test, rerun daily_sales for 2026-12-09."
+}

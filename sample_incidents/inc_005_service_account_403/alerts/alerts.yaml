@@ -1,0 +1,21 @@
+alerts:
+  - id: a-5001
+    time: "2026-12-10T01:12:00Z"
+    severity: ERROR
+    service: ingest_events
+    summary: job exited with code 1 after retries
+  - id: a-5004
+    time: "2026-12-10T01:30:00Z"
+    severity: WARNING
+    service: metrics_agent
+    summary: statsd endpoint timeouts (ignored by job)
+  - id: a-5002
+    time: "2026-12-10T06:00:00Z"
+    severity: ERROR
+    service: mart_engagement
+    summary: freshness SLA breach, no new partition for 2026-12-09
+  - id: a-5003
+    time: "2026-12-10T06:20:00Z"
+    severity: CRITICAL
+    service: product_dashboard
+    summary: No data for yesterday on Engagement overview

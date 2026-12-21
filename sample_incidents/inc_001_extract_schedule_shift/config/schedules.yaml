@@ -1,0 +1,12 @@
+# Nightly schedules, cron in UTC
+jobs:
+  extract_orders:
+    cron: "30 3 * * *"
+    owner: data-platform
+  transform_sales:
+    cron: "0 2 * * *"
+    owner: analytics-eng
+    depends_on: []
+  inventory_sync:
+    cron: "0 4 * * *"
+    owner: supply-chain

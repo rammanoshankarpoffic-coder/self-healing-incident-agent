@@ -1,0 +1,20 @@
+{
+  "changes": [
+    {
+      "time": "2026-12-05T09:00:00Z",
+      "id": "CHG-3310",
+      "type": "config",
+      "service": "fx_normalize",
+      "message": "fx_normalize: update EUR rounding mode",
+      "author": "tomas.b"
+    },
+    {
+      "time": "2026-12-09T22:00:00Z",
+      "id": "PAY-481",
+      "type": "contract_notice",
+      "service": "partner_payments_export",
+      "message": "Partner notice: payments export v2 goes live 2026-12-10; column 'amount' renamed to 'amount_minor' (integer, minor units). Ticket status: acknowledged, not actioned.",
+      "author": "partner-integrations"
+    }
+  ]
+}
