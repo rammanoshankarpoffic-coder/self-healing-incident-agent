@@ -62,6 +62,17 @@ def _brief(event: dict) -> str:
     return ""
 
 
+def _pretty_time(value: str) -> str:
+    """'2026-12-22T09:07:44.509201+00:00' -> '22 Dec 2026, 09:07 UTC' (falls back to the raw text)."""
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return str(value)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%d %b %Y, %H:%M UTC")
+
+
 def render(package: Union[ApprovalPackage, dict], out_dir: Union[str, os.PathLike],
            trace_path: Optional[Union[str, os.PathLike]] = None,
            validation_problems: Optional[list] = None) -> dict:
@@ -110,7 +121,7 @@ def render(package: Union[ApprovalPackage, dict], out_dir: Union[str, os.PathLik
         "conf_level": _conf_level(conf),
         "flags": flags,
         "problems": mask_obj(list(validation_problems or [])),
-        "generated": data.get("created_at") or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "generated": _pretty_time(data["created_at"]) if data.get("created_at") else datetime.now(timezone.utc).strftime("%d %b %Y, %H:%M UTC"),
         "event_count": len(events),
         "timeline": sorted(data.get("timeline") or [], key=lambda t: t.get("timestamp", "")),
     }
