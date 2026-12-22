@@ -187,6 +187,9 @@ running with empty input, it is still an intermediate step: set needs_more_inves
 and request calls on what happened BEFORE it (changes, schedules, run history, upstream
 dependencies, timeline). Check that the order of events in time supports your causal chain.
 Treat items that do not fit the timeline as possible red herrings and say so.
+If a change, commit or alert names a file or setting (for example a schedule, config, policy or
+query file), request read_file or git_show for it in next_calls and quote the exact old and new
+values. Do not list a file's content as missing if you can read it with a tool.
 Also ask: why was this not caught or blocked earlier? Check configuration and validation settings of
 the first affected component (read_file, get_config) and include any setting that let the fault pass.
 Never state that one event happened before or after another unless you cite both timestamps in
@@ -273,6 +276,12 @@ def investigate(bundle: str, signal: str = "", out_dir: str | None = None) -> di
             if base in state.tool_names:
                 run_tool(state, base, {}, "baseline: collect history before choosing specific calls")
         calls = plan_calls(state)
+        for key, ev in list(state.evidence.items()):
+            if ev["tool"] == "get_changes":
+                import re as _re
+                for sha in sorted(set(_re.findall(r"\b[0-9a-f]{7,40}\b", ev["excerpt"])))[:2]:
+                    if "git_show" in state.tool_names:
+                        run_tool(state, "git_show", {"commit": sha}, "inspect commit named in change history")
         for rnd in range(1, MAX_ROUNDS + 1):
             for c in calls:
                 run_tool(state, c.get("tool", ""), c.get("args", {}), c.get("purpose", ""))
