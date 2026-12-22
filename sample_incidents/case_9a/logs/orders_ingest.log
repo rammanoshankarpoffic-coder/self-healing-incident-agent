@@ -1,0 +1,2 @@
+2026-12-10T03:05:00Z [WARNING] [orders_ingest] 118 duplicate events dropped by idempotency key event_id
+2026-12-10T03:30:00Z [INFO] [orders_ingest] Ingest complete: 182,904 order lines for dt=2026-12-09

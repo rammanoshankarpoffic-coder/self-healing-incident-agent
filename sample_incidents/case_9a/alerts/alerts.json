@@ -1,0 +1,23 @@
+[
+  {
+    "alert_id": "AL-9101",
+    "timestamp": "2026-12-10T03:05:00Z",
+    "component": "orders_ingest",
+    "severity": "WARNING",
+    "message": "118 duplicate events dropped by the idempotency key"
+  },
+  {
+    "alert_id": "AL-9102",
+    "timestamp": "2026-12-10T07:30:00Z",
+    "component": "finance_reconciliation",
+    "severity": "ERROR",
+    "message": "Daily revenue mismatch dt=2026-12-09: warehouse 4,512,330.10 vs ERP 4,899,210.55 (-7.90%, tolerance 1.00%)"
+  },
+  {
+    "alert_id": "AL-9103",
+    "timestamp": "2026-12-10T07:40:00Z",
+    "component": "finance_dashboard",
+    "severity": "WARNING",
+    "message": "Revenue tile is 8% below the weekday trend"
+  }
+]

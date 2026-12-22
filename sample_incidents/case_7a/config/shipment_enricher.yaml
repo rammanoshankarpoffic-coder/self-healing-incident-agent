@@ -1,0 +1,7 @@
+carrier_api:
+  base_url: https://api.carrierhub.example
+  workers: 16
+  max_retries: 3
+  retry_backoff_seconds: 2
+batch:
+  fail_batch_if_unresolved_ratio_above: 1.0

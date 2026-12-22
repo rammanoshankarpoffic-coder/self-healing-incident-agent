@@ -1,0 +1,30 @@
+[
+  {
+    "alert_id": "AL-6101",
+    "timestamp": "2026-12-10T02:05:00Z",
+    "component": "inventory_sync",
+    "severity": "WARNING",
+    "message": "Sync latency above 120s for 10 minutes"
+  },
+  {
+    "alert_id": "AL-6102",
+    "timestamp": "2026-12-10T04:42:10Z",
+    "component": "transform_job",
+    "severity": "ERROR",
+    "message": "Task failed after 2 attempts"
+  },
+  {
+    "alert_id": "AL-6103",
+    "timestamp": "2026-12-10T05:00:00Z",
+    "component": "sales_summary",
+    "severity": "ERROR",
+    "message": "Freshness SLA breach: sales_summary was not refreshed by 05:00 UTC (last update 2026-12-09T03:41:06Z)"
+  },
+  {
+    "alert_id": "AL-6104",
+    "timestamp": "2026-12-10T05:05:00Z",
+    "component": "sales_dashboard",
+    "severity": "WARNING",
+    "message": "Daily Sales dashboard is showing data that is one day old"
+  }
+]

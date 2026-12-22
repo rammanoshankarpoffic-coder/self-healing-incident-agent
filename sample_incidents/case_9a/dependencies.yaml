@@ -1,0 +1,6 @@
+orders_ingest: {downstream: [orders_staging]}
+orders_staging: {upstream: [orders_ingest], downstream: [revenue_aggregator]}
+revenue_aggregator: {upstream: [orders_staging], downstream: [finance_revenue]}
+finance_revenue: {upstream: [revenue_aggregator], downstream: [finance_dashboard, finance_reconciliation]}
+finance_dashboard: {upstream: [finance_revenue]}
+finance_reconciliation: {upstream: [finance_revenue]}

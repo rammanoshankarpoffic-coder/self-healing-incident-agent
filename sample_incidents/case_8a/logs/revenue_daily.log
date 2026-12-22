@@ -1,0 +1,3 @@
+2026-12-15T06:00:03Z [INFO] [revenue_daily] Computing revenue dt=2026-12-15 regions=APAC,EMEA,AMER
+2026-12-15T06:00:40Z [WARNING] [revenue_daily] region=APAC dt=2026-12-15: 0 rows in orders_staging
+2026-12-15T06:00:41Z [INFO] [revenue_daily] finished status=SUCCESS

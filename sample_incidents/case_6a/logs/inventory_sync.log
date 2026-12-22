@@ -1,0 +1,2 @@
+2026-12-10T01:50:00Z [WARNING] [inventory_sync] Upstream warehouse API latency 140s
+2026-12-10T02:10:00Z [INFO] [inventory_sync] Latency back to normal (22s)

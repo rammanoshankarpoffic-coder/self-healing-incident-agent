@@ -1,0 +1,75 @@
+[
+  {
+    "run_id": "ing-20261208",
+    "pipeline": "raw_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-08T02:30:00Z",
+    "end_time": "2026-12-08T02:58:10Z",
+    "rows_out": 1121903
+  },
+  {
+    "run_id": "run-20261208-0330",
+    "pipeline": "transform_job",
+    "status": "SUCCESS",
+    "start_time": "2026-12-08T03:30:02Z",
+    "end_time": "2026-12-08T03:41:12Z",
+    "rows_in": 1121903,
+    "rows_out": 412881,
+    "memory_limit": "4096Mi"
+  },
+  {
+    "run_id": "ing-20261209",
+    "pipeline": "raw_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-09T02:30:00Z",
+    "end_time": "2026-12-09T02:58:12Z",
+    "rows_out": 1084512
+  },
+  {
+    "run_id": "run-20261209-0330",
+    "pipeline": "transform_job",
+    "status": "SUCCESS",
+    "start_time": "2026-12-09T03:30:01Z",
+    "end_time": "2026-12-09T03:41:06Z",
+    "rows_in": 1084512,
+    "rows_out": 398120,
+    "memory_limit": "512Mi"
+  },
+  {
+    "run_id": "ing-20261210",
+    "pipeline": "raw_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-10T02:30:00Z",
+    "end_time": "2026-12-10T02:58:40Z",
+    "rows_out": 3412880
+  },
+  {
+    "run_id": "run-20261210-0330",
+    "pipeline": "transform_job",
+    "status": "FAILED",
+    "attempt": 1,
+    "start_time": "2026-12-10T03:30:02Z",
+    "end_time": "2026-12-10T03:52:17Z",
+    "rows_in": 3412880,
+    "exit_code": 137,
+    "memory_limit": "512Mi"
+  },
+  {
+    "run_id": "run-20261210-0330",
+    "pipeline": "transform_job",
+    "status": "FAILED",
+    "attempt": 2,
+    "start_time": "2026-12-10T04:30:03Z",
+    "end_time": "2026-12-10T04:42:02Z",
+    "rows_in": 3412880,
+    "exit_code": 137,
+    "memory_limit": "512Mi"
+  },
+  {
+    "run_id": "inv-20261210",
+    "pipeline": "inventory_sync",
+    "status": "SUCCESS",
+    "start_time": "2026-12-10T01:45:00Z",
+    "end_time": "2026-12-10T02:12:00Z"
+  }
+]

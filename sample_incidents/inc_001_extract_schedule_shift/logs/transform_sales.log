@@ -1,0 +1,38 @@
+2026-12-09T02:00:03Z INFO transform_sales: starting transform business_date=2026-12-08
+2026-12-09T02:00:20Z INFO transform_sales: read 179884 rows from raw.orders partition=2026-12-08
+2026-12-09T02:02:41Z INFO transform_sales: wrote 176302 rows to mart.daily_sales partition=2026-12-08
+2026-12-09T02:02:42Z INFO transform_sales: run complete status=success
+2026-12-09T02:11:26Z INFO transform_sales: gc pause 830ms
+2026-12-09T03:25:31Z INFO transform_sales: metrics flushed in 360ms
+2026-12-09T03:29:28Z INFO transform_sales: processed batch 4e0615 rows=7179
+2026-12-09T04:06:56Z INFO transform_sales: metrics flushed in 82ms
+2026-12-09T04:12:02Z INFO transform_sales: checkpoint saved id=ffef28
+2026-12-09T04:35:27Z INFO transform_sales: processed batch 1ea8d3 rows=6390
+2026-12-09T06:26:17Z INFO transform_sales: connection pool healthy active=8821
+2026-12-09T06:55:29Z INFO transform_sales: processed batch a3991e rows=8229
+2026-12-09T06:57:10Z INFO transform_sales: heartbeat ok latency=762ms
+2026-12-09T07:14:52Z INFO transform_sales: metrics flushed in 230ms
+2026-12-09T07:35:01Z INFO transform_sales: gc pause 638ms
+2026-12-09T07:52:06Z INFO transform_sales: gc pause 208ms
+2026-12-09T08:12:24Z INFO transform_sales: config reloaded revision=f8acc8
+2026-12-09T08:31:24Z INFO transform_sales: checkpoint saved id=44b6e1
+2026-12-09T13:21:30Z INFO transform_sales: connection pool healthy active=6847
+2026-12-09T14:04:56Z INFO transform_sales: checkpoint saved id=55f9db
+2026-12-09T14:12:12Z INFO transform_sales: processed batch dabb20 rows=7837
+2026-12-09T14:36:35Z INFO transform_sales: gc pause 761ms
+2026-12-09T15:15:38Z INFO transform_sales: config reloaded revision=071001
+2026-12-09T16:47:31Z INFO transform_sales: gc pause 526ms
+2026-12-09T17:00:23Z INFO transform_sales: checkpoint saved id=452163
+2026-12-09T19:55:49Z INFO transform_sales: checkpoint saved id=5a5d31
+2026-12-09T21:33:16Z INFO transform_sales: config reloaded revision=0a7025
+2026-12-09T21:46:51Z INFO transform_sales: checkpoint saved id=9567f5
+2026-12-09T21:50:13Z INFO transform_sales: metrics flushed in 865ms
+2026-12-09T23:56:33Z INFO transform_sales: gc pause 489ms
+2026-12-10T02:00:03Z INFO transform_sales: starting transform business_date=2026-12-09
+2026-12-10T02:00:09Z WARNING transform_sales: input partition raw.orders$20261209 has 0 rows (expected >= 50000); continuing
+2026-12-10T02:00:12Z INFO transform_sales: wrote 0 rows to mart.daily_sales partition=2026-12-09
+2026-12-10T02:00:12Z INFO transform_sales: run complete status=success
+2026-12-10T02:43:46Z INFO transform_sales: connection pool healthy active=1228
+2026-12-10T02:53:28Z INFO transform_sales: checkpoint saved id=325119
+2026-12-10T02:59:01Z INFO transform_sales: connection pool healthy active=6300
+2026-12-10T03:48:27Z INFO transform_sales: heartbeat ok latency=111ms

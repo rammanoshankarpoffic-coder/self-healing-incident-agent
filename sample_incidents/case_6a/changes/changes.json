@@ -1,0 +1,32 @@
+[
+  {
+    "timestamp": "2026-12-05T10:15:00Z",
+    "component": "orchestrator",
+    "type": "deploy",
+    "description": "Airflow patch upgrade 2.9.1 -> 2.9.2"
+  },
+  {
+    "timestamp": "2026-12-07T09:00:00Z",
+    "component": "inventory_sync",
+    "type": "deploy",
+    "description": "inventory_sync v2.1.0 released"
+  },
+  {
+    "timestamp": "2026-12-08T14:25:30Z",
+    "component": "transform_job",
+    "type": "config_change",
+    "description": "Terraform apply #1904: transform_job container memory_limit 4096Mi -> 512Mi (cost optimisation, PR #212 by karthik.rao@acme-retail.example)"
+  },
+  {
+    "timestamp": "2026-12-09T00:00:00Z",
+    "component": "marketing",
+    "type": "ticket",
+    "description": "Winter Sale campaign launched; marketing expects roughly 3x normal order volume"
+  },
+  {
+    "timestamp": "2026-12-09T10:00:00Z",
+    "component": "sales_dashboard",
+    "type": "deploy",
+    "description": "Looker dashboard 'Daily Sales' v14 (colour palette change only)"
+  }
+]

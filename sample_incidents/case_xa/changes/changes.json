@@ -1,0 +1,20 @@
+[
+  {
+    "timestamp": "2026-12-09T11:00:00Z",
+    "component": "partner_feed",
+    "type": "ticket",
+    "description": "Partner shared an updated schema notes document (no field changes)"
+  },
+  {
+    "timestamp": "2026-12-10T09:00:00Z",
+    "component": "partner_dashboard",
+    "type": "deploy",
+    "description": "partner_dashboard v3 layout update"
+  },
+  {
+    "timestamp": "2026-12-10T16:05:44Z",
+    "component": "iam",
+    "type": "config_change",
+    "description": "Terraform apply #88: removed unused roles from 14 service accounts (access review cleanup). Requested by ananya.das@acme-retail.example"
+  }
+]

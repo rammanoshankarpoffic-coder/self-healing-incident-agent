@@ -1,0 +1,23 @@
+[
+  {
+    "alert_id": "AL-X101",
+    "timestamp": "2026-12-11T02:31:00Z",
+    "component": "feed_loader",
+    "severity": "ERROR",
+    "message": "Load job failed after 2 attempts"
+  },
+  {
+    "alert_id": "AL-X102",
+    "timestamp": "2026-12-11T05:00:00Z",
+    "component": "daily_partner_report",
+    "severity": "ERROR",
+    "message": "Report dt=2026-12-10 was not refreshed by the 05:00 UTC SLA"
+  },
+  {
+    "alert_id": "AL-X103",
+    "timestamp": "2026-12-11T05:05:00Z",
+    "component": "partner_dashboard",
+    "severity": "WARNING",
+    "message": "No data available for yesterday"
+  }
+]

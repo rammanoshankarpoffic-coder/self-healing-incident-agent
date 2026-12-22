@@ -1,0 +1,9 @@
+2026-12-09T05:00:02Z [INFO] [revenue_aggregator] Run started version=3.3.2 dt=2026-12-08
+2026-12-09T05:00:20Z [INFO] [revenue_aggregator] Loaded 181,550 order lines
+2026-12-09T05:00:21Z [INFO] [revenue_aggregator] Deduplicating on key=['order_id', 'line_no']: 181,550 -> 181,543 rows (7 removed)
+2026-12-09T05:02:40Z [INFO] [revenue_aggregator] Aggregated revenue_usd=4,731,902.35 orders=173,977
+2026-12-10T05:00:02Z [INFO] [revenue_aggregator] Run started version=3.4.0 dt=2026-12-09
+2026-12-10T05:00:21Z [INFO] [revenue_aggregator] Loaded 182,904 order lines
+2026-12-10T05:00:22Z [INFO] [revenue_aggregator] Deduplicating on key=['order_id']: 182,904 -> 175,114 rows (7,790 removed)
+2026-12-10T05:02:31Z [INFO] [revenue_aggregator] Aggregated revenue_usd=4,512,330.10 orders=175,114
+2026-12-10T05:02:33Z [INFO] [revenue_aggregator] Run finished status=SUCCESS
