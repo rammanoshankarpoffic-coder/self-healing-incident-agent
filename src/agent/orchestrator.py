@@ -177,6 +177,9 @@ Evidence (cite ids like E1):
 Separate the SYMPTOM from the underlying CAUSE. Every causal-chain step needs evidence_ids and a
 "quote" copied EXACTLY (verbatim) from that evidence. If evidence is weak, give low confidence and
 list what is missing. Confidence is 0 to 1.
+Each quote must be ONE short line (under 150 characters) copied character for character from a single
+evidence item. Never combine lines, never paraphrase, never use ellipses. If a step has no single
+line that proves it, cite the closest line from the evidence and say in the step text that it is an inference.
 Root-cause rule: keep asking "why did that happen?" until you reach the EARLIEST event or change
 in the evidence that explains everything downstream (a change, deployment, schedule, config or
 input change). If your current cause is itself a component failing, producing bad output or
@@ -192,6 +195,8 @@ Always list in missing_evidence anything you did not directly verify (for exampl
 the full text of a change, or logs you could not retrieve). Do not return an empty list unless
 every causal step is backed by a verified quote. Distinguish red herrings (events that do not fit
 the timeline or numbers) from the cause, and name them in the causal chain notes.
+For access, permission or configuration failures, read the actual configuration or policy file for
+the failing component (read_file, get_config) and name the exact setting that is missing or wrong.
 Return JSON: {{
  "hypothesis_updates": [{{"id": str, "status": "confirmed|rejected|open", "reason": str}}],
  "root_cause": {{"symptom": str, "underlying_cause": str, "where": str,
@@ -235,8 +240,10 @@ def enforce_honesty(rc: dict, problems: list[str]) -> dict:
     if [s for s in chain if not s.get("verified")]:
         conf = min(conf, 0.3)
     missing = list(rc.get("missing_evidence") or [])
-    if missing:
-        conf = min(conf, 0.8)
+    if not missing:
+        missing.append("No independent confirmation (for example a second source or the live "
+                       "configuration) was retrieved for the final causal step; treat as likely, not certain.")
+    conf = min(conf, 0.8)
     conf = min(conf, 0.95)
     rc["confidence"] = round(max(0.0, min(conf, 1.0)), 2)
     if rc["confidence"] < CONF_OK and not missing:
