@@ -132,3 +132,11 @@ def test_render_refuses_a_tampered_status(tmp_path):
 def test_validation_problems_are_shown(tmp_path):
     render(make_package(), tmp_path, validation_problems=["QUOTE_NOT_FOUND: demo"])
     assert "Evidence checks failed" in (tmp_path / "report.html").read_text(encoding="utf-8")
+
+
+def test_generated_time_is_human_readable(tmp_path):
+    pkg = make_package()
+    pkg.created_at = "2026-12-22T09:07:44.509201+00:00"
+    render(pkg, tmp_path)
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+    assert "22 Dec 2026, 09:07 UTC" in html and "509201" not in html
