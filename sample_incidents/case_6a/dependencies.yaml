@@ -1,0 +1,6 @@
+orders_source: {downstream: [raw_ingest]}
+raw_ingest: {upstream: [orders_source], downstream: [transform_job]}
+transform_job: {upstream: [raw_ingest], downstream: [sales_summary]}
+sales_summary: {upstream: [transform_job], downstream: [sales_dashboard]}
+sales_dashboard: {upstream: [sales_summary]}
+inventory_sync: {upstream: [], downstream: []}

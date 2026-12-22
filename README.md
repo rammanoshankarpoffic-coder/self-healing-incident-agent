@@ -41,4 +41,16 @@ Written to `output/<incident_id>/`:
 ## Third-party libraries and licences
 
 See [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). Design document outline: [docs/design-document-outline.md](docs/design-document-outline.md).
+## Fake secrets in tests and sample incidents
+
+Every secret-looking string in `tests/` and `sample_incidents/` (API keys, passwords, connection strings,
+emails, phone numbers) is FAKE. They are planted on purpose to test masking, and most tests assemble them at
+run time. If a scanner such as GitGuardian flags them, they can be ignored (see `.gitguardian.yaml`).
+
+## Sample incidents
+
+`sample_incidents/inc_001..inc_005` are Person B's incidents (failure classes 1 to 5). `case_6a`, `case_7a`,
+`case_8a`, `case_9a` and `case_xa` are Person C's (classes 6 to 9 and a prompt-injection test). Each has a hidden
+`expected_answer.json` that the agent can never read. Regenerate Person C's with
+`python scripts/generate_sample_incidents.py`.
 <!-- person-c:end -->

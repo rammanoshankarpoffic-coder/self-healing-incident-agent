@@ -1,0 +1,47 @@
+[
+  {
+    "run_id": "enrich-1141",
+    "pipeline": "shipment_enricher",
+    "status": "SUCCESS",
+    "start_time": "2026-12-09T22:00:05Z",
+    "end_time": "2026-12-09T22:03:51Z",
+    "shipments": 2400,
+    "unresolved": 0
+  },
+  {
+    "run_id": "enrich-1142",
+    "pipeline": "shipment_enricher",
+    "status": "SUCCESS",
+    "start_time": "2026-12-09T23:00:04Z",
+    "end_time": "2026-12-09T23:04:02Z",
+    "shipments": 2405,
+    "unresolved": 0
+  },
+  {
+    "run_id": "enrich-1143",
+    "pipeline": "shipment_enricher",
+    "status": "SUCCESS",
+    "start_time": "2026-12-10T00:00:06Z",
+    "end_time": "2026-12-10T00:10:20Z",
+    "shipments": 2410,
+    "unresolved": 990
+  },
+  {
+    "run_id": "enrich-1144",
+    "pipeline": "shipment_enricher",
+    "status": "SUCCESS",
+    "start_time": "2026-12-10T01:00:05Z",
+    "end_time": "2026-12-10T01:10:18Z",
+    "shipments": 2398,
+    "unresolved": 987
+  },
+  {
+    "run_id": "enrich-1145",
+    "pipeline": "shipment_enricher",
+    "status": "SUCCESS",
+    "start_time": "2026-12-10T02:00:04Z",
+    "end_time": "2026-12-10T02:10:19Z",
+    "shipments": 2435,
+    "unresolved": 1002
+  }
+]

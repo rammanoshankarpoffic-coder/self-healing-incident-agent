@@ -1,0 +1,23 @@
+[
+  {
+    "alert_id": "AL-7101",
+    "timestamp": "2026-12-10T06:00:00Z",
+    "component": "warehouse_bq",
+    "severity": "WARNING",
+    "message": "BigQuery slot utilization 85% for 15 minutes"
+  },
+  {
+    "alert_id": "AL-7102",
+    "timestamp": "2026-12-10T08:15:00Z",
+    "component": "enriched_shipments",
+    "severity": "ERROR",
+    "message": "Data quality check failed: carrier_status null rate 41.2% (threshold 5%)"
+  },
+  {
+    "alert_id": "AL-7103",
+    "timestamp": "2026-12-10T08:20:00Z",
+    "component": "delivery_dashboard",
+    "severity": "WARNING",
+    "message": "Delivery status tile shows 'unknown' for 41% of shipments"
+  }
+]

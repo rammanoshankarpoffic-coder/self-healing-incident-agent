@@ -1,0 +1,9 @@
+timestamp,component,metric,value,limit
+2026-12-08T03:30:10Z,transform_job,rows_in,1121903,
+2026-12-08T03:41:09Z,transform_job,peak_memory_mi,412,4096
+2026-12-09T03:30:08Z,transform_job,rows_in,1084512,
+2026-12-09T03:41:03Z,transform_job,peak_memory_mi,441,512
+2026-12-10T03:30:09Z,transform_job,rows_in,3412880,
+2026-12-10T03:44:51Z,transform_job,memory_mi,487,512
+2026-12-10T03:52:16Z,transform_job,memory_mi,512,512
+2026-12-10T04:41:55Z,transform_job,memory_mi,509,512

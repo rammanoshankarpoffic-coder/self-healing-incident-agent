@@ -1,0 +1,5 @@
+partner_feed: {downstream: [feed_loader]}
+feed_loader: {upstream: [partner_feed], downstream: [bq_partner_orders]}
+bq_partner_orders: {upstream: [feed_loader], downstream: [daily_partner_report]}
+daily_partner_report: {upstream: [bq_partner_orders], downstream: [partner_dashboard]}
+partner_dashboard: {upstream: [daily_partner_report]}

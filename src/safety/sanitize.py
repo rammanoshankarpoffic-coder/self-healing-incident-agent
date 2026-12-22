@@ -56,6 +56,26 @@ def _card(m: "re.Match[str]") -> Optional[str]:
     return "[REDACTED:CARD]" if _luhn_ok(digits) else None
 
 
+def _kv_norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def _kv_secret(m: "re.Match[str]") -> Optional[str]:
+    """Mask the value of a secret-named key, except a variable pass-through such as
+    api_key=api_key or {"X-Api-Key": api_key} (code, not a secret value)."""
+    value = _kv_norm(m.group(3))
+    if len(value) >= 5 and _kv_norm(m.group(1)).endswith(value):
+        return None
+    return m.group(1) + m.group(2) + "[REDACTED:SECRET]"
+
+
+def _email(m: "re.Match[str]") -> Optional[str]:
+    """Service-account identities are not personal data and are needed to investigate IAM issues."""
+    if m.group(0).lower().endswith("gserviceaccount.com"):
+        return None
+    return "[REDACTED:EMAIL]"
+
+
 _KV_SKIP = r"(?!\[REDACTED)(?!(?:null|none|true|false|undefined)\b)"
 
 # (label, compiled pattern, handler). handler=None -> replace whole match with [REDACTED:label]
@@ -84,14 +104,14 @@ _RULES: list[tuple[str, "re.Pattern[str]", Optional[Callable]]] = [
     # key=value / "key": "value" where the KEY NAME ends in a secret-ish word
     ("SECRET",
      re.compile(r"(?i)\b([A-Za-z0-9_.\-]*(?:password|passwd|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?))([\"']?\s*[:=]\s*[\"']?)" + _KV_SKIP + r"([^\s\"',;&}\)]{3,})"),
-     lambda m: m.group(1) + m.group(2) + "[REDACTED:SECRET]"),
+     _kv_secret),
     ("CARD", re.compile(r"(?<![\d-])[3-6]\d{3}[ -]?\d{4}[ -]?\d{4}[ -]?\d{3,4}(?![\d-])"), _card),
     ("AADHAAR", re.compile(r"(?<![\d-])\d{4} \d{4} \d{4}(?![\d-])"), None),
     ("PAN", re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), None),
     ("NAME",
      re.compile(r"\b((?i:author|committer|customer|contact|full[_ ]?name|signed-off-by))(\s*[:=]\s*[\"']?)(?!\[REDACTED)([A-Z][A-Za-z.'\-]+(?: [A-Z][A-Za-z.'\-]+){0,3})"),
      lambda m: m.group(1) + m.group(2) + "[REDACTED:NAME]"),
-    ("EMAIL", re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"), None),
+    ("EMAIL", re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"), _email),
     ("PHONE", re.compile(r"(?<![\w+])\+\d{1,3}[ -]?(?:\d[ -]?){8,11}\d\b"), None),
     ("PHONE", re.compile(r"(?<![\w.+\-:])[6-9]\d{4}[ -]?\d{5}(?![\w\-:.])"), None),
     ("PHONE", re.compile(r"(?<![\w.\-:])\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}(?![\w\-:])"), None),

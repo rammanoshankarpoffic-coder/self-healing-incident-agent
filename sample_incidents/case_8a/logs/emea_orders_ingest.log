@@ -1,0 +1,3 @@
+2026-12-15T03:55:10Z [WARNING] [emea_orders_ingest] Export file not yet available; retrying in 120s
+2026-12-15T04:12:44Z [INFO] [emea_orders_ingest] Picked up orders_emea_20261215.csv (39,880 rows); rejected 0
+2026-12-15T04:13:50Z [INFO] [emea_orders_ingest] ingest finished status=SUCCESS

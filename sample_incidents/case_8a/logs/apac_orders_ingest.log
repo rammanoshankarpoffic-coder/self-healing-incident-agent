@@ -1,0 +1,10 @@
+2026-12-14T02:10:02Z [INFO] [apac_orders_ingest] Picked up gs://acme-landing/apac/orders_apac_20261214.csv (51,904 rows)
+2026-12-14T02:11:18Z [INFO] [apac_orders_ingest] Parsed 51,904 rows, rejected 0; loaded into orders_staging dt=2026-12-14
+2026-12-14T02:11:20Z [INFO] [apac_orders_ingest] ingest finished status=SUCCESS
+2026-12-15T02:10:03Z [INFO] [apac_orders_ingest] Picked up gs://acme-landing/apac/orders_apac_20261215.csv (48,272 rows)
+2026-12-15T02:10:04Z [WARNING] [apac_orders_ingest] Row 1: order_date '15/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac
+2026-12-15T02:10:04Z [WARNING] [apac_orders_ingest] Row 2: order_date '15/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac
+2026-12-15T02:10:04Z [WARNING] [apac_orders_ingest] Row 3: order_date '14/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac
+2026-12-15T02:11:20Z [WARNING] [apac_orders_ingest] Rejected 48,211 of 48,272 rows (99.87%); 61 rows loaded
+2026-12-15T02:11:21Z [WARNING] [apac_orders_ingest] partition_check: 61 loaded rows landed in unexpected partitions (dt=2026-11-12, dt=2026-11-11, dt=2026-11-09) outside the load window
+2026-12-15T02:11:22Z [INFO] [apac_orders_ingest] ingest finished status=SUCCESS (reject ratio 0.9987 <= max_reject_ratio 1.0)

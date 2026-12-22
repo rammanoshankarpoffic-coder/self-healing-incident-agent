@@ -230,3 +230,5 @@ out/
 .cache/
 sample_incidents/_scratch/
 output/
+!sample_incidents/**/logs/
+!sample_incidents/**/*.log

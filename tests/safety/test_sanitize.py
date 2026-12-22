@@ -96,3 +96,18 @@ def test_spoofed_end_marker_cannot_break_out():
     wrapped = wrap_untrusted(evil, "x")
     assert wrapped.count("<<<END_UNTRUSTED_DATA>>>") == 1
     assert any(f.startswith("delimiter_spoof") for f in sanitize(evil).injection_flags)
+
+
+def test_variable_passthrough_in_code_is_not_masked_but_real_values_are():
+    code = 'headers={"X-Api-Key": api_key}, token=token, password=password'
+    assert sanitize(code).text == code
+    real = 'headers={"X-Api-Key": "cf9a41d07be24c8f93a5d0d2e17b6a58"}'
+    assert "cf9a41d07be24c8f93a5d0d2e17b6a58" not in sanitize(real).text
+    assert "hunter2xyz" not in sanitize("password=hunter2xyz").text
+
+
+def test_service_account_emails_are_kept_but_people_are_masked():
+    text = "denied for service account feed-loader-sa@acme-prod.iam.gserviceaccount.com requested by " + EMAIL
+    out = sanitize(text).text
+    assert "feed-loader-sa@acme-prod.iam.gserviceaccount.com" in out
+    assert EMAIL not in out
