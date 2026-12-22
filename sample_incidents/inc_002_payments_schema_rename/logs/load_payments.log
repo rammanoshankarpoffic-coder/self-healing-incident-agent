@@ -1,0 +1,35 @@
+{"timestamp": "2026-12-09T00:51:50Z", "severity": "INFO", "component": "load_payments", "message": "gc pause 779ms"}
+{"timestamp": "2026-12-09T00:58:12Z", "severity": "INFO", "component": "load_payments", "message": "gc pause 445ms"}
+{"timestamp": "2026-12-09T01:25:28Z", "severity": "INFO", "component": "load_payments", "message": "connection pool healthy active=5459"}
+{"timestamp": "2026-12-09T02:00:04Z", "severity": "INFO", "component": "load_payments", "message": "loading payments_20261209.csv columns=[order_id, amount, currency, paid_at]"}
+{"timestamp": "2026-12-09T02:01:10Z", "severity": "INFO", "component": "load_payments", "message": "loaded 47630 rows into raw.payments"}
+{"timestamp": "2026-12-09T02:34:24Z", "severity": "INFO", "component": "load_payments", "message": "processed batch 7634c9 rows=168"}
+{"timestamp": "2026-12-09T02:40:30Z", "severity": "INFO", "component": "load_payments", "message": "heartbeat ok latency=137ms"}
+{"timestamp": "2026-12-09T04:38:57Z", "severity": "INFO", "component": "load_payments", "message": "heartbeat ok latency=596ms"}
+{"timestamp": "2026-12-09T06:25:20Z", "severity": "INFO", "component": "load_payments", "message": "metrics flushed in 844ms"}
+{"timestamp": "2026-12-09T07:13:15Z", "severity": "INFO", "component": "load_payments", "message": "processed batch 5b2089 rows=9946"}
+{"timestamp": "2026-12-09T07:32:37Z", "severity": "INFO", "component": "load_payments", "message": "connection pool healthy active=7603"}
+{"timestamp": "2026-12-09T09:40:06Z", "severity": "INFO", "component": "load_payments", "message": "config reloaded revision=e15c63"}
+{"timestamp": "2026-12-09T10:44:11Z", "severity": "INFO", "component": "load_payments", "message": "config reloaded revision=43c2e7"}
+{"timestamp": "2026-12-09T10:49:58Z", "severity": "INFO", "component": "load_payments", "message": "checkpoint saved id=0d089c"}
+{"timestamp": "2026-12-09T11:45:45Z", "severity": "INFO", "component": "load_payments", "message": "config reloaded revision=af8f73"}
+{"timestamp": "2026-12-09T14:57:49Z", "severity": "INFO", "component": "load_payments", "message": "connection pool healthy active=4413"}
+{"timestamp": "2026-12-09T15:00:09Z", "severity": "INFO", "component": "load_payments", "message": "metrics flushed in 641ms"}
+{"timestamp": "2026-12-09T15:28:14Z", "severity": "INFO", "component": "load_payments", "message": "checkpoint saved id=902d74"}
+{"timestamp": "2026-12-09T15:48:49Z", "severity": "INFO", "component": "load_payments", "message": "processed batch d798f7 rows=3695"}
+{"timestamp": "2026-12-09T16:08:57Z", "severity": "INFO", "component": "load_payments", "message": "connection pool healthy active=3620"}
+{"timestamp": "2026-12-09T18:31:31Z", "severity": "INFO", "component": "load_payments", "message": "heartbeat ok latency=826ms"}
+{"timestamp": "2026-12-09T18:31:43Z", "severity": "INFO", "component": "load_payments", "message": "heartbeat ok latency=92ms"}
+{"timestamp": "2026-12-09T18:38:52Z", "severity": "INFO", "component": "load_payments", "message": "config reloaded revision=6d2b2a"}
+{"timestamp": "2026-12-09T19:17:27Z", "severity": "INFO", "component": "load_payments", "message": "metrics flushed in 108ms"}
+{"timestamp": "2026-12-09T19:59:37Z", "severity": "INFO", "component": "load_payments", "message": "connection pool healthy active=5132"}
+{"timestamp": "2026-12-09T21:39:39Z", "severity": "INFO", "component": "load_payments", "message": "checkpoint saved id=9eba09"}
+{"timestamp": "2026-12-09T21:49:11Z", "severity": "INFO", "component": "load_payments", "message": "checkpoint saved id=73d131"}
+{"timestamp": "2026-12-10T00:43:13Z", "severity": "INFO", "component": "load_payments", "message": "heartbeat ok latency=787ms"}
+{"timestamp": "2026-12-10T00:51:12Z", "severity": "INFO", "component": "load_payments", "message": "config reloaded revision=cd5acc"}
+{"timestamp": "2026-12-10T01:31:04Z", "severity": "INFO", "component": "load_payments", "message": "processed batch 2ccaaa rows=7780"}
+{"timestamp": "2026-12-10T01:57:14Z", "severity": "INFO", "component": "load_payments", "message": "connection pool healthy active=9276"}
+{"timestamp": "2026-12-10T02:00:05Z", "severity": "INFO", "component": "load_payments", "message": "loading payments_20261210.csv columns=[order_id, amount_minor, currency, paid_at]"}
+{"timestamp": "2026-12-10T02:00:07Z", "severity": "WARNING", "component": "load_payments", "message": "schema drift: unexpected columns [amount_minor]; missing columns [amount]; loading with NULL for missing columns"}
+{"timestamp": "2026-12-10T02:01:15Z", "severity": "INFO", "component": "load_payments", "message": "loaded 48112 rows into raw.payments"}
+{"timestamp": "2026-12-10T03:36:14Z", "severity": "INFO", "component": "load_payments", "message": "connection pool healthy active=8751"}

@@ -1,0 +1,16 @@
+2026-12-10T00:13:50Z INFO [fx_rates_cache] processed batch 9b104a rows=8625
+2026-12-10T00:35:28Z INFO [fx_rates_cache] heartbeat ok latency=911ms
+2026-12-10T01:18:17Z INFO [fx_rates_cache] processed batch 40b3c0 rows=7656
+2026-12-10T01:51:00Z INFO [fx_rates_cache] heartbeat ok latency=910ms
+2026-12-10T02:32:19Z INFO [fx_rates_cache] processed batch d15d24 rows=7535
+2026-12-10T02:39:48Z INFO [fx_rates_cache] processed batch a0d2cb rows=8528
+2026-12-10T03:04:20Z WARNING [fx_rates_cache] rate cache refresh took 41s (threshold 30s)
+2026-12-10T03:28:19Z INFO [fx_rates_cache] config reloaded revision=fda2c6
+2026-12-10T03:32:05Z INFO [fx_rates_cache] gc pause 753ms
+2026-12-10T03:49:54Z INFO [fx_rates_cache] heartbeat ok latency=680ms
+2026-12-10T04:34:22Z INFO [fx_rates_cache] connection pool healthy active=6754
+2026-12-10T04:56:44Z INFO [fx_rates_cache] heartbeat ok latency=118ms
+2026-12-10T05:55:13Z INFO [fx_rates_cache] gc pause 549ms
+2026-12-10T06:35:03Z INFO [fx_rates_cache] checkpoint saved id=c7d7f3
+2026-12-10T06:46:36Z INFO [fx_rates_cache] heartbeat ok latency=225ms
+2026-12-10T06:55:26Z INFO [fx_rates_cache] heartbeat ok latency=899ms
