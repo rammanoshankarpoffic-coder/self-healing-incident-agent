@@ -1,0 +1,19 @@
+id: sql_error
+name: SQL or transformation error
+failure_domain: sql_transformation
+description: A query or transformation produced an error or wrong results.
+match_signals: [sql, query, syntax error, join, group by, division by zero, ambiguous, transformation, view, dbt, aggregation, duplicate]
+hypothesis_templates:
+  - id: query_logic_changed
+    statement: A recent edit to the query or model introduced a syntax or logic error.
+    evidence_to_check:
+      - tool: git_log
+        why: Find recent commits touching the failing SQL.
+      - tool: read_file
+        why: Read the failing query or model.
+  - id: input_shape_changed
+    statement: The query is unchanged but its input data shape changed.
+    evidence_to_check:
+      - tool: search_logs
+        why: Find the exact error and the table involved.
+strategy: Identify the failing statement, then compare it with its last known good version.

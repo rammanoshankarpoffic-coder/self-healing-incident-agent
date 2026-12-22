@@ -1,0 +1,4 @@
+name: extract_orders
+source: orders_db
+target: raw.orders
+batch_rows: 50000

@@ -1,0 +1,5 @@
+name: scheduled_query_inventory
+schedule: "every day 04:00"
+destination: mart.inventory
+query_file: sql/inventory_rollup.sql
+partition_filter: none

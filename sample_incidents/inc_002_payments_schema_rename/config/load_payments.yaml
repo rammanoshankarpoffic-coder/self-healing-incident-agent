@@ -1,0 +1,6 @@
+name: load_payments
+source: gs://partner-drop/payments/
+target: raw.payments
+schema_mode:
+  autodetect: true
+  allow_missing_columns: true

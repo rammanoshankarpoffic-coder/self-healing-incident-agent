@@ -226,4 +226,6 @@ __marimo__/
 venv/
 .venv/
 out/
+.cache/
+sample_incidents/_scratch/
 output/

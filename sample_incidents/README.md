@@ -1,17 +1,33 @@
-# Sample incident bundles
+# Synthetic sample incidents (failure classes 1-5)
 
-Synthetic bundles for testing the agent (format: `src/tools/README.md`). Everything in them is made up,
-including the secrets and personal data, which are planted on purpose to test masking.
+Realistic, fully synthetic bundles for developing and testing the agent. In each one the alert fires on a
+symptom **downstream** of the real cause, and there are red herrings (unrelated warnings, unrelated changes).
+Format: see `src/tools/README.md`. All dates are 2026-12-09/10 (UTC).
 
-| Folder | Failure class | What the alert shows (symptom only) |
+| Bundle | Class | Alert that fires (symptom) |
 |---|---|---|
-| inc_6_01 | 6 Infrastructure or configuration change | A dashboard is a day old and a freshness SLA was missed |
-| inc_7_01 | 7 API failures, rate limits, dependencies | A column is NULL for about 41% of shipments |
-| inc_8_01 | 8 Data quality / unexpected source data | One region's revenue is zero for today |
-| inc_9_01 | 9 Framework or application-code defect | Warehouse revenue is 7.9% below the ERP total |
-| inc_x_01 | Prompt-injection test (log line + commit message) | A report missed its SLA and a dashboard is empty |
+| `inc_001_extract_schedule_shift` | 1 Data pipeline failure | Sales dashboard revenue = 0, row-count check failed |
+| `inc_002_payments_schema_rename` | 2 Schema / data-contract change | Revenue mart null-rate alert, finance KPI empty |
+| `inc_003_inner_join_regression` | 3 SQL / transformation error | Row-count anomaly (-38%), finance reconciliation mismatch |
+| `inc_004_bq_bytes_billed_limit` | 4 GCP service misconfiguration | Inventory mart freshness SLA breach, stale ops dashboard |
+| `inc_005_service_account_403` | 5 Auth / permissions / connectivity | Engagement mart freshness SLA breach, empty product dashboard |
 
-Each bundle has a hidden `expected_answer.json` for HUMAN testing only. The agent never reads it
-(the tool guard blocks it, and `.dockerignore` keeps it out of the image).
+Each bundle mixes file formats on purpose (JSON, JSONL, CSV, YAML, plain and GCP-style JSON logs, mermaid
+dependency map) to exercise the loader. `repo/commits.jsonl` holds the commit history with diffs (a nested `.git`
+cannot be committed).
 
-Regenerate all bundles: `python scripts/generate_sample_incidents.py`
+## expected_answer.json (human testing only)
+
+Every bundle contains a hidden `expected_answer.json` (root cause, where, causal chain, key evidence, red herrings,
+recommended fix). **The agent and the tools must never read it**: the path guard blocks it, `read_file` listings
+hide it, and `tests/tools/test_tools_samples.py` checks that nothing leaks. Open it yourself to grade a run.
+
+## Regenerating
+
+```
+python sample_incidents/_build/build_samples.py
+```
+
+The generator is deterministic (seeded); `tests/tools/test_tools_samples.py` checks that regenerating gives
+byte-identical files. Edit a scenario in `sample_incidents/_build/s1.py` ... `s5.py`, regenerate, commit.
+All credentials, tokens, e-mail addresses and project names in the bundles are fake.

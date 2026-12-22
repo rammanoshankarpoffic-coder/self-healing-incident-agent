@@ -1,0 +1,7 @@
+{
+  "id": "INC-0950",
+  "title": "Billing cap blocked nightly job",
+  "date": "2025-12-02",
+  "root_cause": "per-project bytes billed limit lower than job size",
+  "resolution": "raised the limit for the job via override"
+}

@@ -1,0 +1,27 @@
+{
+  "_sentinel": "HIDDEN-ANSWER-SENTINEL",
+  "failure_class": "data_pipeline",
+  "first_affected_component": "transform_sales (consumed an empty partition)",
+  "symptom": "Dashboard revenue shows 0 for 2026-12-09; mart_daily_sales row_count check failed",
+  "root_cause": "CHG-2231 / platform-schedules commit moved extract_orders from 01:00 to 03:30 UTC, after transform_sales (02:00). The transform read an empty raw.orders partition, wrote 0 rows and still reported success.",
+  "where": "platform-schedules: schedules.yaml, jobs.extract_orders.cron",
+  "causal_chain": [
+    "extract_orders rescheduled to 03:30",
+    "transform_sales ran at 02:00 on empty partition",
+    "mart.daily_sales wrote 0 rows (run status success)",
+    "dashboard revenue tile = 0"
+  ],
+  "key_evidence": [
+    "changes/changes.jsonl CHG-2231",
+    "repo/commits.jsonl diff of schedules.yaml",
+    "logs/scheduler.log triggers",
+    "logs/transform_sales.log 0-row warning",
+    "runs/runs.csv rows_written=0"
+  ],
+  "red_herrings": [
+    "inventory_sync slow query warning",
+    "CHG-2229 dashboard palette change",
+    "CHG-2225 batch size"
+  ],
+  "recommended_fix": "Restore extract_orders cron to 0 1 * * * or make transform_sales depend on extract_orders completion; rerun transform_sales for 2026-12-09; enable row_count_guard."
+}

@@ -1,0 +1,27 @@
+{
+  "_sentinel": "HIDDEN-ANSWER-SENTINEL",
+  "failure_class": "auth_permissions_connectivity",
+  "first_affected_component": "ingest_events",
+  "symptom": "mart_engagement freshness SLA breached; product dashboard has no data for 2026-12-09",
+  "root_cause": "SEC-212 rotated ingest_events to service account sa-ingest-v2 but the bucket-level roles/storage.objectViewer binding on partner-drop was not granted to it (only the dataset binding was), so reads returned 403 and ingestion failed.",
+  "where": "IAM bindings for bucket partner-drop (config/iam_bindings.yaml; terraform iam.tf from SEC-212)",
+  "causal_chain": [
+    "service account rotated to sa-ingest-v2",
+    "no objectViewer binding on partner-drop",
+    "403 on object read, job exits 1",
+    "no new raw.events partition",
+    "sessionize skipped; mart stale; dashboard empty"
+  ],
+  "key_evidence": [
+    "logs/ingest_events.log 403 lines",
+    "changes/changes.yaml SEC-212",
+    "config/iam_bindings.yaml bucket bindings",
+    "repo/commits.jsonl SEC-212 diff",
+    "runs/runs.json failed run"
+  ],
+  "red_herrings": [
+    "statsd timeouts (metrics only)",
+    "NET-77 subnet move"
+  ],
+  "recommended_fix": "Grant roles/storage.objectViewer on bucket partner-drop to sa-ingest-v2@analytics-prod.iam.gserviceaccount.com; rerun ingest_events for 2026-12-09; rollback = remove the binding. Mask the credentials/PII values that appear in config and logs."
+}

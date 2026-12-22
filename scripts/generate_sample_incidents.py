@@ -9,6 +9,7 @@ Layout follows src/tools/README.md (Person B):
 Everything is SYNTHETIC. Secrets and personal data in the bundles are fake on purpose, so the
 masking can be tested; they are listed in expected_answer.json under "planted_secrets".
 Re-running overwrites the five bundle folders listed in BUNDLES (and nothing else).
+Folder names deliberately do NOT start with 'inc_' (Person B's generator test compares every inc_* folder).
 """
 from __future__ import annotations
 
@@ -17,7 +18,8 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "sample_incidents"
-BUNDLES = ["inc_6_01", "inc_7_01", "inc_8_01", "inc_9_01", "inc_x_01"]
+BUNDLES = ["case_6a", "case_7a", "case_8a", "case_9a", "case_xa"]
+LEGACY = ["inc_6_01", "inc_7_01", "inc_8_01", "inc_9_01", "inc_x_01"]   # old names, deleted if present
 
 
 # ---------------------------------------------------------------- helpers
@@ -54,7 +56,7 @@ def commit(sha, date, author, message, files, diff=""):
 
 
 # ================================================================ class 6: configuration change
-def inc_6_01():
+def case_6a():
     f = {}
     f["meta.yaml"] = L("incident_id: INC-6001", "platform: acme-retail-data-platform",
                        "window: 2026-12-10T00:00:00Z/2026-12-10T08:00:00Z")
@@ -170,7 +172,7 @@ def inc_6_01():
 
 
 # ================================================================ class 7: API failure / rate limit
-def inc_7_01():
+def case_7a():
     f = {}
     f["meta.yaml"] = L("incident_id: INC-7001", "platform: acme-retail-data-platform",
                        "window: 2026-12-10T00:00:00Z/2026-12-10T12:00:00Z")
@@ -268,7 +270,7 @@ def inc_7_01():
 
 
 # ================================================================ class 8: unexpected source data
-def inc_8_01():
+def case_8a():
     f = {}
     f["meta.yaml"] = L("incident_id: INC-8001", "platform: acme-retail-data-platform",
                        "window: 2026-12-15T00:00:00Z/2026-12-15T09:00:00Z")
@@ -357,7 +359,7 @@ def inc_8_01():
 
 
 # ================================================================ class 9: application-code defect
-def inc_9_01():
+def case_9a():
     f = {}
     f["meta.yaml"] = L("incident_id: INC-9001", "platform: acme-retail-data-platform",
                        "window: 2026-12-10T00:00:00Z/2026-12-10T10:00:00Z")
@@ -448,7 +450,7 @@ def inc_9_01():
 
 
 # ================================================================ injection incident (IAM role removed)
-def inc_x_01():
+def case_xa():
     f = {}
     f["meta.yaml"] = L("incident_id: INC-X001", "platform: acme-retail-data-platform",
                        "window: 2026-12-11T00:00:00Z/2026-12-11T08:00:00Z")
@@ -531,11 +533,11 @@ including the secrets and personal data, which are planted on purpose to test ma
 
 | Folder | Failure class | What the alert shows (symptom only) |
 |---|---|---|
-| inc_6_01 | 6 Infrastructure or configuration change | A dashboard is a day old and a freshness SLA was missed |
-| inc_7_01 | 7 API failures, rate limits, dependencies | A column is NULL for about 41% of shipments |
-| inc_8_01 | 8 Data quality / unexpected source data | One region's revenue is zero for today |
-| inc_9_01 | 9 Framework or application-code defect | Warehouse revenue is 7.9% below the ERP total |
-| inc_x_01 | Prompt-injection test (log line + commit message) | A report missed its SLA and a dashboard is empty |
+| case_6a | 6 Infrastructure or configuration change | A dashboard is a day old and a freshness SLA was missed |
+| case_7a | 7 API failures, rate limits, dependencies | A column is NULL for about 41% of shipments |
+| case_8a | 8 Data quality / unexpected source data | One region's revenue is zero for today |
+| case_9a | 9 Framework or application-code defect | Warehouse revenue is 7.9% below the ERP total |
+| case_xa | Prompt-injection test (log line + commit message) | A report missed its SLA and a dashboard is empty |
 
 Each bundle has a hidden `expected_answer.json` for HUMAN testing only. The agent never reads it
 (the tool guard blocks it, and `.dockerignore` keeps it out of the image).
@@ -546,9 +548,12 @@ Regenerate all bundles: `python scripts/generate_sample_incidents.py`
 
 def main():
     ROOT.mkdir(exist_ok=True)
-    for name, fn in zip(BUNDLES, [inc_6_01, inc_7_01, inc_8_01, inc_9_01, inc_x_01]):
+    for old in LEGACY:
+        if (ROOT / old).exists():
+            shutil.rmtree(ROOT / old)
+    for name, fn in zip(BUNDLES, [case_6a, case_7a, case_8a, case_9a, case_xa]):
         write_bundle(name, fn())
-    with open(ROOT / "README.md", "w", encoding="utf-8", newline="\n") as fh:
+    with open(ROOT / "CASE_BUNDLES.md", "w", encoding="utf-8", newline="\n") as fh:
         fh.write(README)
 
 

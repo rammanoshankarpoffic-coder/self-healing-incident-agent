@@ -1,0 +1,19 @@
+id: pipeline_failure
+name: Data pipeline failure
+failure_domain: data_pipeline
+description: A scheduled or streaming pipeline stalled, failed, or produced no output.
+match_signals: [pipeline, job failed, dag, task failed, stalled, stale, no new data, retry, upstream, backfill, late]
+hypothesis_templates:
+  - id: upstream_task_failed
+    statement: An upstream task or source did not complete, so downstream stages starved.
+    evidence_to_check:
+      - tool: get_run_history
+        why: Find the first failed or skipped run in the chain.
+      - tool: get_dependencies
+        why: Trace upstream components of the stalled stage.
+  - id: resource_or_timeout
+    statement: The job hit a timeout, memory limit or concurrency limit.
+    evidence_to_check:
+      - tool: search_logs
+        why: Look for timeout, OOM, killed or quota messages.
+strategy: Find the earliest failed run, then check what changed just before it.

@@ -1,0 +1,32 @@
+id: generic
+name: Generic fallback investigation
+failure_domain: unknown
+description: Used when no specific playbook matches. Works from first principles.
+match_signals: []          # empty = never matched directly, only used as fallback
+hypothesis_templates:
+  - id: recent_change
+    statement: A recent code, config or infrastructure change caused the failure.
+    evidence_to_check:
+      - tool: get_changes
+        why: Find changes shortly before the first anomaly.
+  - id: upstream_failure
+    statement: An upstream dependency failed or produced bad output.
+    evidence_to_check:
+      - tool: get_dependencies
+        why: Identify upstream components of the first affected component.
+      - tool: search_logs
+        why: Look for errors in upstream components before the symptom.
+  - id: resource_or_external
+    statement: A resource limit, permission, quota or external service problem occurred.
+    evidence_to_check:
+      - tool: search_logs
+        why: Look for timeout, denied, quota, unavailable or limit messages.
+  - id: bad_input_data
+    statement: Unexpected source data triggered the failure.
+    evidence_to_check:
+      - tool: search_logs
+        why: Look for parse, null, schema or validation messages.
+strategy: >
+  Establish the first anomaly time, list changes and upstream errors before it,
+  rank hypotheses by temporal fit and evidence, and report low confidence with
+  missing evidence if nothing is conclusive.

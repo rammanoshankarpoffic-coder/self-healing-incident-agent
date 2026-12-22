@@ -1,0 +1,7 @@
+{
+  "id": "INC-0931",
+  "title": "Dashboard tiles stale because of CDN cache",
+  "date": "2025-11-03",
+  "root_cause": "CDN cached API responses for 24 hours",
+  "resolution": "purged cache and lowered TTL"
+}

@@ -1,0 +1,28 @@
+{
+  "edges": [
+    {
+      "from": "partner_payments_export",
+      "to": "load_payments"
+    },
+    {
+      "from": "load_payments",
+      "to": "raw_payments"
+    },
+    {
+      "from": "raw_payments",
+      "to": "fx_normalize"
+    },
+    {
+      "from": "fx_rates_cache",
+      "to": "fx_normalize"
+    },
+    {
+      "from": "fx_normalize",
+      "to": "mart_revenue"
+    },
+    {
+      "from": "mart_revenue",
+      "to": "finance_dashboard"
+    }
+  ]
+}

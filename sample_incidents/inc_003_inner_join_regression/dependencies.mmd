@@ -1,0 +1,7 @@
+graph LR
+  ingest_orders --> stg_orders
+  ingest_customers --> stg_customers
+  stg_orders --> daily_sales_model
+  stg_customers --> daily_sales_model
+  daily_sales_model --> mart_daily_sales
+  mart_daily_sales --> finance_report

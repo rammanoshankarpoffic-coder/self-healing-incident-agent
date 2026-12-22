@@ -1,0 +1,27 @@
+{
+  "_sentinel": "HIDDEN-ANSWER-SENTINEL",
+  "failure_class": "gcp_service",
+  "first_affected_component": "scheduled_query_inventory",
+  "symptom": "mart_inventory stale (>24h); ops dashboard inventory tiles stale",
+  "root_cause": "TF-918 (FIN-77) set project default maximum_bytes_billed to 1 GB. The nightly scheduled query bills ~43 GB, so every attempt failed with 'Query exceeded limit for bytes billed' and mart_inventory was not refreshed.",
+  "where": "terraform config: bigquery_defaults.tfvars maximum_bytes_billed (no override for scheduled_query_inventory)",
+  "causal_chain": [
+    "bytes billed cap set to 1 GB",
+    "scheduled query needs ~43 GB",
+    "3 attempts fail",
+    "mart_inventory not refreshed",
+    "dashboard stale"
+  ],
+  "key_evidence": [
+    "changes/changes.jsonl TF-918",
+    "config/bigquery_defaults.tfvars",
+    "logs/scheduled_query_inventory.log errors",
+    "runs/runs.csv FAILED rows",
+    "repo/commits.jsonl diff"
+  ],
+  "red_herrings": [
+    "dataflow autoscaling warning",
+    "TF-912 max_workers change"
+  ],
+  "recommended_fix": "Add a per-query maximum_bytes_billed override (~64 GB) for scheduled_query_inventory or raise the default; also partition-prune the query. Rerun the scheduled query; coordinate with FinOps."
+}
