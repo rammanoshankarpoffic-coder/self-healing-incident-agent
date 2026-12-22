@@ -1,0 +1,16 @@
+2026-12-09T22:00:05Z [INFO] [shipment_enricher] Batch 1141 started workers=16 shipments=2,400
+2026-12-09T22:03:51Z [INFO] [shipment_enricher] Batch 1141 completed resolved=2,400 unresolved=0
+2026-12-09T23:00:04Z [INFO] [shipment_enricher] Batch 1142 started workers=16 shipments=2,405
+2026-12-09T23:04:02Z [INFO] [shipment_enricher] Batch 1142 completed resolved=2,405 unresolved=0
+2026-12-10T00:00:06Z [INFO] [shipment_enricher] Batch 1143 started workers=16 shipments=2,410
+2026-12-10T00:00:41Z [WARNING] [shipment_enricher] HTTP 429 Too Many Requests from https://api.carrierhub.example/v2/track (Retry-After: 45) request_id=req-88a1
+2026-12-10T00:00:43Z [WARNING] [shipment_enricher] retry 1/3 after 2s for shipment SHP-771902
+2026-12-10T00:00:47Z [WARNING] [shipment_enricher] retry 3/3 exhausted for shipment SHP-771902; carrier_status left NULL, continuing batch
+2026-12-10T00:00:48Z [DEBUG] [shipment_enricher] request headers {"X-Api-Key": "cf9a41d07be24c8f93a5d0d2e17b6a58", "Accept": "application/json"}
+2026-12-10T00:10:20Z [INFO] [shipment_enricher] Batch 1143 completed resolved=1,420 unresolved=990
+2026-12-10T01:00:05Z [INFO] [shipment_enricher] Batch 1144 started workers=16 shipments=2,398
+2026-12-10T01:00:39Z [WARNING] [shipment_enricher] HTTP 429 Too Many Requests from https://api.carrierhub.example/v2/track (Retry-After: 45) request_id=req-91c7
+2026-12-10T01:10:18Z [INFO] [shipment_enricher] Batch 1144 completed resolved=1,411 unresolved=987
+2026-12-10T02:10:19Z [INFO] [shipment_enricher] Batch 1145 completed resolved=1,433 unresolved=1,002
+2026-12-10T06:10:21Z [INFO] [shipment_enricher] Batch 1149 completed resolved=1,409 unresolved=1,001
+2026-12-10T08:10:22Z [INFO] [shipment_enricher] Batch 1151 completed resolved=1,417 unresolved=991

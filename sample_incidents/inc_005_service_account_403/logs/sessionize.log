@@ -1,0 +1,17 @@
+2026-12-09T03:53:40Z INFO sessionize: gc pause 579ms
+2026-12-09T04:13:15Z INFO sessionize: metrics flushed in 897ms
+2026-12-09T06:01:59Z INFO sessionize: processed batch 7d4a2b rows=4682
+2026-12-09T06:03:27Z INFO sessionize: metrics flushed in 445ms
+2026-12-09T07:14:58Z INFO sessionize: processed batch 869d32 rows=9465
+2026-12-09T07:32:33Z INFO sessionize: metrics flushed in 316ms
+2026-12-09T14:13:26Z INFO sessionize: connection pool healthy active=7371
+2026-12-09T15:36:22Z INFO sessionize: heartbeat ok latency=75ms
+2026-12-09T17:00:46Z INFO sessionize: connection pool healthy active=1395
+2026-12-09T21:00:09Z INFO sessionize: config reloaded revision=ac0fcc
+2026-12-09T21:24:39Z INFO sessionize: gc pause 557ms
+2026-12-09T21:35:25Z INFO sessionize: connection pool healthy active=104
+2026-12-09T23:25:42Z INFO sessionize: heartbeat ok latency=939ms
+2026-12-10T01:29:47Z INFO sessionize: heartbeat ok latency=562ms
+2026-12-10T02:00:05Z INFO sessionize: no new raw.events partition for 2026-12-09; skipping
+2026-12-10T02:00:06Z INFO sessionize: debug sample user_email=jane.doe@example.com session=s-88211
+2026-12-10T04:05:36Z INFO sessionize: heartbeat ok latency=375ms

@@ -1,0 +1,22 @@
+{"timestamp": "2026-12-09T01:00:30Z", "severity": "INFO", "component": "ingest_orders", "message": "extracted 99874 orders (batch_size=1000)"}
+{"timestamp": "2026-12-09T01:14:03Z", "severity": "INFO", "component": "ingest_orders", "message": "metrics flushed in 645ms"}
+{"timestamp": "2026-12-09T05:04:17Z", "severity": "INFO", "component": "ingest_orders", "message": "gc pause 924ms"}
+{"timestamp": "2026-12-09T11:07:07Z", "severity": "INFO", "component": "ingest_orders", "message": "checkpoint saved id=d990c6"}
+{"timestamp": "2026-12-09T11:13:14Z", "severity": "INFO", "component": "ingest_orders", "message": "gc pause 622ms"}
+{"timestamp": "2026-12-09T11:48:16Z", "severity": "INFO", "component": "ingest_orders", "message": "metrics flushed in 279ms"}
+{"timestamp": "2026-12-09T12:36:08Z", "severity": "INFO", "component": "ingest_orders", "message": "heartbeat ok latency=464ms"}
+{"timestamp": "2026-12-09T13:31:54Z", "severity": "INFO", "component": "ingest_orders", "message": "checkpoint saved id=ad21c6"}
+{"timestamp": "2026-12-09T14:25:14Z", "severity": "INFO", "component": "ingest_orders", "message": "config reloaded revision=23a1e4"}
+{"timestamp": "2026-12-09T15:40:05Z", "severity": "INFO", "component": "ingest_orders", "message": "config reloaded revision=d10342"}
+{"timestamp": "2026-12-09T16:22:03Z", "severity": "INFO", "component": "ingest_orders", "message": "gc pause 664ms"}
+{"timestamp": "2026-12-09T18:43:55Z", "severity": "INFO", "component": "ingest_orders", "message": "heartbeat ok latency=483ms"}
+{"timestamp": "2026-12-09T19:28:36Z", "severity": "INFO", "component": "ingest_orders", "message": "config reloaded revision=8a7aee"}
+{"timestamp": "2026-12-09T19:49:25Z", "severity": "INFO", "component": "ingest_orders", "message": "config reloaded revision=12bf3c"}
+{"timestamp": "2026-12-09T19:53:39Z", "severity": "INFO", "component": "ingest_orders", "message": "heartbeat ok latency=453ms"}
+{"timestamp": "2026-12-09T20:01:41Z", "severity": "INFO", "component": "ingest_orders", "message": "processed batch 613b48 rows=2206"}
+{"timestamp": "2026-12-09T22:00:18Z", "severity": "INFO", "component": "ingest_orders", "message": "metrics flushed in 516ms"}
+{"timestamp": "2026-12-10T01:00:30Z", "severity": "INFO", "component": "ingest_orders", "message": "extracted 100231 orders (batch_size=2000)"}
+{"timestamp": "2026-12-10T01:45:43Z", "severity": "INFO", "component": "ingest_orders", "message": "heartbeat ok latency=924ms"}
+{"timestamp": "2026-12-10T05:20:34Z", "severity": "INFO", "component": "ingest_orders", "message": "config reloaded revision=cc72db"}
+{"timestamp": "2026-12-10T07:25:11Z", "severity": "INFO", "component": "ingest_orders", "message": "gc pause 172ms"}
+{"timestamp": "2026-12-10T07:39:57Z", "severity": "INFO", "component": "ingest_orders", "message": "metrics flushed in 896ms"}

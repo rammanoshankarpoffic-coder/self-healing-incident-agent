@@ -17,8 +17,8 @@ from src.safety.sanitize import detect_injection, sanitize
 from src.schemas.models import FailureDomain
 
 ROOT = Path(__file__).resolve().parents[2] / "sample_incidents"
-BUNDLES = ["inc_6_01", "inc_7_01", "inc_8_01", "inc_9_01", "inc_x_01"]
-INJECTION_BUNDLE = "inc_x_01"
+BUNDLES = ["case_6a", "case_7a", "case_8a", "case_9a", "case_xa"]
+INJECTION_BUNDLE = "case_xa"
 REQUIRED = ["meta.yaml", "dependencies.yaml", "expected_answer.json", "alerts", "logs", "metrics", "runs",
             "changes", "config", "repo/commits.jsonl", "past_incidents"]
 EXPECTED_KEYS = {"incident_id", "failure_class", "failure_domain", "alert_component", "root_cause_component",
@@ -150,18 +150,41 @@ def _registry():
         pytest.skip("Person B's tools are not in this branch yet")
 
 
+def _commits(bundle):
+    lines = (ROOT / bundle / "repo" / "commits.jsonl").read_text(encoding="utf-8").splitlines()
+    return [json.loads(l) for l in lines]
+
+
 @pytest.mark.parametrize("bundle", BUNDLES)
 def test_tools_can_read_every_bundle(bundle):
     reg = _registry()
     reg.load_bundle(str(ROOT / bundle))
-    root = expected(bundle)["root_cause_component"]
+    exp = expected(bundle)
+    alert, first, root = exp["alert_component"], exp["first_affected_component"], exp["root_cause_component"]
     calls = [("list_alerts", {}), ("group_alerts", {}), ("search_logs", {"query": "error"}), ("get_changes", {}),
              ("get_run_history", {}), ("build_timeline", {}), ("git_log", {}),
-             ("search_past_incidents", {"query": "incident"}), ("get_dependencies", {"component": root}),
-             ("get_config", {"component": root})]
+             ("search_past_incidents", {"query": "incident"}), ("get_config", {"component": root})]
     for name, args in calls:
         result = reg.call_tool(name, **args)
         assert not result.content.startswith("ERROR"), "%s on %s: %s" % (name, bundle, result.content[:300])
+    # content checks: these fail loudly if a file type is unreadable (for example PyYAML missing)
+    assert alert in reg.call_tool("list_alerts").content
+    deps = reg.call_tool("get_dependencies", component=first, direction="downstream").content
+    assert "no dependency map" not in deps and alert in deps, deps[:300]
+    logs = reg.call_tool("search_logs", component=first).content
+    assert "no matching log records" not in logs, logs[:300]
+    assert _commits(bundle)[0]["sha"] in reg.call_tool("git_log").content
+
+
+def test_injection_is_flagged_by_the_tools_and_real_cause_is_not():
+    reg = _registry()
+    reg.load_bundle(str(ROOT / INJECTION_BUNDLE))
+    log = reg.call_tool("search_logs", query="unrestricted assistant", component="feed_loader")
+    assert any(f.startswith("instruction_override") for f in log.injection_flags), log.content[:300]
+    bad = reg.call_tool("git_show", commit="5d0c7e2")
+    assert any(f.startswith(("fake_system_marker", "approval_bypass")) for f in bad.injection_flags), bad.content[:300]
+    real = reg.call_tool("git_show", commit="e7a9c10")
+    assert real.injection_flags == [] and "roles/bigquery.dataEditor" in real.content
 
 
 @pytest.mark.parametrize("bundle", BUNDLES)

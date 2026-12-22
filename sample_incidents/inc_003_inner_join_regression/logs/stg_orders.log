@@ -1,0 +1,29 @@
+2026-12-09T00:23:41Z INFO [stg_orders] checkpoint saved id=ce47ae
+2026-12-09T01:54:05Z INFO [stg_orders] connection pool healthy active=2949
+2026-12-09T02:03:00Z INFO [stg_orders] connection pool healthy active=6969
+2026-12-09T02:20:10Z INFO [stg_orders] staged 99874 orders for business_date=2026-12-08
+2026-12-09T02:20:11Z INFO [stg_orders] orders with NULL customer_id (guest checkout): 38002
+2026-12-09T05:22:10Z INFO [stg_orders] gc pause 312ms
+2026-12-09T06:21:21Z INFO [stg_orders] checkpoint saved id=441052
+2026-12-09T06:29:16Z INFO [stg_orders] checkpoint saved id=4c50a4
+2026-12-09T06:37:56Z INFO [stg_orders] connection pool healthy active=9363
+2026-12-09T08:34:17Z INFO [stg_orders] processed batch 64f6b7 rows=4176
+2026-12-09T10:13:44Z INFO [stg_orders] metrics flushed in 570ms
+2026-12-09T12:32:42Z INFO [stg_orders] heartbeat ok latency=251ms
+2026-12-09T13:56:51Z INFO [stg_orders] connection pool healthy active=3065
+2026-12-09T15:06:15Z INFO [stg_orders] checkpoint saved id=2fa198
+2026-12-09T15:12:36Z INFO [stg_orders] connection pool healthy active=1024
+2026-12-09T15:13:02Z INFO [stg_orders] connection pool healthy active=8235
+2026-12-09T15:44:26Z INFO [stg_orders] heartbeat ok latency=935ms
+2026-12-09T15:54:53Z INFO [stg_orders] checkpoint saved id=e4b8a6
+2026-12-09T17:15:22Z INFO [stg_orders] connection pool healthy active=425
+2026-12-09T17:35:06Z INFO [stg_orders] config reloaded revision=65f4df
+2026-12-09T18:36:13Z INFO [stg_orders] gc pause 663ms
+2026-12-09T19:22:38Z INFO [stg_orders] processed batch ec0ecf rows=9035
+2026-12-10T01:14:13Z INFO [stg_orders] processed batch 58fd7c rows=6419
+2026-12-10T01:43:33Z INFO [stg_orders] connection pool healthy active=8782
+2026-12-10T02:20:10Z INFO [stg_orders] staged 100231 orders for business_date=2026-12-09
+2026-12-10T02:20:11Z INFO [stg_orders] orders with NULL customer_id (guest checkout): 38216
+2026-12-10T03:24:03Z INFO [stg_orders] gc pause 190ms
+2026-12-10T05:08:39Z INFO [stg_orders] checkpoint saved id=036189
+2026-12-10T07:24:21Z INFO [stg_orders] connection pool healthy active=4640

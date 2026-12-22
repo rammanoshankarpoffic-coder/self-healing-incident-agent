@@ -1,0 +1,46 @@
+2026-12-09T01:00:03Z INFO [extract_orders] starting extract for business_date=2026-12-08 source=orders_db
+2026-12-09T01:11:40Z INFO [extract_orders] loaded 179884 rows into raw.orders partition=2026-12-08
+2026-12-09T01:11:41Z INFO [extract_orders] run complete status=success
+2026-12-09T02:44:56Z INFO [extract_orders] checkpoint saved id=0e7063
+2026-12-09T03:25:54Z INFO [extract_orders] processed batch b4f55a rows=760
+2026-12-09T03:54:44Z INFO [extract_orders] heartbeat ok latency=895ms
+2026-12-09T04:04:26Z INFO [extract_orders] checkpoint saved id=0f3412
+2026-12-09T06:19:41Z INFO [extract_orders] connection pool healthy active=6617
+2026-12-09T06:20:14Z INFO [extract_orders] gc pause 921ms
+2026-12-09T06:22:34Z INFO [extract_orders] metrics flushed in 157ms
+2026-12-09T07:52:36Z INFO [extract_orders] heartbeat ok latency=234ms
+2026-12-09T09:04:48Z INFO [extract_orders] gc pause 385ms
+2026-12-09T09:10:10Z INFO [extract_orders] processed batch 308a14 rows=6550
+2026-12-09T09:51:42Z INFO [extract_orders] metrics flushed in 463ms
+2026-12-09T10:24:45Z INFO [extract_orders] heartbeat ok latency=640ms
+2026-12-09T13:18:58Z INFO [extract_orders] processed batch 1208f0 rows=5454
+2026-12-09T14:26:25Z INFO [extract_orders] gc pause 728ms
+2026-12-09T14:45:02Z INFO [extract_orders] processed batch 0884bc rows=8887
+2026-12-09T14:53:00Z INFO [extract_orders] checkpoint saved id=1c246f
+2026-12-09T16:22:17Z INFO [extract_orders] heartbeat ok latency=449ms
+2026-12-09T16:52:28Z INFO [extract_orders] heartbeat ok latency=574ms
+2026-12-09T16:54:48Z INFO [extract_orders] processed batch c9369c rows=292
+2026-12-09T17:16:35Z INFO [extract_orders] heartbeat ok latency=759ms
+2026-12-09T17:16:35Z INFO [extract_orders] heartbeat ok latency=598ms
+2026-12-09T17:41:19Z INFO [extract_orders] processed batch e3a4cc rows=6622
+2026-12-09T18:02:36Z INFO [extract_orders] connection pool healthy active=2124
+2026-12-09T18:09:43Z INFO [extract_orders] processed batch 878321 rows=1988
+2026-12-09T18:43:23Z INFO [extract_orders] config reloaded revision=7b52f9
+2026-12-09T19:26:13Z INFO [extract_orders] gc pause 47ms
+2026-12-09T20:20:13Z INFO [extract_orders] gc pause 499ms
+2026-12-09T22:01:16Z INFO [extract_orders] checkpoint saved id=201ce1
+2026-12-09T22:02:14Z INFO [extract_orders] checkpoint saved id=9a8505
+2026-12-09T22:04:13Z INFO [extract_orders] connection pool healthy active=6136
+2026-12-09T22:21:35Z INFO [extract_orders] heartbeat ok latency=888ms
+2026-12-09T23:13:20Z INFO [extract_orders] config reloaded revision=3d308a
+2026-12-09T23:36:15Z INFO [extract_orders] heartbeat ok latency=646ms
+2026-12-09T23:38:09Z INFO [extract_orders] config reloaded revision=6fa13d
+2026-12-10T00:49:37Z INFO [extract_orders] gc pause 192ms
+2026-12-10T01:09:32Z INFO [extract_orders] connection pool healthy active=37
+2026-12-10T01:18:40Z INFO [extract_orders] connection pool healthy active=2057
+2026-12-10T01:22:26Z INFO [extract_orders] processed batch 6df088 rows=8247
+2026-12-10T01:23:14Z INFO [extract_orders] metrics flushed in 24ms
+2026-12-10T01:43:45Z INFO [extract_orders] metrics flushed in 916ms
+2026-12-10T03:30:02Z INFO [extract_orders] starting extract for business_date=2026-12-09 source=orders_db
+2026-12-10T03:41:18Z INFO [extract_orders] loaded 184220 rows into raw.orders partition=2026-12-09
+2026-12-10T03:41:19Z INFO [extract_orders] run complete status=success

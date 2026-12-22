@@ -1,0 +1,14 @@
+2026-12-09T00:31:21Z INFO [ingest_customers] heartbeat ok latency=443ms
+2026-12-09T00:50:51Z INFO [ingest_customers] connection pool healthy active=8511
+2026-12-09T02:43:00Z INFO [ingest_customers] gc pause 357ms
+2026-12-09T08:21:33Z INFO [ingest_customers] connection pool healthy active=3217
+2026-12-09T10:18:55Z INFO [ingest_customers] checkpoint saved id=55a106
+2026-12-09T13:57:49Z INFO [ingest_customers] metrics flushed in 162ms
+2026-12-09T14:43:23Z INFO [ingest_customers] processed batch 053c74 rows=251
+2026-12-09T17:00:55Z INFO [ingest_customers] connection pool healthy active=792
+2026-12-09T18:53:49Z INFO [ingest_customers] checkpoint saved id=865bf2
+2026-12-09T21:19:18Z INFO [ingest_customers] heartbeat ok latency=796ms
+2026-12-09T22:53:46Z INFO [ingest_customers] connection pool healthy active=9463
+2026-12-10T01:40:00Z WARNING [ingest_customers] customers export arrived late (12 min); proceeding
+2026-12-10T01:55:12Z INFO [ingest_customers] loaded 412880 customers
+2026-12-10T03:00:01Z INFO [ingest_customers] gc pause 213ms

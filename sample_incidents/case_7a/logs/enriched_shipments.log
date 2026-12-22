@@ -1,0 +1,2 @@
+2026-12-10T00:10:30Z [INFO] [enriched_shipments] Batch 1143 written: 2,410 rows (990 with carrier_status NULL)
+2026-12-10T08:15:00Z [ERROR] [enriched_shipments] DQ check carrier_status_not_null failed: null_rate=41.2% threshold=5%

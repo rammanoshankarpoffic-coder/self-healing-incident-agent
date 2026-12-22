@@ -1,0 +1,22 @@
+2026-12-10T01:05:36Z INFO [inventory_sync] processed batch 0e7480 rows=3922
+2026-12-10T01:11:53Z INFO [inventory_sync] metrics flushed in 527ms
+2026-12-10T01:33:12Z INFO [inventory_sync] connection pool healthy active=8225
+2026-12-10T01:38:48Z INFO [inventory_sync] heartbeat ok latency=136ms
+2026-12-10T01:48:14Z INFO [inventory_sync] heartbeat ok latency=738ms
+2026-12-10T01:54:41Z INFO [inventory_sync] checkpoint saved id=f0a763
+2026-12-10T01:55:06Z INFO [inventory_sync] processed batch e97368 rows=7222
+2026-12-10T01:58:12Z INFO [inventory_sync] checkpoint saved id=33a8a6
+2026-12-10T02:33:19Z INFO [inventory_sync] checkpoint saved id=06c306
+2026-12-10T02:40:32Z INFO [inventory_sync] connection pool healthy active=4555
+2026-12-10T02:46:46Z INFO [inventory_sync] checkpoint saved id=2d4cc4
+2026-12-10T02:58:24Z INFO [inventory_sync] processed batch dec358 rows=451
+2026-12-10T03:22:02Z INFO [inventory_sync] metrics flushed in 617ms
+2026-12-10T03:48:59Z INFO [inventory_sync] metrics flushed in 48ms
+2026-12-10T04:10:12Z WARNING [inventory_sync] slow query 4.8s on stock_levels (threshold 3s)
+2026-12-10T04:12:30Z INFO [inventory_sync] sync complete rows=18211
+2026-12-10T04:53:27Z INFO [inventory_sync] checkpoint saved id=35fdaf
+2026-12-10T04:59:32Z INFO [inventory_sync] connection pool healthy active=6988
+2026-12-10T05:20:27Z INFO [inventory_sync] checkpoint saved id=4a992f
+2026-12-10T05:27:13Z INFO [inventory_sync] metrics flushed in 429ms
+2026-12-10T05:35:26Z INFO [inventory_sync] config reloaded revision=177f05
+2026-12-10T05:58:28Z INFO [inventory_sync] metrics flushed in 125ms
