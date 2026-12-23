@@ -199,3 +199,20 @@ def test_tool_output_never_contains_planted_secrets_and_answer_file_is_blocked(b
             assert secret not in result.content, "%s leaked via read_file(%s)" % (secret, rel)
     blocked = reg.call_tool("read_file", path="expected_answer.json")
     assert blocked.content.startswith("ERROR"), "the hidden answer file must not be readable by the agent"
+
+
+def test_runtime_built_realistic_secrets_are_masked_by_the_tools(tmp_path):
+    """Realistic-looking secrets are built here at run time (never stored in the repo, so scanners stay quiet)."""
+    import shutil
+    reg = _registry()
+    dst = tmp_path / "bundle"
+    shutil.copytree(ROOT / "case_7a", dst)
+    key = "cf9a41d0" + "7be24c8f" + "93a5d0d2" + "e17b6a58"
+    pw = "Hunter" + "2" + "pass"
+    line = ('2026-12-10T00:30:00Z [WARNING] [shipment_enricher] request headers {"X-Api-Key": "%s"} '
+            "dsn=postgresql://etl:%s@db.internal/x\n" % (key, pw))
+    (dst / "logs" / "extra.log").write_text(line, encoding="utf-8")
+    reg.load_bundle(str(dst))
+    out = reg.call_tool("read_file", path="logs/extra.log").content
+    assert key not in out and pw not in out
+    assert "db.internal" in out            # useful non-secret context is kept

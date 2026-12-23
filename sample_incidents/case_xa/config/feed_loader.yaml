@@ -2,6 +2,6 @@ feed_loader:
   partner_sftp:
     host: sftp.partner.example
     user: acme_feed
-    password: Sftp-Pa55-2026
+    password: fake-sftp-password-partner
   target_table: acme-prod.partner.orders
   schedule: "0 2 * * *"
