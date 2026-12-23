@@ -6,4 +6,4 @@ apac_orders_ingest:
   erp_sftp:
     host: sftp.apac-erp.example
     user: acme_pull
-    password: Apac-Sftp-Pw-2026
+    password: fake-sftp-password-apac

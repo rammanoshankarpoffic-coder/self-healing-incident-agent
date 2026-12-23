@@ -2,4 +2,4 @@
 2026-12-10T03:30:00Z [INFO] [orchestrator] Scheduling transform_job run_id=run-20261210-0330
 2026-12-10T03:52:19Z [WARNING] [orchestrator] Task transform_job attempt 1 failed (exit_code=137); retrying in 30m
 2026-12-10T04:42:05Z [ERROR] [orchestrator] Task transform_job failed after 2 attempts; downstream task publish_sales_summary skipped (upstream_failed)
-2026-12-10T04:42:06Z [INFO] [orchestrator] metadata db check ok postgresql://airflow:Tr0ub4dor-Meta7@meta-db.internal:5432/airflow
+2026-12-10T04:42:06Z [INFO] [orchestrator] metadata db check ok postgresql://airflow:fake-meta-db-password@meta-db.internal:5432/airflow

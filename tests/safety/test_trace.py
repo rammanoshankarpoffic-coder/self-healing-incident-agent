@@ -1,3 +1,4 @@
+import pytest
 import json
 
 from src.safety.trace import Tracer, read_trace, start, log
@@ -42,3 +43,15 @@ def test_module_level_start_and_log(tmp_path):
     files = list(tmp_path.rglob("trace.jsonl"))
     assert len(files) == 1 and "INC_4_odd_name" in str(files[0])
     assert read_trace(files[0])[0]["type"] == "incident_received"
+
+
+def test_start_connects_the_tool_guard_to_the_trace(tmp_path, monkeypatch):
+    guard = pytest.importorskip("src.tools.guard")
+    from src.safety import trace as trace_mod
+    captured = []
+    monkeypatch.setattr(guard, "set_trace_hook", captured.append)
+    trace_mod.start("INC-HOOK", out_dir=tmp_path)
+    assert len(captured) == 1
+    captured[0]({"event": "guard_violation", "kind": "blocked_file", "target": "expected_answer.json"})
+    events = trace_mod.read_trace(next(tmp_path.rglob("trace.jsonl")))
+    assert events[-1]["type"] == "guard_violation" and events[-1]["target"] == "expected_answer.json"

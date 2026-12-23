@@ -1,5 +1,7 @@
+# Config for GitGuardian / ggshield. Every secret-looking string in these paths is FAKE test data.
 version: 2
 secret:
-  ignored_paths:
+  ignored-paths:
     - "tests/**"
     - "sample_incidents/**"
+    - "scripts/generate_sample_incidents.py"
