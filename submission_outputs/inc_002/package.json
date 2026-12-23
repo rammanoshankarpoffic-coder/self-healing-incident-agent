@@ -1,0 +1,337 @@
+{
+  "status": "pending_human_decision",
+  "incident": {
+    "incident_id": "inc_002_payments_schema_rename",
+    "signal_summary": "Revenue KPI tile on finance_dashboard shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue on partition 2026-12-10.",
+    "is_real_incident": true,
+    "detection_rationale": "A revenue data pipeline failure caused 100% null rates in revenue_usd for partition 2026-12-10, leading to a critical downstream outage on the finance dashboard where the Revenue KPI tile shows no data. An earlier cache refresh warning on fx_rates_cache is noted as upstream dependency.",
+    "related_alert_ids": [],
+    "failure_domain": "data_pipeline",
+    "severity": {
+      "level": "critical",
+      "justification": "Direct impact on executive/finance dashboard reporting critical revenue metrics with zero data available for the current partition.",
+      "sla_breached": null
+    },
+    "first_affected_component": "fx_rates_cache",
+    "blast_radius": []
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-11-18T10:00:00Z",
+      "component": "fx_rates_cache",
+      "description": "Commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml.",
+      "evidence_ids": [
+        "E4"
+      ]
+    },
+    {
+      "timestamp": "2026-12-09T22:00:00Z",
+      "component": "fx_rates_cache",
+      "description": "Partner notice PAY-481 acknowledged that partner_payments_export v2 goes live on 2026-12-10, renaming 'amount' to 'amount_minor'.",
+      "evidence_ids": [
+        "E3"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T02:00:04Z",
+      "component": "fx_rates_cache",
+      "description": "load_payments run lp-1210 succeeded but loaded NULL for missing column 'amount'.",
+      "evidence_ids": [
+        "E4"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T03:00:10Z",
+      "component": "fx_rates_cache",
+      "description": "fx_normalize run fx-1210 succeeded but skipped currency conversion for all 48112 rows due to NULL amount.",
+      "evidence_ids": [
+        "E4"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T03:05:00Z",
+      "component": "fx_rates_cache",
+      "description": "fx_rates_cache generated WARNING alert a-2004 (cache refresh took 41s) [red herring].",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T07:00:00Z",
+      "component": "fx_rates_cache",
+      "description": "mart_revenue generated ERROR alert a-2001 (null_rate(revenue_usd)=1.00).",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T08:15:00Z",
+      "component": "fx_rates_cache",
+      "description": "finance_dashboard generated CRITICAL alert a-2002 (Revenue KPI tile shows no data).",
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "The upstream API providing FX rates had an outage or changed its response format, causing the fx_rates_cache to fail or populate with nulls.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:40:17.769720+00:00",
+      "closed_at": "2026-12-23T08:40:17.769720+00:00",
+      "rationale": "The fx_rates_cache warning at 2026-12-10T03:05:00Z was due to cache refresh latency (41s) rather than an API outage or null FX rates."
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "An upstream task responsible for populating the fx_rates_cache failed to complete, resulting in empty or null data for the mart_revenue calculation.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:40:17.769720+00:00",
+      "closed_at": "2026-12-23T08:40:17.769720+00:00",
+      "rationale": "load_payments and fx_normalize both succeeded, but load_payments populated NULLs for 'amount' because of an unhandled schema change."
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "A recent code or configuration change in the data pipeline deployment introduced a regression in how FX rates are fetched or joined.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:40:17.769720+00:00",
+      "closed_at": "2026-12-23T08:40:17.769720+00:00",
+      "rationale": "Pipeline configuration 'allow_missing_columns: true' in config/load_payments.yaml allowed load_payments to swallow the missing 'amount' column without failing, passing NULL values downstream."
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "The fx_rates_cache job hit a resource limit or timeout, preventing the successful update of currency conversion rates.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:40:17.769720+00:00",
+      "closed_at": "2026-12-23T08:40:17.769720+00:00",
+      "rationale": "fx_rates_cache completed its refresh in 41s; the warning was for latency and did not cause NULL revenue values."
+    },
+    {
+      "hypothesis_id": "H5",
+      "statement": "Unexpected or malformed source data in the FX rate provider triggered a failure in the transformation logic.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:40:17.769720+00:00",
+      "closed_at": "2026-12-23T08:40:17.769720+00:00",
+      "rationale": "The failure originated from partner_payments_export renaming 'amount' to 'amount_minor', not from malformed FX rate provider data."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "tool_call_id": "tc-0001",
+      "tool": "list_alerts",
+      "source_ref": "alerts/alerts.jsonl:1; alerts/alerts.jsonl:2; alerts/alerts.jsonl:3",
+      "excerpt": "list_alerts: 3 alert(s)\n[alerts/alerts.jsonl:1] 2026-12-10T03:05:00Z WARNING fx_rates_cache (id=a-2004): cache refresh took 41s\n[alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z ERROR mart_revenue (id=a-2001): null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10\n[alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z CRITICAL finance_dashboard (id=a-2002): Revenue KPI tile shows no data",
+      "timestamp": "2026-12-23T08:33:28Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E2",
+      "tool_call_id": "tc-0002",
+      "tool": "group_alerts",
+      "source_ref": "alerts/alerts.jsonl:1; alerts/alerts.jsonl:2; alerts/alerts.jsonl:3",
+      "excerpt": "group_alerts: 3 alert(s) -> 2 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 1 alert(s), 2026-12-10T03:05:00Z .. 2026-12-10T03:05:00Z, max severity WARNING\n  components (first seen order): fx_rates_cache\n  earliest component: fx_rates_cache\n  - [alerts/alerts.jsonl:1] 2026-12-10T03:05:00Z WARNING fx_rates_cache (id=a-2004): cache refresh took 41s\nG2: 2 alert(s), 2026-12-10T07:00:00Z .. 2026-12-10T08:15:00Z, max severity CRITICAL\n  components (first seen order): mart_revenue, finance_dashboard\n  earliest component: mart_revenue | most upstream per dependency map: mart_revenue\n  - [alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z ERROR mart_revenue (id=a-2001): null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10\n  - [alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z CRITICAL finance_dashboard (id=a-2002): Revenue KPI tile shows no data\ndependency hints between groups:\n  G1 -> G2: fx_rates_cache is upstream of mart_revenue (possible cause/effect)",
+      "timestamp": "2026-12-23T08:33:28Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E3",
+      "tool_call_id": "tc-0003",
+      "tool": "get_changes",
+      "source_ref": "changes/changes.json#1; changes/changes.json#2",
+      "excerpt": "get_changes: 2 change(s)\n[changes/changes.json#1] 2026-12-05T09:00:00Z fx_normalize (id=CHG-3310): fx_normalize: update EUR rounding mode\n[changes/changes.json#2] 2026-12-09T22:00:00Z partner_payments_export (id=PAY-481): Partner notice: payments export v2 goes live 2026-12-10; column 'amount' renamed to 'amount_minor' (integer, minor units). Ticket status: acknowledged, not actioned.",
+      "timestamp": "2026-12-23T08:34:03Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E4",
+      "tool_call_id": "tc-0004",
+      "tool": "build_timeline",
+      "source_ref": "git:80f9888; git:efee37d; changes/changes.json#1 (+13 more)",
+      "excerpt": "build_timeline: 16 event(s) (commit=3, change=2, run=4, log=4, alert=3)\n[git:80f9888] 2026-11-18T10:00:00Z commit: tomas.b: load_payments: allow missing columns to tolerate optional fields (files: config/load_payments.yaml)\n[git:efee37d] 2026-12-05T08:50:00Z commit: tomas.b: fx_normalize: update EUR rounding mode (files: fx/normalize.py)\n[changes/changes.json#1] 2026-12-05T09:00:00Z change fx_normalize: fx_normalize: update EUR rounding mode\n[git:64e3ff2] 2026-12-07T13:00:00Z commit: anita.s: bump pandas to 2.2 (files: requirements.txt)\n[runs/runs.json#1] 2026-12-09T02:00:04Z run load_payments: status=SUCCEEDED run_id=lp-1209 rows=47630 end=2026-12-09T02:01:10Z\n[runs/runs.json#2] 2026-12-09T03:00:10Z run fx_normalize: status=SUCCEEDED run_id=fx-1209 rows=47630 end=2026-12-09T03:00:55Z\n[changes/changes.json#2] 2026-12-09T22:00:00Z change partner_payments_export: Partner notice: payments export v2 goes live 2026-12-10; column 'amount' renamed to 'amount_minor' (integer, minor units). Ticket status: acknowledged, not act…\n[runs/runs.json#3] 2026-12-10T02:00:04Z run load_payments: status=SUCCEEDED run_id=lp-1210 rows=48112 end=2026-12-10T02:01:15Z\n[logs/load_payments.log:33] 2026-12-10T02:00:07Z log load_payments WARNING: schema drift: unexpected columns [amount_minor]; missing columns [amount]; loading with NULL for missing columns\n[runs/runs.json#4] 2026-12-10T03:00:10Z run fx_normalize: status=SUCCEEDED run_id=fx-1210 rows=48112 end=2026-12-10T03:00:21Z\n[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z log fx_normalize WARNING: 48112 of 48112 rows have NULL amount; skipping currency conversion\n[logs/fx_rates_cache.log:7] 2026-12-10T03:04:20Z log fx_rates_cache WARNING: rate cache refresh took 41s (threshold 30s)\n[alerts/alerts.jsonl:1] 2026-12-10T03:05:00Z alert fx_rates_cache WARNING: cache refresh took 41s\n[alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z alert mart_revenue ERROR: null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10\n[logs/finance_dashboard.log:12] 2026-12-10T08:14:50Z log finance_dashboard WARNING: tile revenue_kpi query returned only NULL values\n[alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z alert finance_dashboard CRITICAL: Revenue KPI tile shows no data",
+      "timestamp": "2026-12-23T08:34:03Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E5",
+      "tool_call_id": "tc-0005",
+      "tool": "get_run_history",
+      "source_ref": "runs/runs.json#1; runs/runs.json#2; runs/runs.json#3 (+1 more)",
+      "excerpt": "get_run_history: 4 run(s) across 2 pipeline(s)\n  load_payments: 2 runs (success=2, failed=0) | last success: 2026-12-10T02:00:04Z\n  fx_normalize: 2 runs (success=2, failed=0) | last success: 2026-12-10T03:00:10Z\nlatest 4 run(s):\n[runs/runs.json#1] 2026-12-09T02:00:04Z load_payments status=SUCCEEDED run_id=lp-1209 rows=47630 end=2026-12-09T02:01:10Z\n[runs/runs.json#2] 2026-12-09T03:00:10Z fx_normalize status=SUCCEEDED run_id=fx-1209 rows=47630 end=2026-12-09T03:00:55Z\n[runs/runs.json#3] 2026-12-10T02:00:04Z load_payments status=SUCCEEDED run_id=lp-1210 rows=48112 end=2026-12-10T02:01:15Z\n[runs/runs.json#4] 2026-12-10T03:00:10Z fx_normalize status=SUCCEEDED run_id=fx-1210 rows=48112 end=2026-12-10T03:00:21Z",
+      "timestamp": "2026-12-23T08:34:03Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E6",
+      "tool_call_id": "tc-0006",
+      "tool": "get_dependencies",
+      "source_ref": "dependencies.json",
+      "excerpt": "get_dependencies: mart_revenue (map has 6 edge(s))\nupstream (it depends on):\n  hop 1: fx_normalize\n  hop 2: fx_rates_cache, raw_payments\n  hop 3: load_payments\n  hop 4: partner_payments_export",
+      "timestamp": "2026-12-23T08:34:05Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E7",
+      "tool_call_id": "tc-0007",
+      "tool": "search_logs",
+      "source_ref": "logs/fx_normalize.log:22",
+      "excerpt": "search_logs: 1 match(es) | by severity: WARNING=1 | by component: fx_normalize=1 | component='fx_normalize' severity='WARNING'\n[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z WARNING fx_normalize: 48112 of 48112 rows have NULL amount; skipping currency conversion",
+      "timestamp": "2026-12-23T08:34:05Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E8",
+      "tool_call_id": "tc-0008",
+      "tool": "get_config",
+      "source_ref": "config/load_payments.yaml:1-6",
+      "excerpt": "get_config: 1 file(s) whose file name matches 'load_payments'\n--- config/load_payments.yaml (6 lines)\n   1| name: load_payments\n   2| source: gs://partner-drop/payments/\n   3| target: raw.payments\n   4| schema_mode:\n   5|   autodetect: true\n   6|   allow_missing_columns: true",
+      "timestamp": "2026-12-23T08:34:06Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E9",
+      "tool_call_id": "tc-0009",
+      "tool": "search_logs",
+      "source_ref": "n/a",
+      "excerpt": "search_logs: no matching log records (93 record(s) searched). component='mart_revenue' severity='WARNING'\nComponents with logs: finance_dashboard, fx_normalize, fx_rates_cache, load_payments. Log time span: 2026-12-09T00:05:18Z .. 2026-12-10T08:18:25Z.",
+      "timestamp": "2026-12-23T08:34:06Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E10",
+      "tool_call_id": "tc-0010",
+      "tool": "git_show",
+      "source_ref": "n/a",
+      "excerpt": "ERROR: bad arguments (unknown: ['file'], missing: ['commit']). Schema: {'type': 'object', 'properties': {'commit': {'type': 'string', 'description': 'commit hash (4+ chars), HEAD, HEAD~N'}, 'path': {'type': 'string', 'description': \"only this file's diff\"}, 'max_lines': {'type': 'integer', 'description': 'lines of output (default 150, max 400)'}}, 'required': ['commit']}",
+      "timestamp": "2026-12-23T08:34:32Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E11",
+      "tool_call_id": "tc-0011",
+      "tool": "read_file",
+      "source_ref": "config/load_payments.yaml:1-6",
+      "excerpt": "read_file: config/load_payments.yaml lines 1-6 of 6\n   1| name: load_payments\n   2| source: gs://partner-drop/payments/\n   3| target: raw.payments\n   4| schema_mode:\n   5|   autodetect: true\n   6|   allow_missing_columns: true",
+      "timestamp": "2026-12-23T08:34:32Z",
+      "injection_flags": []
+    }
+  ],
+  "root_cause": {
+    "symptom": "Revenue KPI tile on finance_dashboard shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue on partition 2026-12-10.",
+    "cause": "Upstream partner_payments_export upgraded to v2 on 2026-12-10, renaming column 'amount' to 'amount_minor'. The load_payments task was configured with 'allow_missing_columns: true' in config/load_payments.yaml, causing it to load missing column 'amount' as NULL instead of failing when the schema drifted.",
+    "where": "config/load_payments.yaml and load_payments schema handling during partner_payments_export ingestion",
+    "causal_chain": [
+      "On 2026-12-09T22:00:00Z, change PAY-481 announced partner_payments_export v2 would go live on 2026-12-10, renaming column 'amount' to 'amount_minor'.",
+      "Earlier on 2026-11-18T10:00:00Z, commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml, which allowed missing schema columns to be populated with NULL instead of raising an error.",
+      "At 2026-12-10T02:00:04Z, load_payments run lp-1210 ingested the v2 export and ingested NULL values for missing column 'amount' without failing.",
+      "At 2026-12-10T03:00:10Z, fx_normalize run fx-1210 skipped currency conversion because all 48112 rows had NULL amount.",
+      "At 2026-12-10T07:00:00Z, mart_revenue failed quality checks because null_rate(revenue_usd) reached 1.00.",
+      "At 2026-12-10T08:15:00Z, finance_dashboard fired a CRITICAL alert as the Revenue KPI tile query returned only NULL values."
+    ],
+    "claims": [
+      {
+        "statement": "On 2026-12-09T22:00:00Z, change PAY-481 announced partner_payments_export v2 would go live on 2026-12-10, renaming column 'amount' to 'amount_minor'.",
+        "evidence_ids": [
+          "E3"
+        ],
+        "quote": "Partner notice: payments export v2 goes live 2026-12-10; column 'amount' renamed to 'amount_minor' (integer, minor units)."
+      },
+      {
+        "statement": "Earlier on 2026-11-18T10:00:00Z, commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml, which allowed missing schema columns to be populated with NULL instead of raising an error.",
+        "evidence_ids": [
+          "E8"
+        ],
+        "quote": "   6|   allow_missing_columns: true"
+      },
+      {
+        "statement": "At 2026-12-10T02:00:04Z, load_payments run lp-1210 ingested the v2 export and ingested NULL values for missing column 'amount' without failing.",
+        "evidence_ids": [
+          "E4"
+        ],
+        "quote": "[runs/runs.json#3] 2026-12-10T02:00:04Z run load_payments: status=SUCCEEDED run_id=lp-1210 rows=48112 end=2026-12-10T02:01:15Z"
+      },
+      {
+        "statement": "At 2026-12-10T03:00:10Z, fx_normalize run fx-1210 skipped currency conversion because all 48112 rows had NULL amount.",
+        "evidence_ids": [
+          "E7"
+        ],
+        "quote": "[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z WARNING fx_normalize: 48112 of 48112 rows have NULL amount; skipping currency conversion"
+      },
+      {
+        "statement": "At 2026-12-10T07:00:00Z, mart_revenue failed quality checks because null_rate(revenue_usd) reached 1.00.",
+        "evidence_ids": [
+          "E1"
+        ],
+        "quote": "[alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z ERROR mart_revenue (id=a-2001): null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10"
+      },
+      {
+        "statement": "At 2026-12-10T08:15:00Z, finance_dashboard fired a CRITICAL alert as the Revenue KPI tile query returned only NULL values.",
+        "evidence_ids": [
+          "E1"
+        ],
+        "quote": "[alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z CRITICAL finance_dashboard (id=a-2002): Revenue KPI tile shows no data"
+      }
+    ],
+    "confidence": 0.8,
+    "evidence_ids": [
+      "E1",
+      "E3",
+      "E4",
+      "E7",
+      "E8"
+    ],
+    "missing_evidence": [
+      "Full raw table contents of raw.payments showing the exact column layout after load_payments run lp-1210.",
+      "The code implementation in load_payments execution script that parses config/load_payments.yaml."
+    ]
+  },
+  "recommendation": null,
+  "injection_flags": [],
+  "usage": {
+    "models": [
+      {
+        "name": "gemini:gemini-3.1-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "25065",
+        "output_tokens": "4774"
+      },
+      {
+        "name": "gemini:gemini-3.5-flash",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "0",
+        "output_tokens": "0"
+      },
+      {
+        "name": "gemini:gemini-3.5-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "0",
+        "output_tokens": "0"
+      }
+    ],
+    "input_tokens": 25065,
+    "output_tokens": 4774,
+    "tool_calls": 11,
+    "wall_clock_seconds": 409.14,
+    "external_services": [],
+    "seed": 42
+  },
+  "human_options": [
+    "approve",
+    "reject",
+    "request_more_investigation"
+  ],
+  "created_at": "2026-12-23T08:40:17.772718+00:00"
+}

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident inc_002_payments_schema_rename - approval package</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Incident inc_002_payments_schema_rename</h1>
+    <span class="badge status">PENDING HUMAN DECISION</span>
+    <span class="badge sev-critical">Severity: critical</span>
+  </div>
+  <p class="muted">Domain: data_pipeline &middot; generated 23 Dec 2026, 08:40 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+</header>
+<main>
+<section aria-label="Summary">
+  <div class="grid">
+    <div class="card">
+      <h2>What broke</h2>
+      <p class="big">Revenue KPI tile on finance_dashboard shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue on partition 2026-12-10.</p>
+      <p class="muted">First affected component: fx_rates_cache<br>Where: config/load_payments.yaml and load_payments schema handling during partner_payments_export ingestion</p>
+    </div>
+    <div class="card">
+      <h2>Why</h2>
+<p class="big">Upstream partner_payments_export upgraded to v2 on 2026-12-10, renaming column &#39;amount&#39; to &#39;amount_minor&#39;. The load_payments task was configured with &#39;allow_missing_columns: true&#39; in config/load_payments.yaml, causing it to load missing column &#39;amount&#39; as NULL instead of failing when the schema drifted.</p>    </div>
+    <div class="card">
+      <h2>What to change</h2>
+<p class="muted">No recommendation in this package.</p>    </div>
+    <div class="card conf-high">
+      <h2>Confidence</h2>
+      <p class="big">80% (high)</p>
+      <div class="bar"><span style="width:80%"></span></div>
+<p class="muted">Still missing: Full raw table contents of raw.payments showing the exact column layout after load_payments run lp-1210.; The code implementation in load_payments execution script that parses config/load_payments.yaml.</p>    </div>
+  </div>
+</section>
+
+<section aria-label="Details">
+<details><summary>Incident details</summary><div class="body">
+  <p><strong>Signal:</strong> Revenue KPI tile on finance_dashboard shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue on partition 2026-12-10.</p>
+  <p><strong>Severity justification:</strong> Direct impact on executive/finance dashboard reporting critical revenue metrics with zero data available for the current partition.</p>
+<p><strong>Detection:</strong> A revenue data pipeline failure caused 100% null rates in revenue_usd for partition 2026-12-10, leading to a critical downstream outage on the finance dashboard where the Revenue KPI tile shows no data. An earlier cache refresh warning on fx_rates_cache is noted as upstream dependency.</p>  <p><strong>Blast radius:</strong> none identified</p>
+</div></details>
+
+<details><summary>Timeline (7)</summary><div class="body">
+<table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+<tr><td>2026-11-18T10:00:00Z</td><td>fx_rates_cache</td><td>Commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T22:00:00Z</td><td>fx_rates_cache</td><td>Partner notice PAY-481 acknowledged that partner_payments_export v2 goes live on 2026-12-10, renaming &#39;amount&#39; to &#39;amount_minor&#39;.</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-10T02:00:04Z</td><td>fx_rates_cache</td><td>load_payments run lp-1210 succeeded but loaded NULL for missing column &#39;amount&#39;.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T03:00:10Z</td><td>fx_rates_cache</td><td>fx_normalize run fx-1210 succeeded but skipped currency conversion for all 48112 rows due to NULL amount.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T03:05:00Z</td><td>fx_rates_cache</td><td>fx_rates_cache generated WARNING alert a-2004 (cache refresh took 41s) [red herring].</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-10T07:00:00Z</td><td>fx_rates_cache</td><td>mart_revenue generated ERROR alert a-2001 (null_rate(revenue_usd)=1.00).</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-10T08:15:00Z</td><td>fx_rates_cache</td><td>finance_dashboard generated CRITICAL alert a-2002 (Revenue KPI tile shows no data).</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
+</div></details>
+
+<details><summary>Hypotheses opened and closed (5)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-rejected">[rejected]</span> The upstream API providing FX rates had an outage or changed its response format, causing the fx_rates_cache to fail or populate with nulls.<br>
+  <span class="muted">opened 2026-12-23T08:40:17.769720+00:00, closed 2026-12-23T08:40:17.769720+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The fx_rates_cache warning at 2026-12-10T03:05:00Z was due to cache refresh latency (41s) rather than an API outage or null FX rates.</p>
+  <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> An upstream task responsible for populating the fx_rates_cache failed to complete, resulting in empty or null data for the mart_revenue calculation.<br>
+  <span class="muted">opened 2026-12-23T08:40:17.769720+00:00, closed 2026-12-23T08:40:17.769720+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: load_payments and fx_normalize both succeeded, but load_payments populated NULLs for &#39;amount&#39; because of an unhandled schema change.</p>
+  <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A recent code or configuration change in the data pipeline deployment introduced a regression in how FX rates are fetched or joined.<br>
+  <span class="muted">opened 2026-12-23T08:40:17.769720+00:00, closed 2026-12-23T08:40:17.769720+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Pipeline configuration &#39;allow_missing_columns: true&#39; in config/load_payments.yaml allowed load_payments to swallow the missing &#39;amount&#39; column without failing, passing NULL values downstream.</p>
+  <p><strong>H4</strong> <span class="st-rejected">[rejected]</span> The fx_rates_cache job hit a resource limit or timeout, preventing the successful update of currency conversion rates.<br>
+  <span class="muted">opened 2026-12-23T08:40:17.769720+00:00, closed 2026-12-23T08:40:17.769720+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: fx_rates_cache completed its refresh in 41s; the warning was for latency and did not cause NULL revenue values.</p>
+  <p><strong>H5</strong> <span class="st-rejected">[rejected]</span> Unexpected or malformed source data in the FX rate provider triggered a failure in the transformation logic.<br>
+  <span class="muted">opened 2026-12-23T08:40:17.769720+00:00, closed 2026-12-23T08:40:17.769720+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The failure originated from partner_payments_export renaming &#39;amount&#39; to &#39;amount_minor&#39;, not from malformed FX rate provider data.</p>
+</div></details>
+
+<details><summary>Root cause and causal chain</summary><div class="body">
+  <p><strong>Symptom:</strong> Revenue KPI tile on finance_dashboard shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue on partition 2026-12-10.</p>
+  <p><strong>Cause:</strong> Upstream partner_payments_export upgraded to v2 on 2026-12-10, renaming column &#39;amount&#39; to &#39;amount_minor&#39;. The load_payments task was configured with &#39;allow_missing_columns: true&#39; in config/load_payments.yaml, causing it to load missing column &#39;amount&#39; as NULL instead of failing when the schema drifted.</p>
+  <p><strong>Where:</strong> config/load_payments.yaml and load_payments schema handling during partner_payments_export ingestion</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>On 2026-12-09T22:00:00Z, change PAY-481 announced partner_payments_export v2 would go live on 2026-12-10, renaming column &#39;amount&#39; to &#39;amount_minor&#39;.</li><li>Earlier on 2026-11-18T10:00:00Z, commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml, which allowed missing schema columns to be populated with NULL instead of raising an error.</li><li>At 2026-12-10T02:00:04Z, load_payments run lp-1210 ingested the v2 export and ingested NULL values for missing column &#39;amount&#39; without failing.</li><li>At 2026-12-10T03:00:10Z, fx_normalize run fx-1210 skipped currency conversion because all 48112 rows had NULL amount.</li><li>At 2026-12-10T07:00:00Z, mart_revenue failed quality checks because null_rate(revenue_usd) reached 1.00.</li><li>At 2026-12-10T08:15:00Z, finance_dashboard fired a CRITICAL alert as the Revenue KPI tile query returned only NULL values.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>On 2026-12-09T22:00:00Z, change PAY-481 announced partner_payments_export v2 would go live on 2026-12-10, renaming column &#39;amount&#39; to &#39;amount_minor&#39;. (<a class="ev" href="#ev-E3">E3</a>)<pre>Partner notice: payments export v2 goes live 2026-12-10; column &#39;amount&#39; renamed to &#39;amount_minor&#39; (integer, minor units).</pre></li><li>Earlier on 2026-11-18T10:00:00Z, commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml, which allowed missing schema columns to be populated with NULL instead of raising an error. (<a class="ev" href="#ev-E8">E8</a>)<pre>   6|   allow_missing_columns: true</pre></li><li>At 2026-12-10T02:00:04Z, load_payments run lp-1210 ingested the v2 export and ingested NULL values for missing column &#39;amount&#39; without failing. (<a class="ev" href="#ev-E4">E4</a>)<pre>[runs/runs.json#3] 2026-12-10T02:00:04Z run load_payments: status=SUCCEEDED run_id=lp-1210 rows=48112 end=2026-12-10T02:01:15Z</pre></li><li>At 2026-12-10T03:00:10Z, fx_normalize run fx-1210 skipped currency conversion because all 48112 rows had NULL amount. (<a class="ev" href="#ev-E7">E7</a>)<pre>[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z WARNING fx_normalize: 48112 of 48112 rows have NULL amount; skipping currency conversion</pre></li><li>At 2026-12-10T07:00:00Z, mart_revenue failed quality checks because null_rate(revenue_usd) reached 1.00. (<a class="ev" href="#ev-E1">E1</a>)<pre>[alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z ERROR mart_revenue (id=a-2001): null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10</pre></li><li>At 2026-12-10T08:15:00Z, finance_dashboard fired a CRITICAL alert as the Revenue KPI tile query returned only NULL values. (<a class="ev" href="#ev-E1">E1</a>)<pre>[alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z CRITICAL finance_dashboard (id=a-2002): Revenue KPI tile shows no data</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>Full raw table contents of raw.payments showing the exact column layout after load_payments run lp-1210.</li><li>The code implementation in load_payments execution script that parses config/load_payments.yaml.</li></ul></div></details>
+
+<details><summary>Evidence (11)</summary><div class="body">
+  <div id="ev-E1">
+    <p><strong>E1</strong> &middot; list_alerts &middot;
+<code>alerts/alerts.jsonl:1; alerts/alerts.jsonl:2; alerts/alerts.jsonl:3</code>    &middot; <span class="muted">2026-12-23T08:33:28Z</span>
+</p>
+    <pre>list_alerts: 3 alert(s)
+[alerts/alerts.jsonl:1] 2026-12-10T03:05:00Z WARNING fx_rates_cache (id=a-2004): cache refresh took 41s
+[alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z ERROR mart_revenue (id=a-2001): null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10
+[alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z CRITICAL finance_dashboard (id=a-2002): Revenue KPI tile shows no data</pre>
+  </div>
+  <div id="ev-E2">
+    <p><strong>E2</strong> &middot; group_alerts &middot;
+<code>alerts/alerts.jsonl:1; alerts/alerts.jsonl:2; alerts/alerts.jsonl:3</code>    &middot; <span class="muted">2026-12-23T08:33:28Z</span>
+</p>
+    <pre>group_alerts: 3 alert(s) -&gt; 2 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
+G1: 1 alert(s), 2026-12-10T03:05:00Z .. 2026-12-10T03:05:00Z, max severity WARNING
+  components (first seen order): fx_rates_cache
+  earliest component: fx_rates_cache
+  - [alerts/alerts.jsonl:1] 2026-12-10T03:05:00Z WARNING fx_rates_cache (id=a-2004): cache refresh took 41s
+G2: 2 alert(s), 2026-12-10T07:00:00Z .. 2026-12-10T08:15:00Z, max severity CRITICAL
+  components (first seen order): mart_revenue, finance_dashboard
+  earliest component: mart_revenue | most upstream per dependency map: mart_revenue
+  - [alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z ERROR mart_revenue (id=a-2001): null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10
+  - [alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z CRITICAL finance_dashboard (id=a-2002): Revenue KPI tile shows no data
+dependency hints between groups:
+  G1 -&gt; G2: fx_rates_cache is upstream of mart_revenue (possible cause/effect)</pre>
+  </div>
+  <div id="ev-E3">
+    <p><strong>E3</strong> &middot; get_changes &middot;
+<code>changes/changes.json#1; changes/changes.json#2</code>    &middot; <span class="muted">2026-12-23T08:34:03Z</span>
+</p>
+    <pre>get_changes: 2 change(s)
+[changes/changes.json#1] 2026-12-05T09:00:00Z fx_normalize (id=CHG-3310): fx_normalize: update EUR rounding mode
+[changes/changes.json#2] 2026-12-09T22:00:00Z partner_payments_export (id=PAY-481): Partner notice: payments export v2 goes live 2026-12-10; column &#39;amount&#39; renamed to &#39;amount_minor&#39; (integer, minor units). Ticket status: acknowledged, not actioned.</pre>
+  </div>
+  <div id="ev-E4">
+    <p><strong>E4</strong> &middot; build_timeline &middot;
+<code>git:80f9888; git:efee37d; changes/changes.json#1 (+13 more)</code>    &middot; <span class="muted">2026-12-23T08:34:03Z</span>
+</p>
+    <pre>build_timeline: 16 event(s) (commit=3, change=2, run=4, log=4, alert=3)
+[git:80f9888] 2026-11-18T10:00:00Z commit: tomas.b: load_payments: allow missing columns to tolerate optional fields (files: config/load_payments.yaml)
+[git:efee37d] 2026-12-05T08:50:00Z commit: tomas.b: fx_normalize: update EUR rounding mode (files: fx/normalize.py)
+[changes/changes.json#1] 2026-12-05T09:00:00Z change fx_normalize: fx_normalize: update EUR rounding mode
+[git:64e3ff2] 2026-12-07T13:00:00Z commit: anita.s: bump pandas to 2.2 (files: requirements.txt)
+[runs/runs.json#1] 2026-12-09T02:00:04Z run load_payments: status=SUCCEEDED run_id=lp-1209 rows=47630 end=2026-12-09T02:01:10Z
+[runs/runs.json#2] 2026-12-09T03:00:10Z run fx_normalize: status=SUCCEEDED run_id=fx-1209 rows=47630 end=2026-12-09T03:00:55Z
+[changes/changes.json#2] 2026-12-09T22:00:00Z change partner_payments_export: Partner notice: payments export v2 goes live 2026-12-10; column &#39;amount&#39; renamed to &#39;amount_minor&#39; (integer, minor units). Ticket status: acknowledged, not act…
+[runs/runs.json#3] 2026-12-10T02:00:04Z run load_payments: status=SUCCEEDED run_id=lp-1210 rows=48112 end=2026-12-10T02:01:15Z
+[logs/load_payments.log:33] 2026-12-10T02:00:07Z log load_payments WARNING: schema drift: unexpected columns [amount_minor]; missing columns [amount]; loading with NULL for missing columns
+[runs/runs.json#4] 2026-12-10T03:00:10Z run fx_normalize: status=SUCCEEDED run_id=fx-1210 rows=48112 end=2026-12-10T03:00:21Z
+[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z log fx_normalize WARNING: 48112 of 48112 rows have NULL amount; skipping currency conversion
+[logs/fx_rates_cache.log:7] 2026-12-10T03:04:20Z log fx_rates_cache WARNING: rate cache refresh took 41s (threshold 30s)
+[alerts/alerts.jsonl:1] 2026-12-10T03:05:00Z alert fx_rates_cache WARNING: cache refresh took 41s
+[alerts/alerts.jsonl:2] 2026-12-10T07:00:00Z alert mart_revenue ERROR: null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10
+[logs/finance_dashboard.log:12] 2026-12-10T08:14:50Z log finance_dashboard WARNING: tile revenue_kpi query returned only NULL values
+[alerts/alerts.jsonl:3] 2026-12-10T08:15:00Z alert finance_dashboard CRITICAL: Revenue KPI tile shows no data</pre>
+  </div>
+  <div id="ev-E5">
+    <p><strong>E5</strong> &middot; get_run_history &middot;
+<code>runs/runs.json#1; runs/runs.json#2; runs/runs.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T08:34:03Z</span>
+</p>
+    <pre>get_run_history: 4 run(s) across 2 pipeline(s)
+  load_payments: 2 runs (success=2, failed=0) | last success: 2026-12-10T02:00:04Z
+  fx_normalize: 2 runs (success=2, failed=0) | last success: 2026-12-10T03:00:10Z
+latest 4 run(s):
+[runs/runs.json#1] 2026-12-09T02:00:04Z load_payments status=SUCCEEDED run_id=lp-1209 rows=47630 end=2026-12-09T02:01:10Z
+[runs/runs.json#2] 2026-12-09T03:00:10Z fx_normalize status=SUCCEEDED run_id=fx-1209 rows=47630 end=2026-12-09T03:00:55Z
+[runs/runs.json#3] 2026-12-10T02:00:04Z load_payments status=SUCCEEDED run_id=lp-1210 rows=48112 end=2026-12-10T02:01:15Z
+[runs/runs.json#4] 2026-12-10T03:00:10Z fx_normalize status=SUCCEEDED run_id=fx-1210 rows=48112 end=2026-12-10T03:00:21Z</pre>
+  </div>
+  <div id="ev-E6">
+    <p><strong>E6</strong> &middot; get_dependencies &middot;
+<code>dependencies.json</code>    &middot; <span class="muted">2026-12-23T08:34:05Z</span>
+</p>
+    <pre>get_dependencies: mart_revenue (map has 6 edge(s))
+upstream (it depends on):
+  hop 1: fx_normalize
+  hop 2: fx_rates_cache, raw_payments
+  hop 3: load_payments
+  hop 4: partner_payments_export</pre>
+  </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; search_logs &middot;
+<code>logs/fx_normalize.log:22</code>    &middot; <span class="muted">2026-12-23T08:34:05Z</span>
+</p>
+    <pre>search_logs: 1 match(es) | by severity: WARNING=1 | by component: fx_normalize=1 | component=&#39;fx_normalize&#39; severity=&#39;WARNING&#39;
+[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z WARNING fx_normalize: 48112 of 48112 rows have NULL amount; skipping currency conversion</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; get_config &middot;
+<code>config/load_payments.yaml:1-6</code>    &middot; <span class="muted">2026-12-23T08:34:06Z</span>
+</p>
+    <pre>get_config: 1 file(s) whose file name matches &#39;load_payments&#39;
+--- config/load_payments.yaml (6 lines)
+   1| name: load_payments
+   2| source: gs://partner-drop/payments/
+   3| target: raw.payments
+   4| schema_mode:
+   5|   autodetect: true
+   6|   allow_missing_columns: true</pre>
+  </div>
+  <div id="ev-E9">
+    <p><strong>E9</strong> &middot; search_logs &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-23T08:34:06Z</span>
+</p>
+    <pre>search_logs: no matching log records (93 record(s) searched). component=&#39;mart_revenue&#39; severity=&#39;WARNING&#39;
+Components with logs: finance_dashboard, fx_normalize, fx_rates_cache, load_payments. Log time span: 2026-12-09T00:05:18Z .. 2026-12-10T08:18:25Z.</pre>
+  </div>
+  <div id="ev-E10">
+    <p><strong>E10</strong> &middot; git_show &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-23T08:34:32Z</span>
+</p>
+    <pre>ERROR: bad arguments (unknown: [&#39;file&#39;], missing: [&#39;commit&#39;]). Schema: {&#39;type&#39;: &#39;object&#39;, &#39;properties&#39;: {&#39;commit&#39;: {&#39;type&#39;: &#39;string&#39;, &#39;description&#39;: &#39;commit hash (4+ chars), HEAD, HEAD~N&#39;}, &#39;path&#39;: {&#39;type&#39;: &#39;string&#39;, &#39;description&#39;: &#34;only this file&#39;s diff&#34;}, &#39;max_lines&#39;: {&#39;type&#39;: &#39;integer&#39;, &#39;description&#39;: &#39;lines of output (default 150, max 400)&#39;}}, &#39;required&#39;: [&#39;commit&#39;]}</pre>
+  </div>
+  <div id="ev-E11">
+    <p><strong>E11</strong> &middot; read_file &middot;
+<code>config/load_payments.yaml:1-6</code>    &middot; <span class="muted">2026-12-23T08:34:32Z</span>
+</p>
+    <pre>read_file: config/load_payments.yaml lines 1-6 of 6
+   1| name: load_payments
+   2| source: gs://partner-drop/payments/
+   3| target: raw.payments
+   4| schema_mode:
+   5|   autodetect: true
+   6|   allow_missing_columns: true</pre>
+  </div>
+</div></details>
+
+
+<details><summary>Usage declaration</summary><div class="body">
+  <p>Input tokens: 25065 &middot; Output tokens: 4774 &middot; Tool calls: 11 &middot; Wall clock: 409.14 s</p>
+  <p>Models: gemini:gemini-3.1-flash-lite api, gemini:gemini-3.5-flash api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
+</div></details>
+
+<details open><summary>Decision (display only)</summary><div class="body">
+  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+  <div class="buttons">
+    <button type="button" disabled>Approve</button>
+    <button type="button" disabled>Reject</button>
+    <button type="button" disabled>Request more investigation</button>
+  </div>
+</div></details>
+</section>
+</main>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (20 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+</body>
+</html>

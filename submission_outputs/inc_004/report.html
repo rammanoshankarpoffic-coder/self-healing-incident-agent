@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident inc_004_bq_bytes_billed_limit - approval package</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Incident inc_004_bq_bytes_billed_limit</h1>
+    <span class="badge status">PENDING HUMAN DECISION</span>
+    <span class="badge sev-high">Severity: high</span>
+  </div>
+  <p class="muted">Domain: sql_or_transformation &middot; generated 23 Dec 2026, 08:43 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+</header>
+<main>
+<section aria-label="Summary">
+  <div class="grid">
+    <div class="card">
+      <h2>What broke</h2>
+      <p class="big">mart_inventory freshness SLA breached by 2 hours due to upstream query and stream issues</p>
+      <p class="muted">First affected component: dataflow_stock_stream<br>Where: config/bigquery_defaults.tfvars</p>
+    </div>
+    <div class="card">
+      <h2>Why</h2>
+<p class="big">A cost control configuration change (FIN-77) set maximum_bytes_billed to 1GB globally on project analytics-prod, causing scheduled_query_inventory (which requires ~43GB) to fail repeatedly.</p>    </div>
+    <div class="card">
+      <h2>What to change</h2>
+<p class="muted">No recommendation in this package.</p>    </div>
+    <div class="card conf-high">
+      <h2>Confidence</h2>
+      <p class="big">80% (high)</p>
+      <div class="bar"><span style="width:80%"></span></div>
+<p class="muted">Still missing: Exact pull request description for FIN-77 change</p>    </div>
+  </div>
+</section>
+
+<section aria-label="Details">
+<details><summary>Incident details</summary><div class="body">
+  <p><strong>Signal:</strong> mart_inventory freshness SLA breached by 2 hours due to upstream query and stream issues</p>
+  <p><strong>Severity justification:</strong> mart_inventory breached its 24h freshness SLA (currently at 26h), affecting operational dashboard tiles and inventory reporting visibility.</p>
+<p><strong>Detection:</strong> Multiple alerts show that the inventory data pipeline and scheduled queries failed, leading to a critical freshness SLA breach in mart_inventory (updated 26h ago against a 24h SLA) and stale dashboard timestamps.</p>  <p><strong>Blast radius:</strong> none identified</p>
+</div></details>
+
+<details><summary>Timeline (5)</summary><div class="body">
+<table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+<tr><td>2026-12-07T04:00:02Z</td><td>dataflow_stock_stream</td><td>run scheduled_query_inventory succeeded with ~42.8GB billed</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T15:00:00Z</td><td>dataflow_stock_stream</td><td>terraform apply set maximum_bytes_billed to 1000000000 for project analytics-prod (FIN-77)</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-10T02:14:50Z</td><td>dataflow_stock_stream</td><td>dataflow_stock_stream worker pool resized from 4 to 8 due to backlog (red herring relative to the query failure)</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T04:00:03Z</td><td>dataflow_stock_stream</td><td>scheduled_query_inventory failed on attempt 1 due to bytes billed limit exceeded</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T06:00:00Z</td><td>dataflow_stock_stream</td><td>mart_inventory triggered CRITICAL alert for freshness SLA breach</td><td><a class="ev" href="#ev-E4">E4</a></td></tr></table>
+</div></details>
+
+<details><summary>Hypotheses opened and closed (4)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-confirmed">[confirmed]</span> An upstream dependency failed or produced bad output causing delays in dataflow_stock_stream.<br>
+  <span class="muted">opened 2026-12-23T08:43:22.152839+00:00, closed 2026-12-23T08:43:22.152839+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: An upstream scheduled query failed due to a cost control limit, causing downstream mart_inventory to breach freshness SLA.</p>
+  <p><strong>H2</strong> <span class="st-confirmed">[confirmed]</span> A recent code, config or infrastructure change impacted the upstream query and stream execution.<br>
+  <span class="muted">opened 2026-12-23T08:43:22.152839+00:00, closed 2026-12-23T08:43:22.152839+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: A recent terraform apply set a default maximum_bytes_billed of 1GB on project analytics-prod under FIN-77, causing the upstream query (which requires ~43GB) to fail.</p>
+  <p><strong>H3</strong> <span class="st-open">[open]</span> A resource limit, quota, or stream performance bottleneck occurred in dataflow_stock_stream.<br>
+  <span class="muted">opened 2026-12-23T08:43:22.152839+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Worker pool resized for dataflow_stock_stream, but the primary blocker for freshness was the scheduled query failure.</p>
+  <p><strong>H4</strong> <span class="st-rejected">[rejected]</span> Unexpected source data shape or volume triggered processing delays in the upstream query and stream.<br>
+  <span class="muted">opened 2026-12-23T08:43:22.152839+00:00, closed 2026-12-23T08:43:22.152839+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Normal data volume was observed (approx 43GB billed historically), but a new strict cost control limit caused the query failure.</p>
+</div></details>
+
+<details><summary>Root cause and causal chain</summary><div class="body">
+  <p><strong>Symptom:</strong> mart_inventory freshness SLA breached by 2 hours due to upstream query and stream issues</p>
+  <p><strong>Cause:</strong> A cost control configuration change (FIN-77) set maximum_bytes_billed to 1GB globally on project analytics-prod, causing scheduled_query_inventory (which requires ~43GB) to fail repeatedly.</p>
+  <p><strong>Where:</strong> config/bigquery_defaults.tfvars</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>A terraform apply set the default maximum_bytes_billed to 1GB for project analytics-prod under FIN-77.</li><li>scheduled_query_inventory failed because the query exceeded the new limit of 1GB, requiring ~43GB.</li><li>Due to the upstream scheduled query failure, mart_inventory failed to refresh and breached its 24h freshness SLA.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>A terraform apply set the default maximum_bytes_billed to 1GB for project analytics-prod under FIN-77. (<a class="ev" href="#ev-E3">E3</a>)<pre>bigquery (id=TF-918): terraform apply: cost control FIN-77 - default maximum_bytes_billed set to 1000000000 for project analytics-prod</pre></li><li>scheduled_query_inventory failed because the query exceeded the new limit of 1GB, requiring ~43GB. (<a class="ev" href="#ev-E4">E4</a>)<pre>Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 1/3)</pre></li><li>Due to the upstream scheduled query failure, mart_inventory failed to refresh and breached its 24h freshness SLA. (<a class="ev" href="#ev-E4">E4</a>)<pre>mart_inventory last updated 26h ago; freshness SLA is 24h</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>Exact pull request description for FIN-77 change</li></ul></div></details>
+
+<details><summary>Evidence (11)</summary><div class="body">
+  <div id="ev-E1">
+    <p><strong>E1</strong> &middot; list_alerts &middot;
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T08:42:46Z</span>
+</p>
+    <pre>list_alerts: 4 alert(s)
+[alerts/alerts.json#1] 2026-12-10T02:15:00Z WARNING dataflow_stock_stream (id=a-4004): worker pool resized 4 -&gt; 8
+[alerts/alerts.json#2] 2026-12-10T04:21:00Z ERROR scheduled_query_inventory (id=a-4001): scheduled query failed after 3 attempts
+[alerts/alerts.json#3] 2026-12-10T06:00:00Z CRITICAL mart_inventory (id=a-4002): mart_inventory last updated 26h ago; freshness SLA is 24h
+[alerts/alerts.json#4] 2026-12-10T06:10:00Z WARNING dashboard_ops (id=a-4003): inventory tiles show stale timestamp</pre>
+  </div>
+  <div id="ev-E2">
+    <p><strong>E2</strong> &middot; group_alerts &middot;
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T08:42:46Z</span>
+</p>
+    <pre>group_alerts: 4 alert(s) -&gt; 3 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
+G1: 1 alert(s), 2026-12-10T02:15:00Z .. 2026-12-10T02:15:00Z, max severity WARNING
+  components (first seen order): dataflow_stock_stream
+  earliest component: dataflow_stock_stream
+  - [alerts/alerts.json#1] 2026-12-10T02:15:00Z WARNING dataflow_stock_stream (id=a-4004): worker pool resized 4 -&gt; 8
+G2: 1 alert(s), 2026-12-10T04:21:00Z .. 2026-12-10T04:21:00Z, max severity ERROR
+  components (first seen order): scheduled_query_inventory
+  earliest component: scheduled_query_inventory
+  - [alerts/alerts.json#2] 2026-12-10T04:21:00Z ERROR scheduled_query_inventory (id=a-4001): scheduled query failed after 3 attempts
+G3: 2 alert(s), 2026-12-10T06:00:00Z .. 2026-12-10T06:10:00Z, max severity CRITICAL
+  components (first seen order): mart_inventory, dashboard_ops
+  earliest component: mart_inventory | most upstream per dependency map: mart_inventory
+  - [alerts/alerts.json#3] 2026-12-10T06:00:00Z CRITICAL mart_inventory (id=a-4002): mart_inventory last updated 26h ago; freshness SLA is 24h
+  - [alerts/alerts.json#4] 2026-12-10T06:10:00Z WARNING dashboard_ops (id=a-4003): inventory tiles show stale timestamp
+dependency hints between groups:
+  G1 -&gt; G2: dataflow_stock_stream is upstream of scheduled_query_inventory (possible cause/effect)
+  G1 -&gt; G3: dataflow_stock_stream is upstream of mart_inventory (possible cause/effect)
+  G2 -&gt; G3: scheduled_query_inventory is upstream of mart_inventory (possible cause/effect)</pre>
+  </div>
+  <div id="ev-E3">
+    <p><strong>E3</strong> &middot; get_changes &middot;
+<code>changes/changes.jsonl:1; changes/changes.jsonl:2</code>    &middot; <span class="muted">2026-12-23T08:42:58Z</span>
+</p>
+    <pre>get_changes: 2 change(s)
+[changes/changes.jsonl:1] 2026-12-08T09:00:00Z dataflow_stock_stream (id=TF-912): terraform apply: dataflow max_workers 8 -&gt; 12
+[changes/changes.jsonl:2] 2026-12-09T15:00:00Z bigquery (id=TF-918): terraform apply: cost control FIN-77 - default maximum_bytes_billed set to 1000000000 for project analytics-prod</pre>
+  </div>
+  <div id="ev-E4">
+    <p><strong>E4</strong> &middot; build_timeline &middot;
+<code>runs/runs.csv:2; runs/runs.csv:3; git:b6c371f (+17 more)</code>    &middot; <span class="muted">2026-12-23T08:42:58Z</span>
+</p>
+    <pre>build_timeline: 20 event(s) (run=6, commit=2, change=2, log=6, alert=4)
+[runs/runs.csv:2] 2026-12-07T04:00:02Z run scheduled_query_inventory: status=SUCCEEDED run_id=sq-1207 bytes_billed=42811392000
+[runs/runs.csv:3] 2026-12-08T04:00:02Z run scheduled_query_inventory: status=SUCCEEDED run_id=sq-1208 bytes_billed=42903457792
+[git:b6c371f] 2026-12-08T08:45:00Z commit: ravi.k: dataflow: raise max_workers to 12 (files: dataflow.tfvars)
+[changes/changes.jsonl:1] 2026-12-08T09:00:00Z change dataflow_stock_stream: terraform apply: dataflow max_workers 8 -&gt; 12
+[runs/runs.csv:4] 2026-12-09T04:00:02Z run scheduled_query_inventory: status=SUCCEEDED run_id=sq-1209 bytes_billed=42949672960
+[git:8049d08] 2026-12-09T14:40:00Z commit: finops-bot: cost control: cap default bytes billed (FIN-77) (files: bigquery_defaults.tfvars)
+[changes/changes.jsonl:2] 2026-12-09T15:00:00Z change bigquery: terraform apply: cost control FIN-77 - default maximum_bytes_billed set to 1000000000 for project analytics-prod
+[logs/dataflow_stock_stream.log:19] 2026-12-10T02:14:50Z log dataflow_stock_stream WARNING: autoscaling: worker pool resized from 4 to 8 due to backlog
+[alerts/alerts.json#1] 2026-12-10T02:15:00Z alert dataflow_stock_stream WARNING: worker pool resized 4 -&gt; 8
+[runs/runs.csv:5] 2026-12-10T04:00:02Z run scheduled_query_inventory ERROR: status=FAILED run_id=sq-1210a bytes_billed=0 | bytes billed limit exceeded
+[logs/scheduled_query_inventory.log:4] 2026-12-10T04:00:03Z log scheduled_query_inventory ERROR: Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 1/3)
+[runs/runs.csv:6] 2026-12-10T04:10:02Z run scheduled_query_inventory ERROR: status=FAILED run_id=sq-1210b bytes_billed=0 | bytes billed limit exceeded
+[logs/scheduled_query_inventory.log:5] 2026-12-10T04:10:03Z log scheduled_query_inventory ERROR: Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 2/3)
+[runs/runs.csv:7] 2026-12-10T04:20:02Z run scheduled_query_inventory ERROR: status=FAILED run_id=sq-1210c bytes_billed=0 | bytes billed limit exceeded
+[logs/scheduled_query_inventory.log:6] 2026-12-10T04:20:04Z log scheduled_query_inventory ERROR: Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 3/3)
+[logs/scheduled_query_inventory.log:7] 2026-12-10T04:20:05Z log scheduled_query_inventory ERROR: scheduled query failed after 3 attempts
+[alerts/alerts.json#2] 2026-12-10T04:21:00Z alert scheduled_query_inventory ERROR: scheduled query failed after 3 attempts
+[alerts/alerts.json#3] 2026-12-10T06:00:00Z alert mart_inventory CRITICAL: mart_inventory last updated 26h ago; freshness SLA is 24h
+[logs/mart_inventory.log:17] 2026-12-10T06:00:00Z log mart_inventory WARNING: freshness check: last successful refresh 2026-12-09T04:07:00Z
+[alerts/alerts.json#4] 2026-12-10T06:10:00Z alert dashboard_ops WARNING: inventory tiles show stale timestamp</pre>
+  </div>
+  <div id="ev-E5">
+    <p><strong>E5</strong> &middot; get_run_history &middot;
+<code>runs/runs.csv:2; runs/runs.csv:3; runs/runs.csv:4 (+3 more)</code>    &middot; <span class="muted">2026-12-23T08:42:58Z</span>
+</p>
+    <pre>get_run_history: 6 run(s) across 1 pipeline(s)
+  scheduled_query_inventory: 6 runs (success=3, failed=3) | last success: 2026-12-09T04:00:02Z | failing streak at end: 3 run(s), first failing run 2026-12-10T04:00:02Z
+latest 6 run(s):
+[runs/runs.csv:2] 2026-12-07T04:00:02Z scheduled_query_inventory status=SUCCEEDED run_id=sq-1207 bytes_billed=42811392000
+[runs/runs.csv:3] 2026-12-08T04:00:02Z scheduled_query_inventory status=SUCCEEDED run_id=sq-1208 bytes_billed=42903457792
+[runs/runs.csv:4] 2026-12-09T04:00:02Z scheduled_query_inventory status=SUCCEEDED run_id=sq-1209 bytes_billed=42949672960
+[runs/runs.csv:5] 2026-12-10T04:00:02Z scheduled_query_inventory status=FAILED run_id=sq-1210a bytes_billed=0 | bytes billed limit exceeded
+[runs/runs.csv:6] 2026-12-10T04:10:02Z scheduled_query_inventory status=FAILED run_id=sq-1210b bytes_billed=0 | bytes billed limit exceeded
+[runs/runs.csv:7] 2026-12-10T04:20:02Z scheduled_query_inventory status=FAILED run_id=sq-1210c bytes_billed=0 | bytes billed limit exceeded</pre>
+  </div>
+  <div id="ev-E6">
+    <p><strong>E6</strong> &middot; git_show &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-23T08:43:00Z</span>
+</p>
+    <pre>ERROR: commit &#39;1000000000&#39; not found. Recent commits: 8049d08, b6c371f</pre>
+  </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; get_run_history &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-23T08:43:00Z</span>
+</p>
+    <pre>get_run_history: no runs match. pipeline=&#39;dataflow_stock_stream&#39;
+Pipelines with runs: scheduled_query_inventory</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; search_logs &middot;
+<code>logs/dataflow_stock_stream.log:19</code>    &middot; <span class="muted">2026-12-23T08:43:00Z</span>
+</p>
+    <pre>search_logs: 1 match(es) | by severity: WARNING=1 | by component: dataflow_stock_stream=1 | component=&#39;dataflow_stock_stream&#39; time_range=&#39;2026-12-09T00:00:00Z/2026-12-10T07:00:00Z&#39; severity=&#39;WARNING&#39;
+[logs/dataflow_stock_stream.log:19] 2026-12-10T02:14:50Z WARNING dataflow_stock_stream: autoscaling: worker pool resized from 4 to 8 due to backlog</pre>
+  </div>
+  <div id="ev-E9">
+    <p><strong>E9</strong> &middot; get_config &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-23T08:43:01Z</span>
+</p>
+    <pre>get_config: 1 file(s) whose file name matches &#39;scheduled_query_inventory&#39;
+--- config/scheduled_query_inventory.yaml: no line contains &#39;maximum_bytes_billed&#39;</pre>
+  </div>
+  <div id="ev-E10">
+    <p><strong>E10</strong> &middot; get_dependencies &middot;
+<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-23T08:43:01Z</span>
+</p>
+    <pre>get_dependencies: mart_inventory (map has 4 edge(s))
+upstream (it depends on):
+  hop 1: scheduled_query_inventory
+  hop 2: raw_inventory
+  hop 3: dataflow_stock_stream</pre>
+  </div>
+  <div id="ev-E11">
+    <p><strong>E11</strong> &middot; read_file &middot;
+<code>config/bigquery_defaults.tfvars:1-5</code>    &middot; <span class="muted">2026-12-23T08:43:06Z</span>
+</p>
+    <pre>read_file: config/bigquery_defaults.tfvars lines 1-5 of 5
+   1| # BigQuery project defaults (managed by terraform)
+   2| project = &#34;analytics-prod&#34;
+   3| location = &#34;EU&#34;
+   4| maximum_bytes_billed = 1000000000   # FIN-77 cost control (1 GB)
+   5| scheduled_query_overrides = {}</pre>
+  </div>
+</div></details>
+
+
+<details><summary>Usage declaration</summary><div class="body">
+  <p>Input tokens: 27484 &middot; Output tokens: 4950 &middot; Tool calls: 11 &middot; Wall clock: 35.83 s</p>
+  <p>Models: gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
+</div></details>
+
+<details open><summary>Decision (display only)</summary><div class="body">
+  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+  <div class="buttons">
+    <button type="button" disabled>Approve</button>
+    <button type="button" disabled>Reject</button>
+    <button type="button" disabled>Request more investigation</button>
+  </div>
+</div></details>
+</section>
+</main>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (20 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+</body>
+</html>

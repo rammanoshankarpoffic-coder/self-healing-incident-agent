@@ -1,0 +1,330 @@
+{
+  "status": "pending_human_decision",
+  "incident": {
+    "incident_id": "case_9a",
+    "signal_summary": "Daily revenue mismatch between warehouse and ERP due to dropped duplicate events in ingestion, leading to lower reported revenue on the finance dashboard.",
+    "is_real_incident": true,
+    "detection_rationale": "Three alerts were triggered: duplicate events dropped by idempotency key in orders_ingest, a significant daily revenue mismatch between the data warehouse and ERP in finance_reconciliation (-7.90%, exceeding the 1.00% tolerance), and a finance_dashboard revenue tile showing 8% below the weekday trend. Dependency hints indicate orders_ingest is upstream of both finance components, confirming a real data discrepancy and processing issue.",
+    "related_alert_ids": [],
+    "failure_domain": "data_pipeline",
+    "severity": {
+      "level": "high",
+      "justification": "Revenue mismatch between the warehouse and ERP of nearly 8% impacts core financial reporting and data accuracy, leading to downstream tile discrepancies on the finance dashboard.",
+      "sla_breached": null
+    },
+    "first_affected_component": "orders_ingest",
+    "blast_radius": []
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-12-08T10:00:00Z",
+      "component": "orders_ingest",
+      "description": "orders_ingest v5.1.0 deployed with idempotency key on event_id",
+      "evidence_ids": [
+        "E3"
+      ]
+    },
+    {
+      "timestamp": "2026-12-09T14:20:00Z",
+      "component": "orders_ingest",
+      "description": "Sanjay Iyer committed refactor(aggregator): dedupe orders before aggregation",
+      "evidence_ids": [
+        "E6"
+      ]
+    },
+    {
+      "timestamp": "2026-12-09T15:40:12Z",
+      "component": "orders_ingest",
+      "description": "revenue_aggregator Release v3.4.0 deployed",
+      "evidence_ids": [
+        "E3"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T03:00:00Z",
+      "component": "orders_ingest",
+      "description": "orders_ingest run completed successfully",
+      "evidence_ids": [
+        "E4"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T03:05:00Z",
+      "component": "orders_ingest",
+      "description": "orders_ingest warning: 118 duplicate events dropped by the idempotency key (Red herring relative to the main revenue mismatch)",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T05:00:02Z",
+      "component": "orders_ingest",
+      "description": "revenue_aggregator run started and executed v3.4.0 deduplication",
+      "evidence_ids": [
+        "E10"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T07:30:00Z",
+      "component": "orders_ingest",
+      "description": "finance_reconciliation ERROR: Daily revenue mismatch dt=2026-12-09",
+      "evidence_ids": [
+        "E1"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T07:40:00Z",
+      "component": "orders_ingest",
+      "description": "finance_dashboard WARNING: Revenue tile is 8% below the weekday trend",
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "An upstream extract or ingestion logic change caused valid duplicate events to be dropped or misprocessed, resulting in lower reported revenue.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T14:49:12.492120+00:00",
+      "closed_at": "2026-12-23T14:49:12.492120+00:00",
+      "rationale": "Upstream ingestion logic did not drop valid transactions erroneously; the idempotency drop of 118 events was normal, and the real issue occurred downstream in revenue_aggregator due to a code change."
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "A recent code, configuration, or deduplication window change in the orders_ingest component caused valid transactions to be erroneously treated as duplicates and dropped.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T14:49:12.492120+00:00",
+      "closed_at": "2026-12-23T14:49:12.492120+00:00",
+      "rationale": "orders_ingest did not have deduplication window changes causing valid transactions to drop; the deduplication change occurred in revenue_aggregator."
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The source system delivered abnormal data or unexpected duplicate event payloads that bypassed normal deduplication logic, leading to revenue mismatch.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T14:49:12.492120+00:00",
+      "closed_at": "2026-12-23T14:49:12.492120+00:00",
+      "rationale": "No evidence indicates abnormal payloads bypassed deduplication; rather, deduplication logic was intentionally modified in revenue_aggregator."
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "A resource limit or timeout during ingestion led to incomplete processing and dropped events.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T14:49:12.492120+00:00",
+      "closed_at": "2026-12-23T14:49:12.492120+00:00",
+      "rationale": "No resource limit or timeout errors occurred during ingestion or aggregation."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "tool_call_id": "tc-0001",
+      "tool": "list_alerts",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
+      "excerpt": "list_alerts: 3 alert(s)\n[alerts/alerts.json#1] 2026-12-10T03:05:00Z WARNING orders_ingest (id=AL-9101): 118 duplicate events dropped by the idempotency key\n[alerts/alerts.json#2] 2026-12-10T07:30:00Z ERROR finance_reconciliation (id=AL-9102): Daily revenue mismatch dt=2026-12-09: warehouse 4,512,330.10 vs ERP 4,899,210.55 (-7.90%, tolerance 1.00%)\n[alerts/alerts.json#3] 2026-12-10T07:40:00Z WARNING finance_dashboard (id=AL-9103): Revenue tile is 8% below the weekday trend",
+      "timestamp": "2026-12-23T14:46:06Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E2",
+      "tool_call_id": "tc-0002",
+      "tool": "group_alerts",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
+      "excerpt": "group_alerts: 3 alert(s) -> 3 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 1 alert(s), 2026-12-10T03:05:00Z .. 2026-12-10T03:05:00Z, max severity WARNING\n  components (first seen order): orders_ingest\n  earliest component: orders_ingest\n  - [alerts/alerts.json#1] 2026-12-10T03:05:00Z WARNING orders_ingest (id=AL-9101): 118 duplicate events dropped by the idempotency key\nG2: 1 alert(s), 2026-12-10T07:30:00Z .. 2026-12-10T07:30:00Z, max severity ERROR\n  components (first seen order): finance_reconciliation\n  earliest component: finance_reconciliation\n  - [alerts/alerts.json#2] 2026-12-10T07:30:00Z ERROR finance_reconciliation (id=AL-9102): Daily revenue mismatch dt=2026-12-09: warehouse 4,512,330.10 vs ERP 4,899,210.55 (-7.90%, tolerance 1.00%)\nG3: 1 alert(s), 2026-12-10T07:40:00Z .. 2026-12-10T07:40:00Z, max severity WARNING\n  components (first seen order): finance_dashboard\n  earliest component: finance_dashboard\n  - [alerts/alerts.json#3] 2026-12-10T07:40:00Z WARNING finance_dashboard (id=AL-9103): Revenue tile is 8% below the weekday trend\ndependency hints between groups:\n  G1 -> G2: orders_ingest is upstream of finance_reconciliation (possible cause/effect)\n  G1 -> G3: orders_ingest is upstream of finance_dashboard (possible cause/effect)",
+      "timestamp": "2026-12-23T14:46:06Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E3",
+      "tool_call_id": "tc-0003",
+      "tool": "get_changes",
+      "source_ref": "changes/changes.json#1; changes/changes.json#2; changes/changes.json#3",
+      "excerpt": "get_changes: 3 change(s)\n[changes/changes.json#1] 2026-12-08T10:00:00Z orders_ingest: orders_ingest v5.1.0: idempotency key on event_id\n[changes/changes.json#2] 2026-12-09T12:00:00Z finance_reconciliation: Airflow variable recon_tolerance_pct re-saved at 1.0 (value unchanged, formatting only)\n[changes/changes.json#3] 2026-12-09T15:40:12Z revenue_aggregator: Release v3.4.0: refactor the dedupe step to run before aggregation (memory and speed). Released by [REDACTED:EMAIL]",
+      "timestamp": "2026-12-23T14:47:04Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E4",
+      "tool_call_id": "tc-0004",
+      "tool": "build_timeline",
+      "source_ref": "git:70c4e8e; changes/changes.json#1; runs/pipeline_runs.json#1 (+11 more)",
+      "excerpt": "build_timeline: 14 event(s) (commit=3, change=3, run=3, alert=3, log=2)\n[git:70c4e8e] 2026-12-04T10:00:00Z commit: Meera Nair: docs: aggregator readme (files: README.md)\n[changes/changes.json#1] 2026-12-08T10:00:00Z change orders_ingest: orders_ingest v5.1.0: idempotency key on event_id\n[runs/pipeline_runs.json#1] 2026-12-09T05:00:02Z run revenue_aggregator: status=SUCCESS run_id=agg-20261208 end=2026-12-09T05:02:42Z\n[changes/changes.json#2] 2026-12-09T12:00:00Z change finance_reconciliation: Airflow variable recon_tolerance_pct re-saved at 1.0 (value unchanged, formatting only)\n[git:9e4d1b7] 2026-12-09T14:20:00Z commit: Sanjay Iyer: refactor(aggregator): dedupe orders before aggregation to cut memory use (files: revenue_aggregator/transform.py)\n[git:2d58f31] 2026-12-09T14:45:00Z commit: Sanjay Iyer: test: add dedupe regression test (files: tests/test_transform.py)\n[changes/changes.json#3] 2026-12-09T15:40:12Z change revenue_aggregator: Release v3.4.0: refactor the dedupe step to run before aggregation (memory and speed). Released by [REDACTED:EMAIL]\n[runs/pipeline_runs.json#3] 2026-12-10T03:00:00Z run orders_ingest: status=SUCCESS run_id=ing-20261209 end=2026-12-10T03:30:00Z\n[alerts/alerts.json#1] 2026-12-10T03:05:00Z alert orders_ingest WARNING: 118 duplicate events dropped by the idempotency key\n[logs/orders_ingest.log:1] 2026-12-10T03:05:00Z log orders_ingest WARNING: 118 duplicate events dropped by idempotency key event_id\n[runs/pipeline_runs.json#2] 2026-12-10T05:00:02Z run revenue_aggregator: status=SUCCESS run_id=agg-20261209 end=2026-12-10T05:02:33Z\n[alerts/alerts.json#2] 2026-12-10T07:30:00Z alert finance_reconciliation ERROR: Daily revenue mismatch dt=2026-12-09: warehouse 4,512,330.10 vs ERP 4,899,210.55 (-7.90%, tolerance 1.00%)\n[logs/finance_reconciliation.log:1] 2026-12-10T07:30:00Z log finance_reconciliation ERROR: dt=2026-12-09 warehouse=4,512,330.10 erp=4,899,210.55 diff_pct=7.90 tolerance_pct=1.00\n[alerts/alerts.json#3] 2026-12-10T07:40:00Z alert finance_dashboard WARNING: Revenue tile is 8% below the weekday trend",
+      "timestamp": "2026-12-23T14:47:04Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E5",
+      "tool_call_id": "tc-0005",
+      "tool": "get_run_history",
+      "source_ref": "runs/pipeline_runs.json#1; runs/pipeline_runs.json#3; runs/pipeline_runs.json#2",
+      "excerpt": "get_run_history: 3 run(s) across 2 pipeline(s)\n  revenue_aggregator: 2 runs (success=2, failed=0) | last success: 2026-12-10T05:00:02Z\n  orders_ingest: 1 runs (success=1, failed=0) | last success: 2026-12-10T03:00:00Z\nlatest 3 run(s):\n[runs/pipeline_runs.json#1] 2026-12-09T05:00:02Z revenue_aggregator status=SUCCESS run_id=agg-20261208 end=2026-12-09T05:02:42Z\n[runs/pipeline_runs.json#3] 2026-12-10T03:00:00Z orders_ingest status=SUCCESS run_id=ing-20261209 end=2026-12-10T03:30:00Z\n[runs/pipeline_runs.json#2] 2026-12-10T05:00:02Z revenue_aggregator status=SUCCESS run_id=agg-20261209 end=2026-12-10T05:02:33Z",
+      "timestamp": "2026-12-23T14:47:04Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E6",
+      "tool_call_id": "tc-0006",
+      "tool": "git_show",
+      "source_ref": "git:9e4d1b7",
+      "excerpt": "commit 9e4d1b7\nAuthor: [REDACTED:NAME]\nDate:   2026-12-09T14:20:00Z\n\n    refactor(aggregator): dedupe orders before aggregation to cut memory use\n\nFiles changed (1): revenue_aggregator/transform.py\n\n--- a/revenue_aggregator/transform.py\n+++ b/revenue_aggregator/transform.py\n@@ -41,7 +41,7 @@ def prepare_lines(lines):\n     lines = lines[lines[\"status\"] != \"CANCELLED\"]\n-    lines = lines.drop_duplicates(subset=[\"order_id\", \"line_no\"])\n+    lines = lines.drop_duplicates(subset=[\"order_id\"])\n     return lines",
+      "timestamp": "2026-12-23T14:47:15Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E7",
+      "tool_call_id": "tc-0007",
+      "tool": "search_logs",
+      "source_ref": "n/a",
+      "excerpt": "search_logs: no matching log records (12 record(s) searched). component='revenue_aggregator' severity='WARNING'\nComponents with logs: finance_reconciliation, orders_ingest, revenue_aggregator. Did you mean: revenue_aggregator? Log time span: 2026-12-09T05:00:02Z .. 2026-12-10T07:30:00Z.",
+      "timestamp": "2026-12-23T14:47:15Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E8",
+      "tool_call_id": "tc-0008",
+      "tool": "get_config",
+      "source_ref": "n/a",
+      "excerpt": "get_config: no config file matches or mentions 'orders_ingest'. Config files: config/revenue_aggregator.yaml",
+      "timestamp": "2026-12-23T14:47:15Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E9",
+      "tool_call_id": "tc-0009",
+      "tool": "get_dependencies",
+      "source_ref": "dependencies.yaml",
+      "excerpt": "get_dependencies: orders_ingest (map has 5 edge(s))\ndownstream (depends on it):\n  hop 1: orders_staging\n  hop 2: revenue_aggregator\n  hop 3: finance_revenue\n  hop 4: finance_dashboard, finance_reconciliation",
+      "timestamp": "2026-12-23T14:47:15Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E10",
+      "tool_call_id": "tc-0010",
+      "tool": "search_logs",
+      "source_ref": "logs/revenue_aggregator.log:5; logs/revenue_aggregator.log:6; logs/revenue_aggregator.log:7 (+2 more)",
+      "excerpt": "search_logs: 5 match(es) | by severity: INFO=5 | by component: revenue_aggregator=5 | component='revenue_aggregator' time_range='2026-12-09T14:00:00Z/2026-12-10T08:00:00Z'\n[logs/revenue_aggregator.log:5] 2026-12-10T05:00:02Z INFO revenue_aggregator: Run started version=3.4.0 dt=2026-12-09\n[logs/revenue_aggregator.log:6] 2026-12-10T05:00:21Z INFO revenue_aggregator: Loaded 182,904 order lines\n[logs/revenue_aggregator.log:7] 2026-12-10T05:00:22Z INFO revenue_aggregator: Deduplicating on key=['order_id']: 182,904 -> 175,114 rows (7,790 removed)\n[logs/revenue_aggregator.log:8] 2026-12-10T05:02:31Z INFO revenue_aggregator: Aggregated revenue_usd=4,512,330.10 orders=175,114\n[logs/revenue_aggregator.log:9] 2026-12-10T05:02:33Z INFO revenue_aggregator: Run finished status=SUCCESS",
+      "timestamp": "2026-12-23T14:48:47Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E11",
+      "tool_call_id": "tc-0011",
+      "tool": "read_file",
+      "source_ref": "n/a",
+      "excerpt": "ERROR: not a file in bundle: C:\\Users\\ramma\\self-healing-incident-agent\\sample_incidents\\case_9a\\revenue_aggregator\\transform.py",
+      "timestamp": "2026-12-23T14:48:47Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E12",
+      "tool_call_id": "tc-0012",
+      "tool": "git_log",
+      "source_ref": "git:2d58f31; git:9e4d1b7; git:70c4e8e",
+      "excerpt": "git_log: 3 commit(s) (source: commits file, newest first)\n[git:2d58f31] 2026-12-09T14:45:00Z Sanjay Iyer: test: add dedupe regression test | files: tests/test_transform.py\n[git:9e4d1b7] 2026-12-09T14:20:00Z Sanjay Iyer: refactor(aggregator): dedupe orders before aggregation to cut memory use | files: revenue_aggregator/transform.py\n[git:70c4e8e] 2026-12-04T10:00:00Z Meera Nair: docs: aggregator readme | files: README.md",
+      "timestamp": "2026-12-23T14:48:47Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E13",
+      "tool_call_id": "tc-0013",
+      "tool": "search_past_incidents",
+      "source_ref": "n/a",
+      "excerpt": "ERROR: bad arguments (unknown: none, missing: ['query']). Schema: {'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'symptoms, component, error words'}, 'limit': {'type': 'integer', 'description': 'results (default 5, max 20)'}}, 'required': ['query']}",
+      "timestamp": "2026-12-23T14:48:47Z",
+      "injection_flags": []
+    }
+  ],
+  "root_cause": {
+    "symptom": "Daily revenue mismatch between warehouse and ERP due to dropped duplicate events in ingestion, leading to lower reported revenue on the finance dashboard.",
+    "cause": "A code refactoring commit in revenue_aggregator changed the drop_duplicates subset from ['order_id', 'line_no'] to ['order_id'], erroneously dropping multi-line orders and reducing aggregated revenue.",
+    "where": "revenue_aggregator/transform.py",
+    "causal_chain": [
+      "Sanjay Iyer committed a refactor to revenue_aggregator changing the deduplication subset to order_id only.",
+      "Release v3.4.0 of revenue_aggregator was deployed containing this refactor.",
+      "The revenue_aggregator run loaded 182,904 order lines and incorrectly removed 7,790 rows instead of line-level duplicates.",
+      "The resulting aggregated revenue was lower (4,512,330.10 vs ERP 4,899,210.55), causing a finance reconciliation error and dashboard warning."
+    ],
+    "claims": [
+      {
+        "statement": "Sanjay Iyer committed a refactor to revenue_aggregator changing the deduplication subset to order_id only.",
+        "evidence_ids": [
+          "E6"
+        ],
+        "quote": "-    lines = lines.drop_duplicates(subset=[\"order_id\", \"line_no\"])"
+      },
+      {
+        "statement": "Release v3.4.0 of revenue_aggregator was deployed containing this refactor.",
+        "evidence_ids": [
+          "E3"
+        ],
+        "quote": "[changes/changes.json#3] 2026-12-09T15:40:12Z revenue_aggregator: Release v3.4.0: refactor the dedupe step to run before aggregation (memory and speed). Released by [REDACTED:EMAIL]"
+      },
+      {
+        "statement": "The revenue_aggregator run loaded 182,904 order lines and incorrectly removed 7,790 rows instead of line-level duplicates.",
+        "evidence_ids": [
+          "E10"
+        ],
+        "quote": "[logs/revenue_aggregator.log:7] 2026-12-10T05:00:22Z INFO revenue_aggregator: Deduplicating on key=['order_id']: 182,904 -> 175,114 rows (7,790 removed)"
+      },
+      {
+        "statement": "The resulting aggregated revenue was lower (4,512,330.10 vs ERP 4,899,210.55), causing a finance reconciliation error and dashboard warning.",
+        "evidence_ids": [
+          "E1",
+          "E4"
+        ],
+        "quote": "[alerts/alerts.json#2] 2026-12-10T07:30:00Z ERROR finance_reconciliation (id=AL-9102): Daily revenue mismatch dt=2026-12-09: warehouse 4,512,330.10 vs ERP 4,899,210.55 (-7.90%, tolerance 1.00%)"
+      }
+    ],
+    "confidence": 0.8,
+    "evidence_ids": [
+      "E1",
+      "E10",
+      "E3",
+      "E4",
+      "E6"
+    ],
+    "missing_evidence": [
+      "Exact breakdown of how many multi-line orders were affected by dropping line_no from the deduplication key."
+    ]
+  },
+  "recommendation": null,
+  "injection_flags": [],
+  "usage": {
+    "models": [
+      {
+        "name": "gemini:gemini-3.1-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "32774",
+        "output_tokens": "5294"
+      },
+      {
+        "name": "gemini:gemini-3.5-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "0",
+        "output_tokens": "0"
+      }
+    ],
+    "input_tokens": 32774,
+    "output_tokens": 5294,
+    "tool_calls": 13,
+    "wall_clock_seconds": 185.7,
+    "external_services": [],
+    "seed": 42
+  },
+  "human_options": [
+    "approve",
+    "reject",
+    "request_more_investigation"
+  ],
+  "created_at": "2026-12-23T14:49:12.493557+00:00"
+}

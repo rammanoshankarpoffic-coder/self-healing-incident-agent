@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident inc_005_service_account_403 - approval package</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Incident inc_005_service_account_403</h1>
+    <span class="badge status">PENDING HUMAN DECISION</span>
+    <span class="badge sev-critical">Severity: critical</span>
+  </div>
+  <p class="muted">Domain: data_pipeline &middot; generated 23 Dec 2026, 08:44 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+</header>
+<main>
+<section aria-label="Summary">
+  <div class="grid">
+    <div class="card">
+      <h2>What broke</h2>
+      <p class="big">Data freshness SLA breach and missing data on product dashboard</p>
+      <p class="muted">First affected component: ingest_events<br>Where: ingest_events pipeline</p>
+    </div>
+    <div class="card">
+      <h2>Why</h2>
+<p class="big">Incomplete IAM configuration during service account rotation (SEC-212) resulted in the new service account lacking read permissions for the source GCS bucket.</p>    </div>
+    <div class="card">
+      <h2>What to change</h2>
+<p class="muted">No recommendation in this package.</p>    </div>
+    <div class="card conf-high">
+      <h2>Confidence</h2>
+      <p class="big">80% (high)</p>
+      <div class="bar"><span style="width:80%"></span></div>
+<p class="muted">Still missing: Full content of iam.tf to verify if the storage bucket permission was explicitly defined for the new service account.</p>    </div>
+  </div>
+</section>
+
+<section aria-label="Details">
+<details><summary>Incident details</summary><div class="body">
+  <p><strong>Signal:</strong> Data freshness SLA breach and missing data on product dashboard</p>
+  <p><strong>Severity justification:</strong> The incident has resulted in a critical dashboard outage (product_dashboard) and a breach of freshness SLAs, directly impacting business reporting capabilities.</p>
+<p><strong>Detection:</strong> The incident involves a critical failure in the data pipeline where the &#39;ingest_events&#39; job failed (G1), leading to a downstream freshness SLA breach in &#39;mart_engagement&#39; (G3) and ultimately causing a lack of data on the &#39;product_dashboard&#39; (G3). The dependency link between G1 and G3 confirms the root cause is the ingestion failure.</p>  <p><strong>Blast radius:</strong> none identified</p>
+</div></details>
+
+<details><summary>Timeline (3)</summary><div class="body">
+<table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+<tr><td>2026-12-09T19:40:00Z</td><td>ingest_events</td><td>Commit 5dc886a rotates service account to sa-ingest-v2</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T01:00:02Z</td><td>ingest_events</td><td>Ingest_events job fails with 403 Forbidden</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T06:00:00Z</td><td>ingest_events</td><td>Mart_engagement alerts on freshness SLA breach</td><td><a class="ev" href="#ev-E4">E4</a></td></tr></table>
+</div></details>
+
+<details><summary>Hypotheses opened and closed (4)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-rejected">[rejected]</span> An upstream dependency failed or produced bad output, leading to missing data in ingest_events and dashboard freshness breaches.<br>
+  <span class="muted">opened 2026-12-23T08:44:47.968684+00:00, closed 2026-12-23T08:44:47.968684+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The failure is internal to the ingest_events pipeline due to a configuration change, not an upstream dependency failure.</p>
+  <p><strong>H2</strong> <span class="st-confirmed">[confirmed]</span> A recent code, config or infrastructure change caused the ingestion failure on ingest_events.<br>
+  <span class="muted">opened 2026-12-23T08:44:47.968684+00:00, closed 2026-12-23T08:44:47.968684+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: A service account rotation (SEC-212) failed to grant the new service account necessary GCS permissions, causing 403 errors.</p>
+  <p><strong>H3</strong> <span class="st-rejected">[rejected]</span> The source delivered abnormal data (volume, nulls, format) with no code change, breaking the ingestion pipeline.<br>
+  <span class="muted">opened 2026-12-23T08:44:47.968684+00:00, closed 2026-12-23T08:44:47.968684+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The source data is accessible, but the pipeline lacks the permissions to read it due to the service account change.</p>
+  <p><strong>H4</strong> <span class="st-confirmed">[confirmed]</span> A resource limit, permission, quota or external service problem occurred during data ingestion.<br>
+  <span class="muted">opened 2026-12-23T08:44:47.968684+00:00, closed 2026-12-23T08:44:47.968684+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The new service account sa-ingest-v2 lacks the required storage.objects.get permission on the GCS bucket.</p>
+</div></details>
+
+<details><summary>Root cause and causal chain</summary><div class="body">
+  <p><strong>Symptom:</strong> Data freshness SLA breach and missing data on product dashboard</p>
+  <p><strong>Cause:</strong> Incomplete IAM configuration during service account rotation (SEC-212) resulted in the new service account lacking read permissions for the source GCS bucket.</p>
+  <p><strong>Where:</strong> ingest_events pipeline</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>Service account was rotated to sa-ingest-v2 via commit 5dc886a.</li><li>The new service account lacked storage.objects.get permission, causing 403 Forbidden errors during ingestion.</li><li>Ingestion job failed, preventing data from reaching downstream marts and the dashboard.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>Service account was rotated to sa-ingest-v2 via commit 5dc886a. (<a class="ev" href="#ev-E6">E6</a>)<pre>service_account: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com</pre></li><li>The new service account lacked storage.objects.get permission, causing 403 Forbidden errors during ingestion. (<a class="ev" href="#ev-E4">E4</a>)<pre>403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object.</pre></li><li>Ingestion job failed, preventing data from reaching downstream marts and the dashboard. (<a class="ev" href="#ev-E4">E4</a>)<pre>giving up reading gs://partner-drop/events/2026-12-09.jsonl.gz; exit code 1</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>Full content of iam.tf to verify if the storage bucket permission was explicitly defined for the new service account.</li></ul></div></details>
+
+<details><summary>Evidence (7)</summary><div class="body">
+  <div id="ev-E1">
+    <p><strong>E1</strong> &middot; list_alerts &middot;
+<code>alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T08:43:27Z</span>
+</p>
+    <pre>list_alerts: 4 alert(s)
+[alerts/alerts.yaml#1] 2026-12-10T01:12:00Z ERROR ingest_events (id=a-5001): job exited with code 1 after retries
+[alerts/alerts.yaml#2] 2026-12-10T01:30:00Z WARNING metrics_agent (id=a-5004): statsd endpoint timeouts (ignored by job)
+[alerts/alerts.yaml#3] 2026-12-10T06:00:00Z ERROR mart_engagement (id=a-5002): freshness SLA breach, no new partition for 2026-12-09
+[alerts/alerts.yaml#4] 2026-12-10T06:20:00Z CRITICAL product_dashboard (id=a-5003): No data for yesterday on Engagement overview</pre>
+  </div>
+  <div id="ev-E2">
+    <p><strong>E2</strong> &middot; group_alerts &middot;
+<code>alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T08:43:27Z</span>
+</p>
+    <pre>group_alerts: 4 alert(s) -&gt; 3 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
+G1: 1 alert(s), 2026-12-10T01:12:00Z .. 2026-12-10T01:12:00Z, max severity ERROR
+  components (first seen order): ingest_events
+  earliest component: ingest_events
+  - [alerts/alerts.yaml#1] 2026-12-10T01:12:00Z ERROR ingest_events (id=a-5001): job exited with code 1 after retries
+G2: 1 alert(s), 2026-12-10T01:30:00Z .. 2026-12-10T01:30:00Z, max severity WARNING
+  components (first seen order): metrics_agent
+  earliest component: metrics_agent
+  - [alerts/alerts.yaml#2] 2026-12-10T01:30:00Z WARNING metrics_agent (id=a-5004): statsd endpoint timeouts (ignored by job)
+G3: 2 alert(s), 2026-12-10T06:00:00Z .. 2026-12-10T06:20:00Z, max severity CRITICAL
+  components (first seen order): mart_engagement, product_dashboard
+  earliest component: mart_engagement | most upstream per dependency map: mart_engagement
+  - [alerts/alerts.yaml#3] 2026-12-10T06:00:00Z ERROR mart_engagement (id=a-5002): freshness SLA breach, no new partition for 2026-12-09
+  - [alerts/alerts.yaml#4] 2026-12-10T06:20:00Z CRITICAL product_dashboard (id=a-5003): No data for yesterday on Engagement overview
+dependency hints between groups:
+  G1 -&gt; G3: ingest_events is upstream of mart_engagement (possible cause/effect)</pre>
+  </div>
+  <div id="ev-E3">
+    <p><strong>E3</strong> &middot; get_changes &middot;
+<code>changes/changes.yaml#1; changes/changes.yaml#2</code>    &middot; <span class="muted">2026-12-23T08:43:51Z</span>
+</p>
+    <pre>get_changes: 2 change(s)
+[changes/changes.yaml#1] 2026-12-07T15:00:00Z metrics_agent (id=NET-77): moved statsd host to new subnet
+[changes/changes.yaml#2] 2026-12-09T20:05:00Z ingest_events (id=SEC-212): rotate ingest service account; ingest_events now runs as sa-ingest-v2 (old key revoked)</pre>
+  </div>
+  <div id="ev-E4">
+    <p><strong>E4</strong> &middot; build_timeline &middot;
+<code>git:141f52d; changes/changes.yaml#1; runs/runs.json#1 (+15 more)</code>    &middot; <span class="muted">2026-12-23T08:43:51Z</span>
+</p>
+    <pre>build_timeline: 18 event(s) (commit=2, change=2, run=3, log=7, alert=4)
+[git:141f52d] 2026-12-07T14:30:00Z commit: net-ops: move statsd to new subnet (files: network.tfvars)
+[changes/changes.yaml#1] 2026-12-07T15:00:00Z change metrics_agent: moved statsd host to new subnet
+[runs/runs.json#1] 2026-12-09T01:00:02Z run ingest_events: status=success run_id=ie-1209 rows=2204110
+[git:5dc886a] 2026-12-09T19:40:00Z commit: sec-team: SEC-212: rotate ingest service account to sa-ingest-v2 (files: iam.tf, ingest_events.yaml)
+[changes/changes.yaml#2] 2026-12-09T20:05:00Z change ingest_events: rotate ingest service account; ingest_events now runs as sa-ingest-v2 (old key revoked)
+[runs/runs.json#2] 2026-12-10T01:00:02Z run ingest_events ERROR: status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz
+[logs/ingest_events.log:29] 2026-12-10T01:00:03Z log ingest_events WARNING: timeout contacting statsd:8125 (metrics disabled for this run)
+[logs/metrics_agent.log:2] 2026-12-10T01:00:03Z log metrics_agent WARNING: statsd:8125 connection timed out
+[logs/ingest_events.log:31] 2026-12-10T01:00:05Z log ingest_events WARNING: 403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object. partner-drop/ev…
+[logs/ingest_events.log:32] 2026-12-10T01:04:05Z log ingest_events WARNING: 403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access (retry 2/3)
+[logs/ingest_events.log:33] 2026-12-10T01:08:05Z log ingest_events WARNING: 403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access (retry 3/3)
+[alerts/alerts.yaml#1] 2026-12-10T01:12:00Z alert ingest_events ERROR: job exited with code 1 after retries
+[logs/ingest_events.log:34] 2026-12-10T01:12:05Z log ingest_events ERROR: giving up reading gs://partner-drop/events/2026-12-09.jsonl.gz; exit code 1
+[alerts/alerts.yaml#2] 2026-12-10T01:30:00Z alert metrics_agent WARNING: statsd endpoint timeouts (ignored by job)
+[logs/metrics_agent.log:5] 2026-12-10T01:30:00Z log metrics_agent WARNING: statsd:8125 connection timed out
+[runs/runs.json#3] 2026-12-10T02:00:05Z run sessionize: status=skipped run_id=ss-1210
+[alerts/alerts.yaml#3] 2026-12-10T06:00:00Z alert mart_engagement ERROR: freshness SLA breach, no new partition for 2026-12-09
+[alerts/alerts.yaml#4] 2026-12-10T06:20:00Z alert product_dashboard CRITICAL: No data for yesterday on Engagement overview</pre>
+  </div>
+  <div id="ev-E5">
+    <p><strong>E5</strong> &middot; get_run_history &middot;
+<code>runs/runs.json#1; runs/runs.json#2; runs/runs.json#3</code>    &middot; <span class="muted">2026-12-23T08:43:51Z</span>
+</p>
+    <pre>get_run_history: 3 run(s) across 2 pipeline(s)
+  ingest_events: 2 runs (success=1, failed=1) | last success: 2026-12-09T01:00:02Z | failing streak at end: 1 run(s), first failing run 2026-12-10T01:00:02Z
+  sessionize: 1 runs (success=0, failed=0) | no successful run in bundle
+latest 3 run(s):
+[runs/runs.json#1] 2026-12-09T01:00:02Z ingest_events status=success run_id=ie-1209 rows=2204110
+[runs/runs.json#2] 2026-12-10T01:00:02Z ingest_events status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz
+[runs/runs.json#3] 2026-12-10T02:00:05Z sessionize status=skipped run_id=ss-1210</pre>
+  </div>
+  <div id="ev-E6">
+    <p><strong>E6</strong> &middot; git_show &middot;
+<code>git:5dc886a</code>    &middot; <span class="muted">2026-12-23T08:43:53Z</span>
+</p>
+    <pre>commit 5dc886aaa85c24ed04fa24dc8b26a826397f8020
+Author: sec-team
+Date:   2026-12-09T19:40:00Z
+
+    SEC-212: rotate ingest service account to sa-ingest-v2
+
+Files changed (2): iam.tf, ingest_events.yaml
+
+--- iam.tf
+@@ -10,6 +10,7 @@ resource &#34;google_bigquery_dataset_iam_member&#34; &#34;raw_editor&#34; {
+   member = &#34;serviceAccount:sa-ingest@analytics-prod.iam.gserviceaccount.com&#34;
++  # new account
++  member2 = &#34;serviceAccount:sa-ingest-v2@analytics-prod.iam.gserviceaccount.com&#34;
+
+--- ingest_events.yaml
+-service_account: sa-ingest@analytics-prod.iam.gserviceaccount.com
++service_account: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com</pre>
+  </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; read_file &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-23T08:44:26Z</span>
+</p>
+    <pre>ERROR: not a file in bundle: C:\Users\ramma\self-healing-incident-agent\sample_incidents\inc_005_service_account_403\iam.tf</pre>
+  </div>
+</div></details>
+
+
+<details><summary>Usage declaration</summary><div class="body">
+  <p>Input tokens: 18231 &middot; Output tokens: 3389 &middot; Tool calls: 7 &middot; Wall clock: 80.84 s</p>
+  <p>Models: gemini:gemini-3.1-flash-lite api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
+</div></details>
+
+<details open><summary>Decision (display only)</summary><div class="body">
+  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+  <div class="buttons">
+    <button type="button" disabled>Approve</button>
+    <button type="button" disabled>Reject</button>
+    <button type="button" disabled>Request more investigation</button>
+  </div>
+</div></details>
+</section>
+</main>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (16 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+</body>
+</html>

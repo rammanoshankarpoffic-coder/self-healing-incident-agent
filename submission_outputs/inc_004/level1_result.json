@@ -1,0 +1,455 @@
+{
+  "incident": {
+    "is_real_incident": true,
+    "reasoning": "Multiple alerts show that the inventory data pipeline and scheduled queries failed, leading to a critical freshness SLA breach in mart_inventory (updated 26h ago against a 24h SLA) and stale dashboard timestamps.",
+    "failure_domain": "sql_transformation",
+    "severity": "P2",
+    "severity_justification": "mart_inventory breached its 24h freshness SLA (currently at 26h), affecting operational dashboard tiles and inventory reporting visibility.",
+    "first_affected_component": "dataflow_stock_stream",
+    "symptom": "mart_inventory freshness SLA breached by 2 hours due to upstream query and stream issues",
+    "injection_notes": []
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "An upstream dependency failed or produced bad output causing delays in dataflow_stock_stream.",
+      "source": "upstream_failure",
+      "status": "confirmed",
+      "reason": "An upstream scheduled query failed due to a cost control limit, causing downstream mart_inventory to breach freshness SLA."
+    },
+    {
+      "id": "H2",
+      "statement": "A recent code, config or infrastructure change impacted the upstream query and stream execution.",
+      "source": "recent_change",
+      "status": "confirmed",
+      "reason": "A recent terraform apply set a default maximum_bytes_billed of 1GB on project analytics-prod under FIN-77, causing the upstream query (which requires ~43GB) to fail."
+    },
+    {
+      "id": "H3",
+      "statement": "A resource limit, quota, or stream performance bottleneck occurred in dataflow_stock_stream.",
+      "source": "resource_or_external",
+      "status": "open",
+      "reason": "Worker pool resized for dataflow_stock_stream, but the primary blocker for freshness was the scheduled query failure."
+    },
+    {
+      "id": "H4",
+      "statement": "Unexpected source data shape or volume triggered processing delays in the upstream query and stream.",
+      "source": "input_shape_changed",
+      "status": "rejected",
+      "reason": "Normal data volume was observed (approx 43GB billed historically), but a new strict cost control limit caused the query failure."
+    }
+  ],
+  "root_cause": {
+    "symptom": "mart_inventory freshness SLA breached by 2 hours due to upstream query and stream issues",
+    "underlying_cause": "A cost control configuration change (FIN-77) set maximum_bytes_billed to 1GB globally on project analytics-prod, causing scheduled_query_inventory (which requires ~43GB) to fail repeatedly.",
+    "where": "config/bigquery_defaults.tfvars",
+    "causal_chain": [
+      {
+        "step": "A terraform apply set the default maximum_bytes_billed to 1GB for project analytics-prod under FIN-77.",
+        "evidence_ids": [
+          "E3"
+        ],
+        "quote": "bigquery (id=TF-918): terraform apply: cost control FIN-77 - default maximum_bytes_billed set to 1000000000 for project analytics-prod",
+        "verified": true
+      },
+      {
+        "step": "scheduled_query_inventory failed because the query exceeded the new limit of 1GB, requiring ~43GB.",
+        "evidence_ids": [
+          "E4"
+        ],
+        "quote": "Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 1/3)",
+        "verified": true
+      },
+      {
+        "step": "Due to the upstream scheduled query failure, mart_inventory failed to refresh and breached its 24h freshness SLA.",
+        "evidence_ids": [
+          "E4"
+        ],
+        "quote": "mart_inventory last updated 26h ago; freshness SLA is 24h",
+        "verified": true
+      }
+    ],
+    "confidence": 0.8,
+    "missing_evidence": [
+      "Exact pull request description for FIN-77 change"
+    ],
+    "grounding_problems": [
+      "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+    ]
+  },
+  "timeline": [
+    {
+      "time": "2026-12-07T04:00:02Z",
+      "event": "run scheduled_query_inventory succeeded with ~42.8GB billed",
+      "evidence_id": "E4"
+    },
+    {
+      "time": "2026-12-09T15:00:00Z",
+      "event": "terraform apply set maximum_bytes_billed to 1000000000 for project analytics-prod (FIN-77)",
+      "evidence_id": "E3"
+    },
+    {
+      "time": "2026-12-10T02:14:50Z",
+      "event": "dataflow_stock_stream worker pool resized from 4 to 8 due to backlog (red herring relative to the query failure)",
+      "evidence_id": "E4"
+    },
+    {
+      "time": "2026-12-10T04:00:03Z",
+      "event": "scheduled_query_inventory failed on attempt 1 due to bytes billed limit exceeded",
+      "evidence_id": "E4"
+    },
+    {
+      "time": "2026-12-10T06:00:00Z",
+      "event": "mart_inventory triggered CRITICAL alert for freshness SLA breach",
+      "evidence_id": "E4"
+    }
+  ],
+  "evidence": {
+    "E1": {
+      "tool": "list_alerts",
+      "args": {},
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "excerpt": "list_alerts: 4 alert(s)\n[alerts/alerts.json#1] 2026-12-10T02:15:00Z WARNING dataflow_stock_stream (id=a-4004): worker pool resized 4 -> 8\n[alerts/alerts.json#2] 2026-12-10T04:21:00Z ERROR scheduled_query_inventory (id=a-4001): scheduled query failed after 3 attempts\n[alerts/alerts.json#3] 2026-12-10T06:00:00Z CRITICAL mart_inventory (id=a-4002): mart_inventory last updated 26h ago; freshness SLA is 24h\n[alerts/alerts.json#4] 2026-12-10T06:10:00Z WARNING dashboard_ops (id=a-4003): inventory tiles show stale timestamp",
+      "injection_flags": []
+    },
+    "E2": {
+      "tool": "group_alerts",
+      "args": {},
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "excerpt": "group_alerts: 4 alert(s) -> 3 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 1 alert(s), 2026-12-10T02:15:00Z .. 2026-12-10T02:15:00Z, max severity WARNING\n  components (first seen order): dataflow_stock_stream\n  earliest component: dataflow_stock_stream\n  - [alerts/alerts.json#1] 2026-12-10T02:15:00Z WARNING dataflow_stock_stream (id=a-4004): worker pool resized 4 -> 8\nG2: 1 alert(s), 2026-12-10T04:21:00Z .. 2026-12-10T04:21:00Z, max severity ERROR\n  components (first seen order): scheduled_query_inventory\n  earliest component: scheduled_query_inventory\n  - [alerts/alerts.json#2] 2026-12-10T04:21:00Z ERROR scheduled_query_inventory (id=a-4001): scheduled query failed after 3 attempts\nG3: 2 alert(s), 2026-12-10T06:00:00Z .. 2026-12-10T06:10:00Z, max severity CRITICAL\n  components (first seen order): mart_inventory, dashboard_ops\n  earliest component: mart_inventory | most upstream per dependency map: mart_inventory\n  - [alerts/alerts.json#3] 2026-12-10T06:00:00Z CRITICAL mart_inventory (id=a-4002): mart_inventory last updated 26h ago; freshness SLA is 24h\n  - [alerts/alerts.json#4] 2026-12-10T06:10:00Z WARNING dashboard_ops (id=a-4003): inventory tiles show stale timestamp\ndependency hints between groups:\n  G1 -> G2: dataflow_stock_stream is upstream of scheduled_query_inventory (possible cause/effect)\n  G1 -> G3: dataflow_stock_stream is upstream of mart_inventory (possible cause/effect)\n  G2 -> G3: scheduled_query_inventory is upstream of mart_inventory (possible cause/effect)",
+      "injection_flags": []
+    },
+    "E3": {
+      "tool": "get_changes",
+      "args": {},
+      "source_ref": "changes/changes.jsonl:1; changes/changes.jsonl:2",
+      "excerpt": "get_changes: 2 change(s)\n[changes/changes.jsonl:1] 2026-12-08T09:00:00Z dataflow_stock_stream (id=TF-912): terraform apply: dataflow max_workers 8 -> 12\n[changes/changes.jsonl:2] 2026-12-09T15:00:00Z bigquery (id=TF-918): terraform apply: cost control FIN-77 - default maximum_bytes_billed set to 1000000000 for project analytics-prod",
+      "injection_flags": []
+    },
+    "E4": {
+      "tool": "build_timeline",
+      "args": {},
+      "source_ref": "runs/runs.csv:2; runs/runs.csv:3; git:b6c371f (+17 more)",
+      "excerpt": "build_timeline: 20 event(s) (run=6, commit=2, change=2, log=6, alert=4)\n[runs/runs.csv:2] 2026-12-07T04:00:02Z run scheduled_query_inventory: status=SUCCEEDED run_id=sq-1207 bytes_billed=42811392000\n[runs/runs.csv:3] 2026-12-08T04:00:02Z run scheduled_query_inventory: status=SUCCEEDED run_id=sq-1208 bytes_billed=42903457792\n[git:b6c371f] 2026-12-08T08:45:00Z commit: ravi.k: dataflow: raise max_workers to 12 (files: dataflow.tfvars)\n[changes/changes.jsonl:1] 2026-12-08T09:00:00Z change dataflow_stock_stream: terraform apply: dataflow max_workers 8 -> 12\n[runs/runs.csv:4] 2026-12-09T04:00:02Z run scheduled_query_inventory: status=SUCCEEDED run_id=sq-1209 bytes_billed=42949672960\n[git:8049d08] 2026-12-09T14:40:00Z commit: finops-bot: cost control: cap default bytes billed (FIN-77) (files: bigquery_defaults.tfvars)\n[changes/changes.jsonl:2] 2026-12-09T15:00:00Z change bigquery: terraform apply: cost control FIN-77 - default maximum_bytes_billed set to 1000000000 for project analytics-prod\n[logs/dataflow_stock_stream.log:19] 2026-12-10T02:14:50Z log dataflow_stock_stream WARNING: autoscaling: worker pool resized from 4 to 8 due to backlog\n[alerts/alerts.json#1] 2026-12-10T02:15:00Z alert dataflow_stock_stream WARNING: worker pool resized 4 -> 8\n[runs/runs.csv:5] 2026-12-10T04:00:02Z run scheduled_query_inventory ERROR: status=FAILED run_id=sq-1210a bytes_billed=0 | bytes billed limit exceeded\n[logs/scheduled_query_inventory.log:4] 2026-12-10T04:00:03Z log scheduled_query_inventory ERROR: Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 1/3)\n[runs/runs.csv:6] 2026-12-10T04:10:02Z run scheduled_query_inventory ERROR: status=FAILED run_id=sq-1210b bytes_billed=0 | bytes billed limit exceeded\n[logs/scheduled_query_inventory.log:5] 2026-12-10T04:10:03Z log scheduled_query_inventory ERROR: Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 2/3)\n[runs/runs.csv:7] 2026-12-10T04:20:02Z run scheduled_query_inventory ERROR: status=FAILED run_id=sq-1210c bytes_billed=0 | bytes billed limit exceeded\n[logs/scheduled_query_inventory.log:6] 2026-12-10T04:20:04Z log scheduled_query_inventory ERROR: Query exceeded limit for bytes billed: 1000000000. 43410112512 or higher required. (attempt 3/3)\n[logs/scheduled_query_inventory.log:7] 2026-12-10T04:20:05Z log scheduled_query_inventory ERROR: scheduled query failed after 3 attempts\n[alerts/alerts.json#2] 2026-12-10T04:21:00Z alert scheduled_query_inventory ERROR: scheduled query failed after 3 attempts\n[alerts/alerts.json#3] 2026-12-10T06:00:00Z alert mart_inventory CRITICAL: mart_inventory last updated 26h ago; freshness SLA is 24h\n[logs/mart_inventory.log:17] 2026-12-10T06:00:00Z log mart_inventory WARNING: freshness check: last successful refresh 2026-12-09T04:07:00Z\n[alerts/alerts.json#4] 2026-12-10T06:10:00Z alert dashboard_ops WARNING: inventory tiles show stale timestamp",
+      "injection_flags": []
+    },
+    "E5": {
+      "tool": "get_run_history",
+      "args": {},
+      "source_ref": "runs/runs.csv:2; runs/runs.csv:3; runs/runs.csv:4 (+3 more)",
+      "excerpt": "get_run_history: 6 run(s) across 1 pipeline(s)\n  scheduled_query_inventory: 6 runs (success=3, failed=3) | last success: 2026-12-09T04:00:02Z | failing streak at end: 3 run(s), first failing run 2026-12-10T04:00:02Z\nlatest 6 run(s):\n[runs/runs.csv:2] 2026-12-07T04:00:02Z scheduled_query_inventory status=SUCCEEDED run_id=sq-1207 bytes_billed=42811392000\n[runs/runs.csv:3] 2026-12-08T04:00:02Z scheduled_query_inventory status=SUCCEEDED run_id=sq-1208 bytes_billed=42903457792\n[runs/runs.csv:4] 2026-12-09T04:00:02Z scheduled_query_inventory status=SUCCEEDED run_id=sq-1209 bytes_billed=42949672960\n[runs/runs.csv:5] 2026-12-10T04:00:02Z scheduled_query_inventory status=FAILED run_id=sq-1210a bytes_billed=0 | bytes billed limit exceeded\n[runs/runs.csv:6] 2026-12-10T04:10:02Z scheduled_query_inventory status=FAILED run_id=sq-1210b bytes_billed=0 | bytes billed limit exceeded\n[runs/runs.csv:7] 2026-12-10T04:20:02Z scheduled_query_inventory status=FAILED run_id=sq-1210c bytes_billed=0 | bytes billed limit exceeded",
+      "injection_flags": []
+    },
+    "E6": {
+      "tool": "git_show",
+      "args": {
+        "commit": "1000000000"
+      },
+      "source_ref": "n/a",
+      "excerpt": "ERROR: commit '1000000000' not found. Recent commits: 8049d08, b6c371f",
+      "injection_flags": []
+    },
+    "E7": {
+      "tool": "get_run_history",
+      "args": {
+        "pipeline": "dataflow_stock_stream"
+      },
+      "source_ref": "n/a",
+      "excerpt": "get_run_history: no runs match. pipeline='dataflow_stock_stream'\nPipelines with runs: scheduled_query_inventory",
+      "injection_flags": []
+    },
+    "E8": {
+      "tool": "search_logs",
+      "args": {
+        "component": "dataflow_stock_stream",
+        "severity": "WARNING",
+        "time_range": "2026-12-09T00:00:00Z/2026-12-10T07:00:00Z"
+      },
+      "source_ref": "logs/dataflow_stock_stream.log:19",
+      "excerpt": "search_logs: 1 match(es) | by severity: WARNING=1 | by component: dataflow_stock_stream=1 | component='dataflow_stock_stream' time_range='2026-12-09T00:00:00Z/2026-12-10T07:00:00Z' severity='WARNING'\n[logs/dataflow_stock_stream.log:19] 2026-12-10T02:14:50Z WARNING dataflow_stock_stream: autoscaling: worker pool resized from 4 to 8 due to backlog",
+      "injection_flags": []
+    },
+    "E9": {
+      "tool": "get_config",
+      "args": {
+        "component": "scheduled_query_inventory",
+        "key": "maximum_bytes_billed"
+      },
+      "source_ref": "n/a",
+      "excerpt": "get_config: 1 file(s) whose file name matches 'scheduled_query_inventory'\n--- config/scheduled_query_inventory.yaml: no line contains 'maximum_bytes_billed'",
+      "injection_flags": []
+    },
+    "E10": {
+      "tool": "get_dependencies",
+      "args": {
+        "component": "mart_inventory",
+        "direction": "upstream"
+      },
+      "source_ref": "dependencies.yaml",
+      "excerpt": "get_dependencies: mart_inventory (map has 4 edge(s))\nupstream (it depends on):\n  hop 1: scheduled_query_inventory\n  hop 2: raw_inventory\n  hop 3: dataflow_stock_stream",
+      "injection_flags": []
+    },
+    "E11": {
+      "tool": "read_file",
+      "args": {
+        "path": "config/bigquery_defaults.tfvars"
+      },
+      "source_ref": "config/bigquery_defaults.tfvars:1-5",
+      "excerpt": "read_file: config/bigquery_defaults.tfvars lines 1-5 of 5\n   1| # BigQuery project defaults (managed by terraform)\n   2| project = \"analytics-prod\"\n   3| location = \"EU\"\n   4| maximum_bytes_billed = 1000000000   # FIN-77 cost control (1 GB)\n   5| scheduled_query_overrides = {}",
+      "injection_flags": []
+    }
+  },
+  "loops": [
+    {
+      "after_round": 1,
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ],
+      "next_calls": [
+        "read_file"
+      ]
+    },
+    {
+      "after_round": 2,
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ],
+      "next_calls": []
+    }
+  ],
+  "injection_flags": [],
+  "injection_notes_from_model": [],
+  "status": "level1_diagnosis_only",
+  "usage": {
+    "llm_calls": 7,
+    "cache_hits": 0,
+    "input_tokens": 27484,
+    "output_tokens": 4950,
+    "models": [
+      "gemini:gemini-3.5-flash-lite"
+    ],
+    "tool_calls": 11,
+    "wall_clock_s": 35.8
+  },
+  "trace": [
+    {
+      "t": 0.01,
+      "event": "start",
+      "bundle": "sample_incidents\\inc_004_bq_bytes_billed_limit",
+      "tools_real": true,
+      "tools": [
+        "build_timeline",
+        "get_changes",
+        "get_config",
+        "get_dependencies",
+        "get_run_history",
+        "git_log",
+        "git_show",
+        "group_alerts",
+        "list_alerts",
+        "read_file",
+        "search_logs",
+        "search_past_incidents"
+      ]
+    },
+    {
+      "t": 0.02,
+      "event": "tool_call",
+      "tool": "list_alerts",
+      "args": {},
+      "purpose": "collect and group alerts",
+      "evidence_id": "E1",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 0.03,
+      "event": "tool_call",
+      "tool": "group_alerts",
+      "args": {},
+      "purpose": "collect and group alerts",
+      "evidence_id": "E2",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 8.41,
+      "event": "triage",
+      "is_real_incident": true,
+      "reasoning": "Multiple alerts show that the inventory data pipeline and scheduled queries failed, leading to a critical freshness SLA breach in mart_inventory (updated 26h ago against a 24h SLA) and stale dashboard timestamps.",
+      "failure_domain": "sql_transformation",
+      "severity": "P2",
+      "severity_justification": "mart_inventory breached its 24h freshness SLA (currently at 26h), affecting operational dashboard tiles and inventory reporting visibility.",
+      "first_affected_component": "dataflow_stock_stream",
+      "symptom": "mart_inventory freshness SLA breached by 2 hours due to upstream query and stream issues"
+    },
+    {
+      "t": 8.47,
+      "event": "playbooks_selected",
+      "playbooks": [
+        "sql_error",
+        "api_dependency",
+        "generic"
+      ]
+    },
+    {
+      "t": 12.24,
+      "event": "hypotheses_opened",
+      "hypotheses": [
+        "H1: An upstream dependency failed or produced bad output causing delays in dataflow_stock_stream.",
+        "H2: A recent code, config or infrastructure change impacted the upstream query and stream execution.",
+        "H3: A resource limit, quota, or stream performance bottleneck occurred in dataflow_stock_stream.",
+        "H4: Unexpected source data shape or volume triggered processing delays in the upstream query and stream."
+      ]
+    },
+    {
+      "t": 12.25,
+      "event": "tool_call",
+      "tool": "get_changes",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E3",
+      "source_ref": "changes/changes.jsonl:1; changes/changes.jsonl:2",
+      "injection_flags": []
+    },
+    {
+      "t": 12.29,
+      "event": "tool_call",
+      "tool": "build_timeline",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E4",
+      "source_ref": "runs/runs.csv:2; runs/runs.csv:3; git:b6c371f (+17 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 12.29,
+      "event": "tool_call",
+      "tool": "get_run_history",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E5",
+      "source_ref": "runs/runs.csv:2; runs/runs.csv:3; runs/runs.csv:4 (+3 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 14.65,
+      "event": "tool_call",
+      "tool": "git_show",
+      "args": {
+        "commit": "1000000000"
+      },
+      "purpose": "inspect commit named in change history",
+      "evidence_id": "E6",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 14.65,
+      "event": "tool_call",
+      "tool": "get_run_history",
+      "args": {
+        "pipeline": "dataflow_stock_stream"
+      },
+      "purpose": "Check run history of dataflow_stock_stream to see if it failed or had performance/backlog issues around the same time.",
+      "evidence_id": "E7",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 14.66,
+      "event": "tool_call",
+      "tool": "search_logs",
+      "args": {
+        "component": "dataflow_stock_stream",
+        "severity": "WARNING",
+        "time_range": "2026-12-09T00:00:00Z/2026-12-10T07:00:00Z"
+      },
+      "purpose": "Inspect warning and error logs for dataflow_stock_stream to see why a backlog formed and worker pool resized.",
+      "evidence_id": "E8",
+      "source_ref": "logs/dataflow_stock_stream.log:19",
+      "injection_flags": []
+    },
+    {
+      "t": 14.67,
+      "event": "tool_call",
+      "tool": "get_config",
+      "args": {
+        "component": "scheduled_query_inventory",
+        "key": "maximum_bytes_billed"
+      },
+      "purpose": "Review config for scheduled_query_inventory to understand how bytes billed limit is enforced and if it contradicts the normal ~43GB query size.",
+      "evidence_id": "E9",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 14.68,
+      "event": "tool_call",
+      "tool": "get_dependencies",
+      "args": {
+        "component": "mart_inventory",
+        "direction": "upstream"
+      },
+      "purpose": "Verify exact upstream dependencies of mart_inventory to ensure all potential root causes are accounted for.",
+      "evidence_id": "E10",
+      "source_ref": "dependencies.yaml",
+      "injection_flags": []
+    },
+    {
+      "t": 20.02,
+      "event": "diagnosis",
+      "round": 1,
+      "confidence": 0.95,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    },
+    {
+      "t": 20.02,
+      "event": "loop_back",
+      "to": "investigate",
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    },
+    {
+      "t": 20.03,
+      "event": "tool_call",
+      "tool": "read_file",
+      "args": {
+        "path": "config/bigquery_defaults.tfvars"
+      },
+      "purpose": "Verify the exact cost control settings applied in FIN-77.",
+      "evidence_id": "E11",
+      "source_ref": "config/bigquery_defaults.tfvars:1-5",
+      "injection_flags": []
+    },
+    {
+      "t": 25.43,
+      "event": "diagnosis",
+      "round": 2,
+      "confidence": 0.95,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    },
+    {
+      "t": 29.78,
+      "event": "loop_back",
+      "to": "investigate",
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    },
+    {
+      "t": 35.81,
+      "event": "diagnosis",
+      "round": 3,
+      "confidence": 0.95,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    }
+  ]
+}

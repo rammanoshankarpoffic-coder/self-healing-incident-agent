@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident inc_003_inner_join_regression - approval package</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Incident inc_003_inner_join_regression</h1>
+    <span class="badge status">PENDING HUMAN DECISION</span>
+    <span class="badge sev-high">Severity: high</span>
+  </div>
+  <p class="muted">Domain: data_pipeline &middot; generated 23 Dec 2026, 08:42 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+</header>
+<main>
+<section aria-label="Summary">
+  <div class="grid">
+    <div class="card">
+      <h2>What broke</h2>
+      <p class="big">reconciliation mismatch and row count anomaly due to late customer file arrival</p>
+      <p class="muted">First affected component: ingest_customers<br>Where: models/daily_sales.sql</p>
+    </div>
+    <div class="card">
+      <h2>Why</h2>
+<p class="big">A code change in daily_sales_model switched a left join to an inner join on stg_customers, dropping rows with null customers and causing a row count drop and financial reconciliation mismatch.</p>    </div>
+    <div class="card">
+      <h2>What to change</h2>
+<p class="muted">No recommendation in this package.</p>    </div>
+    <div class="card conf-high">
+      <h2>Confidence</h2>
+      <p class="big">80% (high)</p>
+      <div class="bar"><span style="width:80%"></span></div>
+<p class="muted">Still missing: No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</p>    </div>
+  </div>
+</section>
+
+<section aria-label="Details">
+<details><summary>Incident details</summary><div class="body">
+  <p><strong>Signal:</strong> reconciliation mismatch and row count anomaly due to late customer file arrival</p>
+  <p><strong>Severity justification:</strong> Financial reporting reconciliation mismatch (1.21M vs 1.95M) and missing customer data impact financial accuracy and downstream reporting integrity, requiring prompt intervention.</p>
+<p><strong>Detection:</strong> Three related alerts show a cascading failure across the data platform: a late customer file ingestion (G1) led to a row count anomaly in mart_daily_sales (G2), which ultimately caused a significant reconciliation mismatch in the finance_report (G3) with report revenue at 1.21M versus 1.95M from the payment gateway (-37.9%).</p>  <p><strong>Blast radius:</strong> none identified</p>
+</div></details>
+
+<details><summary>Timeline (8)</summary><div class="body">
+<table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+<tr><td>2026-12-02T10:00:00Z</td><td>ingest_customers</td><td>commit: anita.s: add segment column to daily_sales</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T11:00:00Z</td><td>ingest_customers</td><td>change ingest_orders: ingest_orders batch_size 1000 -&gt; 2000</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T16:10:00Z</td><td>ingest_customers</td><td>commit: mei.l: fix: remove null customer rows from daily_sales report</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T16:30:00Z</td><td>ingest_customers</td><td>change daily_sales_model: Deploy analytics-dbt: drop rows with null customer in daily_sales</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T01:40:00Z</td><td>ingest_customers</td><td>alert ingest_customers WARNING: customers file arrived 12 minutes late</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T02:30:05Z</td><td>ingest_customers</td><td>run daily_sales_model: status=success run_id=dm-1210 rows=62015</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T06:40:00Z</td><td>ingest_customers</td><td>alert mart_daily_sales WARNING: row_count anomaly: 62015 vs 7-day avg 99870 (-37.9%)</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T09:10:00Z</td><td>ingest_customers</td><td>alert finance_report ERROR: reconciliation mismatch: report revenue 1.21M vs payment gateway 1.95M (-37.9%)</td><td><a class="ev" href="#ev-E4">E4</a></td></tr></table>
+</div></details>
+
+<details><summary>Hypotheses opened and closed (3)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-rejected">[rejected]</span> The source delivered abnormal data (volume, nulls, format) with no code change due to late customer file arrival.<br>
+  <span class="muted">opened 2026-12-23T08:42:33.739188+00:00, closed 2026-12-23T08:42:33.739188+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The row count drop was actually caused by a code change (inner join replacing left join on customers) rather than abnormal source volume/format due to late file arrival.</p>
+  <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> An upstream task or source did not complete on time, causing downstream stages to run on incomplete data or starve.<br>
+  <span class="muted">opened 2026-12-23T08:42:33.739188+00:00, closed 2026-12-23T08:42:33.739188+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Upstream tasks completed successfully and did not starve downstream stages; the low row count resulted from filtering out null customer rows via code.</p>
+  <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> Unexpected source data timing or content triggered a reconciliation mismatch and row count anomaly in ingest_customers.<br>
+  <span class="muted">opened 2026-12-23T08:42:33.739188+00:00, closed 2026-12-23T08:42:33.739188+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The late file arrival in ingest_customers was a red herring coinciding with a code change in daily_sales_model that changed a left join to an inner join, causing the reconciliation mismatch and row count drop.</p>
+</div></details>
+
+<details><summary>Root cause and causal chain</summary><div class="body">
+  <p><strong>Symptom:</strong> reconciliation mismatch and row count anomaly due to late customer file arrival</p>
+  <p><strong>Cause:</strong> A code change in daily_sales_model switched a left join to an inner join on stg_customers, dropping rows with null customers and causing a row count drop and financial reconciliation mismatch.</p>
+  <p><strong>Where:</strong> models/daily_sales.sql</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>A commit modified daily_sales.sql to use an inner join instead of a left join on stg_customers.</li><li>The change was deployed as a dbt model update.</li><li>Although ingest_customers reported a 12-minute late file warning, the daily_sales_model ran successfully but dropped rows due to the inner join, producing 62015 rows instead of ~99870.</li><li>Downstream finance report and mart alerts flagged the anomaly and reconciliation mismatch.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>A commit modified daily_sales.sql to use an inner join instead of a left join on stg_customers. (<a class="ev" href="#ev-E7">E7</a>)<pre>+inner join stg_customers c on o.customer_id = c.customer_id</pre></li><li>The change was deployed as a dbt model update. (<a class="ev" href="#ev-E3">E3</a>)<pre>[changes/changes.csv:3] 2026-12-09T16:30:00Z daily_sales_model (id=CHG-4108): Deploy analytics-dbt: drop rows with null customer in daily_sales</pre></li><li>Although ingest_customers reported a 12-minute late file warning, the daily_sales_model ran successfully but dropped rows due to the inner join, producing 62015 rows instead of ~99870. (<a class="ev" href="#ev-E4">E4</a>)<pre>[runs/runs.jsonl:7] 2026-12-10T02:30:05Z run daily_sales_model: status=success run_id=dm-1210 rows=62015</pre></li><li>Downstream finance report and mart alerts flagged the anomaly and reconciliation mismatch. (<a class="ev" href="#ev-E2">E2</a>)<pre>G3: 1 alert(s), 2026-12-10T09:10:00Z .. 2026-12-10T09:10:00Z, max severity ERROR</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
+
+<details><summary>Evidence (8)</summary><div class="body">
+  <div id="ev-E1">
+    <p><strong>E1</strong> &middot; list_alerts &middot;
+<code>alerts/alerts.csv:2; alerts/alerts.csv:3; alerts/alerts.csv:4</code>    &middot; <span class="muted">2026-12-23T08:41:27Z</span>
+</p>
+    <pre>list_alerts: 3 alert(s)
+[alerts/alerts.csv:2] 2026-12-10T01:40:00Z WARNING ingest_customers (id=a-3003): customers file arrived 12 minutes late
+[alerts/alerts.csv:3] 2026-12-10T06:40:00Z WARNING mart_daily_sales (id=a-3001): row_count anomaly: 62015 vs 7-day avg 99870 (-37.9%)
+[alerts/alerts.csv:4] 2026-12-10T09:10:00Z ERROR finance_report (id=a-3002): reconciliation mismatch: report revenue 1.21M vs payment gateway 1.95M (-37.9%)</pre>
+  </div>
+  <div id="ev-E2">
+    <p><strong>E2</strong> &middot; group_alerts &middot;
+<code>alerts/alerts.csv:2; alerts/alerts.csv:3; alerts/alerts.csv:4</code>    &middot; <span class="muted">2026-12-23T08:41:27Z</span>
+</p>
+    <pre>group_alerts: 3 alert(s) -&gt; 3 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
+G1: 1 alert(s), 2026-12-10T01:40:00Z .. 2026-12-10T01:40:00Z, max severity WARNING
+  components (first seen order): ingest_customers
+  earliest component: ingest_customers
+  - [alerts/alerts.csv:2] 2026-12-10T01:40:00Z WARNING ingest_customers (id=a-3003): customers file arrived 12 minutes late
+G2: 1 alert(s), 2026-12-10T06:40:00Z .. 2026-12-10T06:40:00Z, max severity WARNING
+  components (first seen order): mart_daily_sales
+  earliest component: mart_daily_sales
+  - [alerts/alerts.csv:3] 2026-12-10T06:40:00Z WARNING mart_daily_sales (id=a-3001): row_count anomaly: 62015 vs 7-day avg 99870 (-37.9%)
+G3: 1 alert(s), 2026-12-10T09:10:00Z .. 2026-12-10T09:10:00Z, max severity ERROR
+  components (first seen order): finance_report
+  earliest component: finance_report
+  - [alerts/alerts.csv:4] 2026-12-10T09:10:00Z ERROR finance_report (id=a-3002): reconciliation mismatch: report revenue 1.21M vs payment gateway 1.95M (-37.9%)
+dependency hints between groups:
+  G1 -&gt; G2: ingest_customers is upstream of mart_daily_sales (possible cause/effect)
+  G1 -&gt; G3: ingest_customers is upstream of finance_report (possible cause/effect)
+  G2 -&gt; G3: mart_daily_sales is upstream of finance_report (possible cause/effect)</pre>
+  </div>
+  <div id="ev-E3">
+    <p><strong>E3</strong> &middot; get_changes &middot;
+<code>changes/changes.csv:2; changes/changes.csv:3</code>    &middot; <span class="muted">2026-12-23T08:41:32Z</span>
+</p>
+    <pre>get_changes: 2 change(s)
+[changes/changes.csv:2] 2026-12-09T11:00:00Z ingest_orders (id=CHG-4102): ingest_orders batch_size 1000 -&gt; 2000
+[changes/changes.csv:3] 2026-12-09T16:30:00Z daily_sales_model (id=CHG-4108): Deploy analytics-dbt: drop rows with null customer in daily_sales</pre>
+  </div>
+  <div id="ev-E4">
+    <p><strong>E4</strong> &middot; build_timeline &middot;
+<code>git:304fa97; runs/runs.jsonl:1; runs/runs.jsonl:2 (+12 more)</code>    &middot; <span class="muted">2026-12-23T08:41:32Z</span>
+</p>
+    <pre>build_timeline: 15 event(s) (commit=2, run=7, change=2, alert=3, log=1)
+[git:304fa97] 2026-12-02T10:00:00Z commit: anita.s: add segment column to daily_sales (files: models/daily_sales.sql)
+[runs/runs.jsonl:1] 2026-12-04T02:30:05Z run daily_sales_model: status=success run_id=dm-1204 rows=99120
+[runs/runs.jsonl:2] 2026-12-05T02:30:05Z run daily_sales_model: status=success run_id=dm-1205 rows=98544
+[runs/runs.jsonl:3] 2026-12-06T02:30:05Z run daily_sales_model: status=success run_id=dm-1206 rows=101003
+[runs/runs.jsonl:4] 2026-12-07T02:30:05Z run daily_sales_model: status=success run_id=dm-1207 rows=100877
+[runs/runs.jsonl:5] 2026-12-08T02:30:05Z run daily_sales_model: status=success run_id=dm-1208 rows=99874
+[runs/runs.jsonl:6] 2026-12-09T02:30:05Z run daily_sales_model: status=success run_id=dm-1209 rows=99874
+[changes/changes.csv:2] 2026-12-09T11:00:00Z change ingest_orders: ingest_orders batch_size 1000 -&gt; 2000
+[git:fe34a1c] 2026-12-09T16:10:00Z commit: mei.l: fix: remove null customer rows from daily_sales report (files: models/daily_sales.sql)
+[changes/changes.csv:3] 2026-12-09T16:30:00Z change daily_sales_model: Deploy analytics-dbt: drop rows with null customer in daily_sales
+[alerts/alerts.csv:2] 2026-12-10T01:40:00Z alert ingest_customers WARNING: customers file arrived 12 minutes late
+[logs/ingest_customers.log:12] 2026-12-10T01:40:00Z log ingest_customers WARNING: customers export arrived late (12 min); proceeding
+[runs/runs.jsonl:7] 2026-12-10T02:30:05Z run daily_sales_model: status=success run_id=dm-1210 rows=62015
+[alerts/alerts.csv:3] 2026-12-10T06:40:00Z alert mart_daily_sales WARNING: row_count anomaly: 62015 vs 7-day avg 99870 (-37.9%)
+[alerts/alerts.csv:4] 2026-12-10T09:10:00Z alert finance_report ERROR: reconciliation mismatch: report revenue 1.21M vs payment gateway 1.95M (-37.9%)</pre>
+  </div>
+  <div id="ev-E5">
+    <p><strong>E5</strong> &middot; get_run_history &middot;
+<code>runs/runs.jsonl:1; runs/runs.jsonl:2; runs/runs.jsonl:3 (+4 more)</code>    &middot; <span class="muted">2026-12-23T08:41:32Z</span>
+</p>
+    <pre>get_run_history: 7 run(s) across 1 pipeline(s)
+  daily_sales_model: 7 runs (success=7, failed=0) | last success: 2026-12-10T02:30:05Z
+latest 7 run(s):
+[runs/runs.jsonl:1] 2026-12-04T02:30:05Z daily_sales_model status=success run_id=dm-1204 rows=99120
+[runs/runs.jsonl:2] 2026-12-05T02:30:05Z daily_sales_model status=success run_id=dm-1205 rows=98544
+[runs/runs.jsonl:3] 2026-12-06T02:30:05Z daily_sales_model status=success run_id=dm-1206 rows=101003
+[runs/runs.jsonl:4] 2026-12-07T02:30:05Z daily_sales_model status=success run_id=dm-1207 rows=100877
+[runs/runs.jsonl:5] 2026-12-08T02:30:05Z daily_sales_model status=success run_id=dm-1208 rows=99874
+[runs/runs.jsonl:6] 2026-12-09T02:30:05Z daily_sales_model status=success run_id=dm-1209 rows=99874
+[runs/runs.jsonl:7] 2026-12-10T02:30:05Z daily_sales_model status=success run_id=dm-1210 rows=62015</pre>
+  </div>
+  <div id="ev-E6">
+    <p><strong>E6</strong> &middot; get_dependencies &middot;
+<code>dependencies.mmd</code>    &middot; <span class="muted">2026-12-23T08:41:54Z</span>
+</p>
+    <pre>get_dependencies: daily_sales_model (map has 6 edge(s))
+upstream (it depends on):
+  hop 1: stg_customers, stg_orders
+  hop 2: ingest_customers, ingest_orders</pre>
+  </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; git_show &middot;
+<code>git:fe34a1c</code>    &middot; <span class="muted">2026-12-23T08:41:54Z</span>
+</p>
+    <pre>commit fe34a1c2e75ff5eb48c818a8db964d227de11b8b
+Author: mei.l
+Date:   2026-12-09T16:10:00Z
+
+    fix: remove null customer rows from daily_sales report
+
+Files changed (1): models/daily_sales.sql
+
+--- models/daily_sales.sql
+@@ -1,4 +1,4 @@
+ select o.order_id, o.order_date, o.total_amount, c.segment
+ from stg_orders o
+-left join stg_customers c on o.customer_id = c.customer_id
++inner join stg_customers c on o.customer_id = c.customer_id
+ where o.status = &#39;PAID&#39;</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; search_logs &middot;
+<code>logs/daily_sales_model.log:20; logs/daily_sales_model.log:21</code>    &middot; <span class="muted">2026-12-23T08:41:54Z</span>
+</p>
+    <pre>search_logs: 2 match(es) | by severity: INFO=2 | by component: daily_sales_model=2 | component=&#39;daily_sales_model&#39; time_range=&#39;2026-12-10T02:00:00Z/2026-12-10T03:00:00Z&#39;
+[logs/daily_sales_model.log:20] 2026-12-10T02:30:05Z INFO daily_sales_model: model daily_sales: rows_in=100231 rows_out=62015
+[logs/daily_sales_model.log:21] 2026-12-10T02:30:06Z INFO daily_sales_model: run complete status=success</pre>
+  </div>
+</div></details>
+
+
+<details><summary>Usage declaration</summary><div class="body">
+  <p>Input tokens: 24407 &middot; Output tokens: 4605 &middot; Tool calls: 8 &middot; Wall clock: 66.12 s</p>
+  <p>Models: gemini:gemini-3.1-flash-lite api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
+</div></details>
+
+<details open><summary>Decision (display only)</summary><div class="body">
+  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+  <div class="buttons">
+    <button type="button" disabled>Approve</button>
+    <button type="button" disabled>Reject</button>
+    <button type="button" disabled>Request more investigation</button>
+  </div>
+</div></details>
+</section>
+</main>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (17 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+</body>
+</html>

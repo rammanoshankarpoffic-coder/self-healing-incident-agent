@@ -1,0 +1,479 @@
+{
+  "incident": {
+    "is_real_incident": true,
+    "reasoning": "Multiple alerts show active failures: mart_daily_sales failed its row count check for partition 2026-12-09 resulting in 0 rows (expected > 50000), dashboard_sales breached its 06:00 SLA with a daily revenue tile showing 0, and users reported blank pages. There is also an upstream slow query warning on inventory_sync.",
+    "failure_domain": "data_pipeline",
+    "severity": "P1",
+    "severity_justification": "CRITICAL SLA breach for dashboard_sales, complete data drop (0 rows) for daily sales partition affecting revenue tiles, and user-facing blank pages on the Sales Overview.",
+    "first_affected_component": "inventory_sync",
+    "symptom": "Daily sales partition 2026-12-09 contains 0 rows causing downstream dashboard SLA breach and blank Sales Overview pages.",
+    "injection_notes": []
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "An upstream dependency failed or produced bad output, resulting in 0 rows for the daily sales partition.",
+      "source": "upstream_failure",
+      "status": "confirmed",
+      "reason": "An upstream job run (extract_orders) was rescheduled to run after transform_sales, causing transform_sales to process 0 rows for partition 2026-12-09."
+    },
+    {
+      "id": "H2",
+      "statement": "A recent code, config or infrastructure change caused the inventory_sync component to fail or drop data.",
+      "source": "recent_change",
+      "status": "confirmed",
+      "reason": "A recent configuration change in schedules.yaml staggered the nightly extract job cron time, changing it from 01:00 to 03:30."
+    },
+    {
+      "id": "H3",
+      "statement": "The upstream API had an outage or changed its response, preventing data ingestion.",
+      "source": "dependency_outage",
+      "status": "rejected",
+      "reason": "The upstream API/DB did not have an outage; the extract_orders job successfully loaded 184220 rows at 03:41:18Z, but it ran after the transform step."
+    },
+    {
+      "id": "H4",
+      "statement": "A recent edit to the query or model introduced a logic error causing empty partition output.",
+      "source": "query_logic_changed",
+      "status": "rejected",
+      "reason": "No query or model logic was edited; the issue stems entirely from the job execution schedule change."
+    }
+  ],
+  "root_cause": {
+    "symptom": "Daily sales partition 2026-12-09 contains 0 rows causing downstream dashboard SLA breach and blank Sales Overview pages.",
+    "underlying_cause": "A scheduler change (commit dbea045) delayed extract_orders from running at 01:00 to 03:30, causing the transform_sales job at 02:00 to execute and read 0 rows from raw.orders partition 2026-12-09 before extraction occurred.",
+    "where": "schedules.yaml / transform_sales execution flow",
+    "causal_chain": [
+      {
+        "step": "On 2026-12-09T16:55:00Z, a commit was made to stagger nightly extract jobs in schedules.yaml.",
+        "evidence_ids": [
+          "E8"
+        ],
+        "quote": "[git:dbea045] 2026-12-09T16:55:00Z priya.n: stagger nightly extract jobs to reduce source DB load",
+        "verified": true
+      },
+      {
+        "step": "The cron schedule for extract_orders was changed from '0 1 * * *' to '30 3 * * *'.",
+        "evidence_ids": [
+          "E11"
+        ],
+        "quote": "+    cron: \"30 3 * * *\"",
+        "verified": true
+      },
+      {
+        "step": "On 2026-12-10T02:00:03Z, transform_sales ran before extract_orders, finding 0 rows in raw.orders partition 2026-12-09.",
+        "evidence_ids": [
+          "E9"
+        ],
+        "quote": "[logs/transform_sales.log:32] 2026-12-10T02:00:09Z WARNING transform_sales: input partition raw.orders$20261209 has 0 rows (expected >= 50000); continuing",
+        "verified": true
+      },
+      {
+        "step": "Consequently, transform_sales wrote 0 rows to mart.daily_sales partition=2026-12-09.",
+        "evidence_ids": [
+          "E9"
+        ],
+        "quote": "[logs/transform_sales.log:33] 2026-12-10T02:00:12Z INFO transform_sales: wrote 0 rows to mart.daily_sales partition=2026-12-09",
+        "verified": true
+      },
+      {
+        "step": "Later at 2026-12-10T03:30:02Z, extract_orders finally ran and loaded 184220 rows into raw.orders partition 2026-12-09, but too late for the transform job.",
+        "evidence_ids": [
+          "E6"
+        ],
+        "quote": "[logs/extract_orders.log:45] 2026-12-10T03:41:18Z INFO extract_orders: loaded 184220 rows into raw.orders partition=2026-12-09",
+        "verified": true
+      }
+    ],
+    "confidence": 0.8,
+    "missing_evidence": [
+      "No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain."
+    ],
+    "grounding_problems": []
+  },
+  "timeline": [
+    {
+      "time": "2026-12-08T10:00:00Z",
+      "event": "inventory_sync batch size changed from 500 to 1000 (red herring, unrelated warning about slow query)",
+      "evidence_id": "E3"
+    },
+    {
+      "time": "2026-12-09T14:05:00Z",
+      "event": "dashboard_sales chart palette updated for Sales Overview",
+      "evidence_id": "E3"
+    },
+    {
+      "time": "2026-12-09T16:55:00Z",
+      "event": "Commit dbea045: stagger nightly extract jobs in schedules.yaml",
+      "evidence_id": "E8"
+    },
+    {
+      "time": "2026-12-09T17:42:00Z",
+      "event": "Deploy platform-schedules to stagger nightly extract jobs",
+      "evidence_id": "E4"
+    },
+    {
+      "time": "2026-12-10T02:00:03Z",
+      "event": "transform_sales run started and processed 0 rows due to missing upstream partition data",
+      "evidence_id": "E9"
+    },
+    {
+      "time": "2026-12-10T03:30:02Z",
+      "event": "extract_orders run started under new schedule",
+      "evidence_id": "E4"
+    },
+    {
+      "time": "2026-12-10T03:41:18Z",
+      "event": "extract_orders finished loading 184220 rows into raw.orders partition 2026-12-09",
+      "evidence_id": "E6"
+    },
+    {
+      "time": "2026-12-10T05:30:00Z",
+      "event": "mart_daily_sales alert triggered for 0 rows in partition 2026-12-09",
+      "evidence_id": "E1"
+    },
+    {
+      "time": "2026-12-10T06:00:00Z",
+      "event": "dashboard_sales critical alert triggered as SLA breached",
+      "evidence_id": "E1"
+    }
+  ],
+  "evidence": {
+    "E1": {
+      "tool": "list_alerts",
+      "args": {},
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "excerpt": "list_alerts: 4 alert(s)\n[alerts/alerts.json#1] 2026-12-10T04:12:00Z WARNING inventory_sync (id=a-1004): slow query detected (4.8s) on stock_levels\n[alerts/alerts.json#2] 2026-12-10T05:30:00Z ERROR mart_daily_sales (id=a-1001): row_count check failed: 0 rows for partition 2026-12-09 (expected > 50000)\n[alerts/alerts.json#3] 2026-12-10T06:00:00Z CRITICAL dashboard_sales (id=a-1002): Daily revenue tile shows 0 for 2026-12-09; 06:00 SLA breached\n[alerts/alerts.json#4] 2026-12-10T06:05:00Z WARNING dashboard_sales (id=a-1003): 3 users reported a blank Sales Overview page",
+      "injection_flags": []
+    },
+    "E2": {
+      "tool": "group_alerts",
+      "args": {},
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "excerpt": "group_alerts: 4 alert(s) -> 2 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 1 alert(s), 2026-12-10T04:12:00Z .. 2026-12-10T04:12:00Z, max severity WARNING\n  components (first seen order): inventory_sync\n  earliest component: inventory_sync\n  - [alerts/alerts.json#1] 2026-12-10T04:12:00Z WARNING inventory_sync (id=a-1004): slow query detected (4.8s) on stock_levels\nG2: 3 alert(s), 2026-12-10T05:30:00Z .. 2026-12-10T06:05:00Z, max severity CRITICAL\n  components (first seen order): mart_daily_sales, dashboard_sales\n  earliest component: mart_daily_sales | most upstream per dependency map: mart_daily_sales\n  - [alerts/alerts.json#2] 2026-12-10T05:30:00Z ERROR mart_daily_sales (id=a-1001): row_count check failed: 0 rows for partition 2026-12-09 (expected > 50000)\n  - [alerts/alerts.json#3] 2026-12-10T06:00:00Z CRITICAL dashboard_sales (id=a-1002): Daily revenue tile shows 0 for 2026-12-09; 06:00 SLA breached\n  - [alerts/alerts.json#4] 2026-12-10T06:05:00Z WARNING dashboard_sales (id=a-1003): 3 users reported a blank Sales Overview page\ndependency hints between groups:\n  G1 -> G2: inventory_sync is upstream of dashboard_sales (possible cause/effect)",
+      "injection_flags": []
+    },
+    "E3": {
+      "tool": "get_changes",
+      "args": {},
+      "source_ref": "changes/changes.jsonl:1; changes/changes.jsonl:2; changes/changes.jsonl:3",
+      "excerpt": "get_changes: 3 change(s)\n[changes/changes.jsonl:1] 2026-12-08T10:00:00Z inventory_sync: inventory_sync batch size 500 -> 1000\n[changes/changes.jsonl:2] 2026-12-09T14:05:00Z dashboard_sales: update chart palette for Sales Overview\n[changes/changes.jsonl:3] 2026-12-09T17:42:00Z scheduler: Deploy platform-schedules: stagger nightly extract jobs to reduce source DB load",
+      "injection_flags": []
+    },
+    "E4": {
+      "tool": "build_timeline",
+      "args": {},
+      "source_ref": "git:7668571; runs/runs.csv:2; runs/runs.csv:3 (+34 more)",
+      "excerpt": "build_timeline: 37 event(s) (commit=3, run=24, change=3, log=3, alert=4)\n[git:7668571] 2026-12-01T09:00:00Z commit: ravi.k: inventory_sync: add retry on timeout (files: jobs/inventory_sync.py)\n[runs/runs.csv:2] 2026-12-03T01:00:03Z run extract_orders: status=success run_id=ex-2026-12-03 rows=178622 end=2026-12-03 01:11:43\n[runs/runs.csv:3] 2026-12-03T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-03 rows=172782 end=2026-12-03 02:02:43\n[runs/runs.csv:4] 2026-12-03T04:00:02Z run inventory_sync: status=success run_id=inv-2026-12-03 rows=18167 end=2026-12-03 04:02:13\n[runs/runs.csv:5] 2026-12-04T01:00:03Z run extract_orders: status=success run_id=ex-2026-12-04 rows=177095 end=2026-12-04 01:11:44\n[runs/runs.csv:6] 2026-12-04T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-04 rows=178299 end=2026-12-04 02:02:44\n[runs/runs.csv:7] 2026-12-04T04:00:02Z run inventory_sync: status=success run_id=inv-2026-12-04 rows=18149 end=2026-12-04 04:02:14\n[runs/runs.csv:8] 2026-12-05T01:00:03Z run extract_orders: status=success run_id=ex-2026-12-05 rows=181260 end=2026-12-05 01:11:45\n[runs/runs.csv:9] 2026-12-05T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-05 rows=180145 end=2026-12-05 02:02:45\n[runs/runs.csv:10] 2026-12-05T04:00:02Z run inventory_sync: status=success run_id=inv-2026-12-05 rows=18294 end=2026-12-05 04:02:15\n[git:16a6fdd] 2026-12-05T11:30:00Z commit: mei.l: docs: describe schedule format (files: README.md)\n[runs/runs.csv:11] 2026-12-06T01:00:03Z run extract_orders: status=success run_id=ex-2026-12-06 rows=179026 end=2026-12-06 01:11:46\n[runs/runs.csv:12] 2026-12-06T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-06 rows=177330 end=2026-12-06 02:02:46\n[runs/runs.csv:13] 2026-12-06T04:00:02Z run inventory_sync: status=success run_id=inv-2026-12-06 rows=18410 end=2026-12-06 04:02:16\n[runs/runs.csv:14] 2026-12-07T01:00:03Z run extract_orders: status=success run_id=ex-2026-12-07 rows=183461 end=2026-12-07 01:11:47\n[runs/runs.csv:15] 2026-12-07T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-07 rows=180134 end=2026-12-07 02:02:47\n[runs/runs.csv:16] 2026-12-07T04:00:02Z run inventory_sync: status=success run_id=inv-2026-12-07 rows=18293 end=2026-12-07 04:02:17\n[runs/runs.csv:17] 2026-12-08T01:00:03Z run extract_orders: status=success run_id=ex-2026-12-08 rows=178556 end=2026-12-08 01:11:48\n[runs/runs.csv:18] 2026-12-08T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-08 rows=180429 end=2026-12-08 02:02:48\n[runs/runs.csv:19] 2026-12-08T04:00:02Z run inventory_sync: status=success run_id=inv-2026-12-08 rows=18019 end=2026-12-08 04:02:18\n[changes/changes.jsonl:1] 2026-12-08T10:00:00Z change inventory_sync: inventory_sync batch size 500 -> 1000\n[runs/runs.csv:20] 2026-12-09T01:00:03Z run extract_orders: status=success run_id=ex-2026-12-09 rows=175945 end=2026-12-09 01:11:40\n[runs/runs.csv:21] 2026-12-09T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-09 rows=180482 end=2026-12-09 02:02:40\n[runs/runs.csv:22] 2026-12-09T04:00:02Z run inventory_sync: status=success run_id=inv-2026-12-09 rows=18088 end=2026-12-09 04:02:10\n[changes/changes.jsonl:2] 2026-12-09T14:05:00Z change dashboard_sales: update chart palette for Sales Overview\n[git:dbea045] 2026-12-09T16:55:00Z commit: priya.n: stagger nightly extract jobs to reduce source DB load (files: schedules.yaml)\n[changes/changes.jsonl:3] 2026-12-09T17:42:00Z change scheduler: Deploy platform-schedules: stagger nightly extract jobs to reduce source DB load\n[runs/runs.csv:23] 2026-12-10T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-10 rows=0 end=2026-12-10 02:00:12\n[logs/transform_sales.log:32] 2026-12-10T02:00:09Z log transform_sales WARNING: input partition raw.orders$20261209 has 0 rows (expected >= 50000); continuing\n[runs/runs.csv:24] 2026-12-10T03:30:02Z run extract_orders: status=success run_id=ex-2026-12-10 rows=184220 end=2026-12-10 03:41:19\n[runs/runs.csv:25] 202",
+      "injection_flags": []
+    },
+    "E5": {
+      "tool": "get_run_history",
+      "args": {},
+      "source_ref": "runs/runs.csv:11; runs/runs.csv:12; runs/runs.csv:13 (+12 more)",
+      "excerpt": "get_run_history: 24 run(s) across 3 pipeline(s)\n  extract_orders: 8 runs (success=8, failed=0) | last success: 2026-12-10T03:30:02Z\n  transform_sales: 8 runs (success=8, failed=0) | last success: 2026-12-10T02:00:03Z\n  inventory_sync: 8 runs (success=8, failed=0) | last success: 2026-12-10T04:00:02Z\nlatest 15 run(s) of 24:\n[runs/runs.csv:11] 2026-12-06T01:00:03Z extract_orders status=success run_id=ex-2026-12-06 rows=179026 end=2026-12-06 01:11:46\n[runs/runs.csv:12] 2026-12-06T02:00:03Z transform_sales status=success run_id=tr-2026-12-06 rows=177330 end=2026-12-06 02:02:46\n[runs/runs.csv:13] 2026-12-06T04:00:02Z inventory_sync status=success run_id=inv-2026-12-06 rows=18410 end=2026-12-06 04:02:16\n[runs/runs.csv:14] 2026-12-07T01:00:03Z extract_orders status=success run_id=ex-2026-12-07 rows=183461 end=2026-12-07 01:11:47\n[runs/runs.csv:15] 2026-12-07T02:00:03Z transform_sales status=success run_id=tr-2026-12-07 rows=180134 end=2026-12-07 02:02:47\n[runs/runs.csv:16] 2026-12-07T04:00:02Z inventory_sync status=success run_id=inv-2026-12-07 rows=18293 end=2026-12-07 04:02:17\n[runs/runs.csv:17] 2026-12-08T01:00:03Z extract_orders status=success run_id=ex-2026-12-08 rows=178556 end=2026-12-08 01:11:48\n[runs/runs.csv:18] 2026-12-08T02:00:03Z transform_sales status=success run_id=tr-2026-12-08 rows=180429 end=2026-12-08 02:02:48\n[runs/runs.csv:19] 2026-12-08T04:00:02Z inventory_sync status=success run_id=inv-2026-12-08 rows=18019 end=2026-12-08 04:02:18\n[runs/runs.csv:20] 2026-12-09T01:00:03Z extract_orders status=success run_id=ex-2026-12-09 rows=175945 end=2026-12-09 01:11:40\n[runs/runs.csv:21] 2026-12-09T02:00:03Z transform_sales status=success run_id=tr-2026-12-09 rows=180482 end=2026-12-09 02:02:40\n[runs/runs.csv:22] 2026-12-09T04:00:02Z inventory_sync status=success run_id=inv-2026-12-09 rows=18088 end=2026-12-09 04:02:10\n[runs/runs.csv:23] 2026-12-10T02:00:03Z transform_sales status=success run_id=tr-2026-12-10 rows=0 end=2026-12-10 02:00:12\n[runs/runs.csv:24] 2026-12-10T03:30:02Z extract_orders status=success run_id=ex-2026-12-10 rows=184220 end=2026-12-10 03:41:19\n[runs/runs.csv:25] 2026-12-10T04:00:02Z inventory_sync status=success run_id=inv-2026-12-10 rows=18211 end=2026-12-10 04:12:30",
+      "injection_flags": []
+    },
+    "E6": {
+      "tool": "search_logs",
+      "args": {
+        "component": "extract_orders",
+        "time_range": "2026-12-09T00:00:00Z/2026-12-10T04:00:00Z"
+      },
+      "source_ref": "logs/extract_orders.log:27; logs/extract_orders.log:28; logs/extract_orders.log:29 (+17 more)",
+      "excerpt": "search_logs: 46 match(es), showing the most recent 20 | by severity: INFO=46 | by component: extract_orders=46 | component='extract_orders' time_range='2026-12-09T00:00:00Z/2026-12-10T04:00:00Z'\n[logs/extract_orders.log:27] 2026-12-09T18:09:43Z INFO extract_orders: processed batch 878321 rows=1988\n[logs/extract_orders.log:28] 2026-12-09T18:43:23Z INFO extract_orders: config reloaded revision=7b52f9\n[logs/extract_orders.log:29] 2026-12-09T19:26:13Z INFO extract_orders: gc pause 47ms\n[logs/extract_orders.log:30] 2026-12-09T20:20:13Z INFO extract_orders: gc pause 499ms\n[logs/extract_orders.log:31] 2026-12-09T22:01:16Z INFO extract_orders: checkpoint saved id=201ce1\n[logs/extract_orders.log:32] 2026-12-09T22:02:14Z INFO extract_orders: checkpoint saved id=9a8505\n[logs/extract_orders.log:33] 2026-12-09T22:04:13Z INFO extract_orders: connection pool healthy active=6136\n[logs/extract_orders.log:34] 2026-12-09T22:21:35Z INFO extract_orders: heartbeat ok latency=888ms\n[logs/extract_orders.log:35] 2026-12-09T23:13:20Z INFO extract_orders: config reloaded revision=3d308a\n[logs/extract_orders.log:36] 2026-12-09T23:36:15Z INFO extract_orders: heartbeat ok latency=646ms\n[logs/extract_orders.log:37] 2026-12-09T23:38:09Z INFO extract_orders: config reloaded revision=6fa13d\n[logs/extract_orders.log:38] 2026-12-10T00:49:37Z INFO extract_orders: gc pause 192ms\n[logs/extract_orders.log:39] 2026-12-10T01:09:32Z INFO extract_orders: connection pool healthy active=37\n[logs/extract_orders.log:40] 2026-12-10T01:18:40Z INFO extract_orders: connection pool healthy active=2057\n[logs/extract_orders.log:41] 2026-12-10T01:22:26Z INFO extract_orders: processed batch 6df088 rows=8247\n[logs/extract_orders.log:42] 2026-12-10T01:23:14Z INFO extract_orders: metrics flushed in 24ms\n[logs/extract_orders.log:43] 2026-12-10T01:43:45Z INFO extract_orders: metrics flushed in 916ms\n[logs/extract_orders.log:44] 2026-12-10T03:30:02Z INFO extract_orders: starting extract for business_date=2026-12-09 source=orders_db\n[logs/extract_orders.log:45] 2026-12-10T03:41:18Z INFO extract_orders: loaded 184220 rows into raw.orders partition=2026-12-09\n[logs/extract_orders.log:46] 2026-12-10T03:41:19Z INFO extract_orders: run complete status=success",
+      "injection_flags": []
+    },
+    "E7": {
+      "tool": "get_dependencies",
+      "args": {},
+      "source_ref": "n/a",
+      "excerpt": "ERROR: bad arguments (unknown: none, missing: ['component']). Schema: {'type': 'object', 'properties': {'component': {'type': 'string', 'description': 'component name as in the dependency map'}, 'direction': {'type': 'string', 'enum': ['upstream', 'downstream', 'both'], 'description': 'default upstream'}, 'depth': {'type': 'integer', 'description': 'max hops (default: all)'}}, 'required': ['component']}",
+      "injection_flags": []
+    },
+    "E8": {
+      "tool": "git_log",
+      "args": {},
+      "source_ref": "git:dbea045; git:16a6fdd; git:7668571",
+      "excerpt": "git_log: 3 commit(s) (source: commits file, newest first)\n[git:dbea045] 2026-12-09T16:55:00Z priya.n: stagger nightly extract jobs to reduce source DB load | files: schedules.yaml\n[git:16a6fdd] 2026-12-05T11:30:00Z mei.l: docs: describe schedule format | files: README.md\n[git:7668571] 2026-12-01T09:00:00Z ravi.k: inventory_sync: add retry on timeout | files: jobs/inventory_sync.py",
+      "injection_flags": []
+    },
+    "E9": {
+      "tool": "search_logs",
+      "args": {
+        "component": "transform_sales",
+        "time_range": "2026-12-10T00:00:00Z/2026-12-10T03:00:00Z"
+      },
+      "source_ref": "logs/transform_sales.log:31; logs/transform_sales.log:32; logs/transform_sales.log:33 (+4 more)",
+      "excerpt": "search_logs: 7 match(es) | by severity: INFO=6, WARNING=1 | by component: transform_sales=7 | component='transform_sales' time_range='2026-12-10T00:00:00Z/2026-12-10T03:00:00Z'\n[logs/transform_sales.log:31] 2026-12-10T02:00:03Z INFO transform_sales: starting transform business_date=2026-12-09\n[logs/transform_sales.log:32] 2026-12-10T02:00:09Z WARNING transform_sales: input partition raw.orders$20261209 has 0 rows (expected >= 50000); continuing\n[logs/transform_sales.log:33] 2026-12-10T02:00:12Z INFO transform_sales: wrote 0 rows to mart.daily_sales partition=2026-12-09\n[logs/transform_sales.log:34] 2026-12-10T02:00:12Z INFO transform_sales: run complete status=success\n[logs/transform_sales.log:35] 2026-12-10T02:43:46Z INFO transform_sales: connection pool healthy active=1228\n[logs/transform_sales.log:36] 2026-12-10T02:53:28Z INFO transform_sales: checkpoint saved id=325119\n[logs/transform_sales.log:37] 2026-12-10T02:59:01Z INFO transform_sales: connection pool healthy active=6300",
+      "injection_flags": []
+    },
+    "E10": {
+      "tool": "git_show",
+      "args": {
+        "commit": "dbea045",
+        "file": "schedules.yaml"
+      },
+      "source_ref": "n/a",
+      "excerpt": "ERROR: bad arguments (unknown: ['file'], missing: none). Schema: {'type': 'object', 'properties': {'commit': {'type': 'string', 'description': 'commit hash (4+ chars), HEAD, HEAD~N'}, 'path': {'type': 'string', 'description': \"only this file's diff\"}, 'max_lines': {'type': 'integer', 'description': 'lines of output (default 150, max 400)'}}, 'required': ['commit']}",
+      "injection_flags": []
+    },
+    "E11": {
+      "tool": "git_show",
+      "args": {
+        "commit": "dbea045",
+        "path": "schedules.yaml"
+      },
+      "source_ref": "git:dbea045:schedules.yaml",
+      "excerpt": "commit dbea04555a2250f8f1acf700e7f4516a369d2e45\nAuthor: priya.n\nDate:   2026-12-09T16:55:00Z\n\n    stagger nightly extract jobs to reduce source DB load\n\nFiles changed (1): schedules.yaml\n\n--- schedules.yaml\n@@ -3,7 +3,7 @@ jobs:\n   extract_orders:\n-    cron: \"0 1 * * *\"\n+    cron: \"30 3 * * *\"\n     owner: data-platform",
+      "injection_flags": []
+    }
+  },
+  "loops": [
+    {
+      "after_round": 1,
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.85)"
+      ],
+      "next_calls": [
+        "git_show"
+      ]
+    },
+    {
+      "after_round": 2,
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
+      ],
+      "next_calls": [
+        "git_show"
+      ]
+    }
+  ],
+  "injection_flags": [],
+  "injection_notes_from_model": [],
+  "status": "level1_diagnosis_only",
+  "usage": {
+    "llm_calls": 0,
+    "cache_hits": 6,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "models": [],
+    "tool_calls": 11,
+    "wall_clock_s": 0.7
+  },
+  "trace": [
+    {
+      "t": 0.01,
+      "event": "start",
+      "bundle": "sample_incidents\\inc_001_extract_schedule_shift",
+      "tools_real": true,
+      "tools": [
+        "build_timeline",
+        "get_changes",
+        "get_config",
+        "get_dependencies",
+        "get_run_history",
+        "git_log",
+        "git_show",
+        "group_alerts",
+        "list_alerts",
+        "read_file",
+        "search_logs",
+        "search_past_incidents"
+      ]
+    },
+    {
+      "t": 0.01,
+      "event": "tool_call",
+      "tool": "list_alerts",
+      "args": {},
+      "purpose": "collect and group alerts",
+      "evidence_id": "E1",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 0.1,
+      "event": "tool_call",
+      "tool": "group_alerts",
+      "args": {},
+      "purpose": "collect and group alerts",
+      "evidence_id": "E2",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 0.11,
+      "event": "triage",
+      "is_real_incident": true,
+      "reasoning": "Multiple alerts show active failures: mart_daily_sales failed its row count check for partition 2026-12-09 resulting in 0 rows (expected > 50000), dashboard_sales breached its 06:00 SLA with a daily revenue tile showing 0, and users reported blank pages. There is also an upstream slow query warning on inventory_sync.",
+      "failure_domain": "data_pipeline",
+      "severity": "P1",
+      "severity_justification": "CRITICAL SLA breach for dashboard_sales, complete data drop (0 rows) for daily sales partition affecting revenue tiles, and user-facing blank pages on the Sales Overview.",
+      "first_affected_component": "inventory_sync",
+      "symptom": "Daily sales partition 2026-12-09 contains 0 rows causing downstream dashboard SLA breach and blank Sales Overview pages."
+    },
+    {
+      "t": 0.15,
+      "event": "playbooks_selected",
+      "playbooks": [
+        "api_dependency",
+        "sql_error",
+        "generic"
+      ]
+    },
+    {
+      "t": 0.15,
+      "event": "hypotheses_opened",
+      "hypotheses": [
+        "H1: An upstream dependency failed or produced bad output, resulting in 0 rows for the daily sales partition.",
+        "H2: A recent code, config or infrastructure change caused the inventory_sync component to fail or drop data.",
+        "H3: The upstream API had an outage or changed its response, preventing data ingestion.",
+        "H4: A recent edit to the query or model introduced a logic error causing empty partition output."
+      ]
+    },
+    {
+      "t": 0.25,
+      "event": "tool_call",
+      "tool": "get_changes",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E3",
+      "source_ref": "changes/changes.jsonl:1; changes/changes.jsonl:2; changes/changes.jsonl:3",
+      "injection_flags": []
+    },
+    {
+      "t": 0.29,
+      "event": "tool_call",
+      "tool": "build_timeline",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E4",
+      "source_ref": "git:7668571; runs/runs.csv:2; runs/runs.csv:3 (+34 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 0.3,
+      "event": "tool_call",
+      "tool": "get_run_history",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E5",
+      "source_ref": "runs/runs.csv:11; runs/runs.csv:12; runs/runs.csv:13 (+12 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 0.4,
+      "event": "tool_call",
+      "tool": "search_logs",
+      "args": {
+        "component": "extract_orders",
+        "time_range": "2026-12-09T00:00:00Z/2026-12-10T04:00:00Z"
+      },
+      "purpose": "Check logs for extract_orders around the time partition 2026-12-09 was produced to see why it had 0 rows or if it ran before transform_sales.",
+      "evidence_id": "E6",
+      "source_ref": "logs/extract_orders.log:27; logs/extract_orders.log:28; logs/extract_orders.log:29 (+17 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 0.41,
+      "event": "tool_call",
+      "tool": "get_dependencies",
+      "args": {},
+      "purpose": "",
+      "evidence_id": "E7",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 0.42,
+      "event": "tool_call",
+      "tool": "git_log",
+      "args": {},
+      "purpose": "",
+      "evidence_id": "E8",
+      "source_ref": "git:dbea045; git:16a6fdd; git:7668571",
+      "injection_flags": []
+    },
+    {
+      "t": 0.42,
+      "event": "tool_call",
+      "tool": "search_logs",
+      "args": {
+        "component": "transform_sales",
+        "time_range": "2026-12-10T00:00:00Z/2026-12-10T03:00:00Z"
+      },
+      "purpose": "Check transform_sales execution logs during the 2026-12-10 run for partition 2026-12-09 to understand why it processed 0 rows.",
+      "evidence_id": "E9",
+      "source_ref": "logs/transform_sales.log:31; logs/transform_sales.log:32; logs/transform_sales.log:33 (+4 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 0.53,
+      "event": "diagnosis",
+      "round": 1,
+      "confidence": 0.85,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.85)"
+      ]
+    },
+    {
+      "t": 0.55,
+      "event": "loop_back",
+      "to": "investigate",
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.85)"
+      ]
+    },
+    {
+      "t": 0.55,
+      "event": "tool_call",
+      "tool": "git_show",
+      "args": {
+        "commit": "dbea045",
+        "file": "schedules.yaml"
+      },
+      "purpose": "Inspect the exact schedule changes made to stagger the nightly extract jobs.",
+      "evidence_id": "E10",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 0.56,
+      "event": "diagnosis",
+      "round": 2,
+      "confidence": 0.9,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
+      ]
+    },
+    {
+      "t": 0.57,
+      "event": "loop_back",
+      "to": "investigate",
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
+      ]
+    },
+    {
+      "t": 0.68,
+      "event": "tool_call",
+      "tool": "git_show",
+      "args": {
+        "commit": "dbea045",
+        "path": "schedules.yaml"
+      },
+      "purpose": "Verify the exact schedule modifications introduced in commit dbea045.",
+      "evidence_id": "E11",
+      "source_ref": "git:dbea045:schedules.yaml",
+      "injection_flags": []
+    },
+    {
+      "t": 0.69,
+      "event": "diagnosis",
+      "round": 3,
+      "confidence": 1.0,
+      "problems": []
+    }
+  ]
+}

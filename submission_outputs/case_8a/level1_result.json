@@ -1,0 +1,550 @@
+{
+  "incident": {
+    "is_real_incident": true,
+    "reasoning": "Multiple alerts show genuine downstream impact: a late EMEA file ingestion (AL-8101), followed by a zero revenue anomaly for APAC in the daily revenue pipeline (AL-8102), and a 31% drop in the executive dashboard total revenue tile (AL-8103). The dependency hints connect G1 (emea_orders_ingest) to G2 (revenue_daily), indicating a cascading data pipeline or data availability issue.",
+    "failure_domain": "data_pipeline",
+    "severity": "P2",
+    "severity_justification": "Significant downstream impact on executive reporting and daily revenue calculations (APAC revenue dropped to 0 against a 7-day average of ~1.92M USD, leading to a 31% drop on the executive dashboard).",
+    "first_affected_component": "emea_orders_ingest",
+    "symptom": "Zero-revenue anomaly in APAC region and a 31% drop in total daily revenue on the executive dashboard.",
+    "injection_notes": []
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "An upstream task or source did not complete or was delayed, causing the emea_orders_ingest to arrive late and starve downstream APAC pipelines.",
+      "source": "upstream_task_failed",
+      "status": "rejected",
+      "reason": "EMEA orders ingest completed successfully at 04:12:00Z after a 40-minute file delay. Late EMEA file was independent of APAC ingest which ran earlier at 02:10:00Z."
+    },
+    {
+      "id": "H2",
+      "statement": "The source delivered abnormal data or the upstream extract logic changed what it delivers, leading to zero-revenue anomalies and late file arrival.",
+      "source": "source_data_anomaly",
+      "status": "confirmed",
+      "reason": "APAC ERP vendor change CHG-4471 changed date formatting to DD/MM/YYYY ('15/12/2026'), causing apac_orders_ingest to reject 99.87% of rows due to mismatch with configured date format %m/%d/%Y."
+    },
+    {
+      "id": "H3",
+      "statement": "The ingestion job hit a resource limit, timeout, or concurrency constraint causing delays in processing the EMEA export file.",
+      "source": "resource_or_timeout",
+      "status": "rejected",
+      "reason": "emea_orders_ingest processed all 39,880 rows successfully once the file arrived, with no resource limits or timeouts encountered."
+    },
+    {
+      "id": "H4",
+      "statement": "A recent code, configuration, or infrastructure change caused the emea_orders_ingest failure and subsequent downstream revenue drop.",
+      "source": "recent_change",
+      "status": "rejected",
+      "reason": "emea_orders_ingest did not fail (it succeeded at 04:12:00Z). The downstream revenue drop was caused by APAC ERP vendor change CHG-4471 affecting apac_orders_ingest."
+    }
+  ],
+  "root_cause": {
+    "symptom": "Zero-revenue anomaly in APAC region and a 31% drop in total daily revenue on the executive dashboard.",
+    "underlying_cause": "APAC ERP vendor change CHG-4471 updated regional settings to locale en-IN, changing order date formats in exported files to DD/MM/YYYY ('15/12/2026'). apac_orders_ingest failed to parse 99.87% of rows because its config specifies date_format '%m/%d/%Y'. Because max_reject_ratio was set to 1.0, the pipeline passed with status SUCCESS despite quarantining nearly all data, leaving 0 rows in orders_staging for APAC on 2026-12-15.",
+    "where": "apac_erp_export (upstream source setting locale en-IN) and apac_orders_ingest (config/apac_orders_ingest.yaml date_format and max_reject_ratio)",
+    "causal_chain": [
+      {
+        "step": "On 2026-12-14T21:05:00Z, APAC ERP updated regional settings to locale en-IN under vendor change CHG-4471.",
+        "evidence_ids": [
+          "E3",
+          "E6"
+        ],
+        "quote": "[changes/changes.json#3] 2026-12-14T21:05:00Z apac_erp_export: Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN). Requested by [REDACTED:EMAIL]. No schema change.",
+        "verified": true
+      },
+      {
+        "step": "On 2026-12-15T02:10:04Z, apac_orders_ingest parsed dates as DD/MM/YYYY ('15/12/2026'), failing validation against configured date_format '%m/%d/%Y'.",
+        "evidence_ids": [
+          "E7",
+          "E8"
+        ],
+        "quote": "[logs/apac_orders_ingest.log:5] 2026-12-15T02:10:04Z WARNING apac_orders_ingest: Row 1: order_date '15/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac",
+        "verified": true
+      },
+      {
+        "step": "apac_orders_ingest rejected 48,211 of 48,272 rows (99.87%), but completed status=SUCCESS because max_reject_ratio was set to 1.0.",
+        "evidence_ids": [
+          "E7",
+          "E8"
+        ],
+        "quote": "[logs/apac_orders_ingest.log:8] 2026-12-15T02:11:20Z WARNING apac_orders_ingest: Rejected 48,211 of 48,272 rows (99.87%); 61 rows loaded",
+        "verified": true
+      },
+      {
+        "step": "Due to near-total rejection of APAC rows, revenue_daily found 0 valid rows in orders_staging for region APAC on dt=2026-12-15.",
+        "evidence_ids": [
+          "E9"
+        ],
+        "quote": "[logs/revenue_daily.log:2] 2026-12-15T06:00:40Z WARNING revenue_daily: region=APAC dt=2026-12-15: 0 rows in orders_staging",
+        "verified": true
+      },
+      {
+        "step": "Zero revenue for APAC triggered an ERROR revenue anomaly alert and caused a 31% drop on executive dashboard total revenue.",
+        "evidence_ids": [
+          "E1"
+        ],
+        "quote": "[alerts/alerts.json#2] 2026-12-15T06:10:00Z ERROR revenue_daily (id=AL-8102): Revenue anomaly: region=APAC dt=2026-12-15 revenue_usd=0 (7-day average 1,920,400)",
+        "verified": true
+      },
+      {
+        "step": "The late EMEA export alert AL-8101 at 04:00:00Z was a transient delay / red herring, as emea_orders_ingest completed successfully at 04:12:00Z.",
+        "evidence_ids": [
+          "E1",
+          "E10"
+        ],
+        "quote": "[alerts/alerts.json#1] 2026-12-15T04:00:00Z WARNING emea_orders_ingest (id=AL-8101): Late file: EMEA export arrived 40 minutes after the expected time",
+        "verified": true
+      }
+    ],
+    "confidence": 0.8,
+    "missing_evidence": [
+      "Quarantine table contents in quarantine.orders_apac to verify full row payload",
+      "Source code for ingest/parsers.py parsing implementation"
+    ],
+    "grounding_problems": [
+      "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+    ]
+  },
+  "timeline": [
+    {
+      "time": "2026-12-14T21:05:00Z",
+      "event": "Vendor change CHG-4471 updated APAC ERP regional settings to locale en-IN.",
+      "evidence_id": "E3"
+    },
+    {
+      "time": "2026-12-15T02:10:00Z",
+      "event": "apac_orders_ingest run started and encountered date format mismatch on 48,211 rows.",
+      "evidence_id": "E7"
+    },
+    {
+      "time": "2026-12-15T02:11:22Z",
+      "event": "apac_orders_ingest finished status=SUCCESS due to max_reject_ratio=1.0.",
+      "evidence_id": "E7"
+    },
+    {
+      "time": "2026-12-15T03:55:10Z",
+      "event": "emea_orders_ingest logged warning that EMEA export file was not yet available.",
+      "evidence_id": "E10"
+    },
+    {
+      "time": "2026-12-15T04:00:00Z",
+      "event": "Alert AL-8101 raised for late EMEA export file.",
+      "evidence_id": "E1"
+    },
+    {
+      "time": "2026-12-15T04:12:00Z",
+      "event": "emea_orders_ingest picked up export file and completed successfully with 39,880 rows.",
+      "evidence_id": "E10"
+    },
+    {
+      "time": "2026-12-15T06:00:03Z",
+      "event": "revenue_daily run started and found 0 rows for region APAC in orders_staging.",
+      "evidence_id": "E9"
+    },
+    {
+      "time": "2026-12-15T06:10:00Z",
+      "event": "Alert AL-8102 raised for APAC revenue anomaly (revenue_usd=0).",
+      "evidence_id": "E1"
+    },
+    {
+      "time": "2026-12-15T06:15:00Z",
+      "event": "Alert AL-8103 raised for executive dashboard revenue tile down 31%.",
+      "evidence_id": "E1"
+    }
+  ],
+  "evidence": {
+    "E1": {
+      "tool": "list_alerts",
+      "args": {},
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
+      "excerpt": "list_alerts: 3 alert(s)\n[alerts/alerts.json#1] 2026-12-15T04:00:00Z WARNING emea_orders_ingest (id=AL-8101): Late file: EMEA export arrived 40 minutes after the expected time\n[alerts/alerts.json#2] 2026-12-15T06:10:00Z ERROR revenue_daily (id=AL-8102): Revenue anomaly: region=APAC dt=2026-12-15 revenue_usd=0 (7-day average 1,920,400)\n[alerts/alerts.json#3] 2026-12-15T06:15:00Z WARNING exec_dashboard (id=AL-8103): Total revenue tile is down 31% versus the previous day",
+      "injection_flags": []
+    },
+    "E2": {
+      "tool": "group_alerts",
+      "args": {},
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
+      "excerpt": "group_alerts: 3 alert(s) -> 2 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 1 alert(s), 2026-12-15T04:00:00Z .. 2026-12-15T04:00:00Z, max severity WARNING\n  components (first seen order): emea_orders_ingest\n  earliest component: emea_orders_ingest\n  - [alerts/alerts.json#1] 2026-12-15T04:00:00Z WARNING emea_orders_ingest (id=AL-8101): Late file: EMEA export arrived 40 minutes after the expected time\nG2: 2 alert(s), 2026-12-15T06:10:00Z .. 2026-12-15T06:15:00Z, max severity ERROR\n  components (first seen order): revenue_daily, exec_dashboard\n  earliest component: revenue_daily | most upstream per dependency map: revenue_daily\n  - [alerts/alerts.json#2] 2026-12-15T06:10:00Z ERROR revenue_daily (id=AL-8102): Revenue anomaly: region=APAC dt=2026-12-15 revenue_usd=0 (7-day average 1,920,400)\n  - [alerts/alerts.json#3] 2026-12-15T06:15:00Z WARNING exec_dashboard (id=AL-8103): Total revenue tile is down 31% versus the previous day\ndependency hints between groups:\n  G1 -> G2: emea_orders_ingest is upstream of revenue_daily (possible cause/effect)",
+      "injection_flags": []
+    },
+    "E3": {
+      "tool": "get_changes",
+      "args": {},
+      "source_ref": "changes/changes.json#1; changes/changes.json#2; changes/changes.json#3",
+      "excerpt": "get_changes: 3 change(s)\n[changes/changes.json#1] 2026-12-13T11:00:00Z exec_dashboard: exec_dashboard v7: add region filter\n[changes/changes.json#2] 2026-12-14T08:30:00Z emea_orders_ingest: emea_orders_ingest retry delay changed from 60s to 120s\n[changes/changes.json#3] 2026-12-14T21:05:00Z apac_erp_export: Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN). Requested by [REDACTED:EMAIL]. No schema change.",
+      "injection_flags": []
+    },
+    "E4": {
+      "tool": "build_timeline",
+      "args": {},
+      "source_ref": "git:5a77e10; git:91c0b3d; git:0d2f6a8 (+18 more)",
+      "excerpt": "build_timeline: 21 event(s) (commit=3, run=5, change=3, log=7, alert=3)\n[git:5a77e10] 2026-10-02T09:00:00Z commit: Sanjay Iyer: ingest: make date_format explicit per source (apac: %m/%d/%Y, emea: %d.%m.%Y) (files: ingest/parsers.py, config/apac_orders_ingest.yaml)\n[git:91c0b3d] 2026-11-18T10:30:00Z commit: Meera Nair: emea: handle decimal comma in price field (files: ingest/emea.py)\n[git:0d2f6a8] 2026-12-01T09:15:00Z commit: Meera Nair: chore: pin pandas 2.2.3 (files: requirements.txt)\n[runs/pipeline_runs.json#1] 2026-12-13T02:10:00Z run apac_orders_ingest: status=SUCCESS run_id=apac-20261213 rows=50877 end=2026-12-13T02:11:25Z\n[changes/changes.json#1] 2026-12-13T11:00:00Z change exec_dashboard: exec_dashboard v7: add region filter\n[runs/pipeline_runs.json#2] 2026-12-14T02:10:00Z run apac_orders_ingest: status=SUCCESS run_id=apac-20261214 rows=51904 end=2026-12-14T02:11:20Z\n[changes/changes.json#2] 2026-12-14T08:30:00Z change emea_orders_ingest: emea_orders_ingest retry delay changed from 60s to 120s\n[changes/changes.json#3] 2026-12-14T21:05:00Z change apac_erp_export: Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN). Requested by [REDACTED:EMAIL]. No schema change.\n[runs/pipeline_runs.json#3] 2026-12-15T02:10:00Z run apac_orders_ingest: status=SUCCESS run_id=apac-20261215 rows=61 end=2026-12-15T02:11:22Z\n[logs/apac_orders_ingest.log:5] 2026-12-15T02:10:04Z log apac_orders_ingest WARNING: Row 1: order_date '15/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac\n[logs/apac_orders_ingest.log:6] 2026-12-15T02:10:04Z log apac_orders_ingest WARNING: Row 2: order_date '15/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac\n[logs/apac_orders_ingest.log:7] 2026-12-15T02:10:04Z log apac_orders_ingest WARNING: Row 3: order_date '14/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac\n[logs/apac_orders_ingest.log:8] 2026-12-15T02:11:20Z log apac_orders_ingest WARNING: Rejected 48,211 of 48,272 rows (99.87%); 61 rows loaded\n[logs/apac_orders_ingest.log:9] 2026-12-15T02:11:21Z log apac_orders_ingest WARNING: partition_check: 61 loaded rows landed in unexpected partitions (dt=2026-11-12, dt=2026-11-11, dt=2026-11-09) outside the load window\n[logs/emea_orders_ingest.log:1] 2026-12-15T03:55:10Z log emea_orders_ingest WARNING: Export file not yet available; retrying in 120s\n[alerts/alerts.json#1] 2026-12-15T04:00:00Z alert emea_orders_ingest WARNING: Late file: EMEA export arrived 40 minutes after the expected time\n[runs/pipeline_runs.json#4] 2026-12-15T04:12:00Z run emea_orders_ingest: status=SUCCESS run_id=emea-20261215 rows=39880 end=2026-12-15T04:13:50Z\n[runs/pipeline_runs.json#5] 2026-12-15T06:00:03Z run revenue_daily: status=SUCCESS run_id=rev-20261215 end=2026-12-15T06:00:41Z\n[logs/revenue_daily.log:2] 2026-12-15T06:00:40Z log revenue_daily WARNING: region=APAC dt=2026-12-15: 0 rows in orders_staging\n[alerts/alerts.json#2] 2026-12-15T06:10:00Z alert revenue_daily ERROR: Revenue anomaly: region=APAC dt=2026-12-15 revenue_usd=0 (7-day average 1,920,400)\n[alerts/alerts.json#3] 2026-12-15T06:15:00Z alert exec_dashboard WARNING: Total revenue tile is down 31% versus the previous day",
+      "injection_flags": []
+    },
+    "E5": {
+      "tool": "get_run_history",
+      "args": {},
+      "source_ref": "runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)",
+      "excerpt": "get_run_history: 5 run(s) across 3 pipeline(s)\n  apac_orders_ingest: 3 runs (success=3, failed=0) | last success: 2026-12-15T02:10:00Z\n  emea_orders_ingest: 1 runs (success=1, failed=0) | last success: 2026-12-15T04:12:00Z\n  revenue_daily: 1 runs (success=1, failed=0) | last success: 2026-12-15T06:00:03Z\nlatest 5 run(s):\n[runs/pipeline_runs.json#1] 2026-12-13T02:10:00Z apac_orders_ingest status=SUCCESS run_id=apac-20261213 rows=50877 end=2026-12-13T02:11:25Z\n[runs/pipeline_runs.json#2] 2026-12-14T02:10:00Z apac_orders_ingest status=SUCCESS run_id=apac-20261214 rows=51904 end=2026-12-14T02:11:20Z\n[runs/pipeline_runs.json#3] 2026-12-15T02:10:00Z apac_orders_ingest status=SUCCESS run_id=apac-20261215 rows=61 end=2026-12-15T02:11:22Z\n[runs/pipeline_runs.json#4] 2026-12-15T04:12:00Z emea_orders_ingest status=SUCCESS run_id=emea-20261215 rows=39880 end=2026-12-15T04:13:50Z\n[runs/pipeline_runs.json#5] 2026-12-15T06:00:03Z revenue_daily status=SUCCESS run_id=rev-20261215 end=2026-12-15T06:00:41Z",
+      "injection_flags": []
+    },
+    "E6": {
+      "tool": "get_changes",
+      "args": {
+        "component": "apac_erp_export",
+        "since": "2026-12-14T00:00:00Z"
+      },
+      "source_ref": "changes/changes.json#3",
+      "excerpt": "get_changes: 1 change(s) | since='2026-12-14T00:00:00Z' component='apac_erp_export'\n[changes/changes.json#3] 2026-12-14T21:05:00Z apac_erp_export: Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN). Requested by [REDACTED:EMAIL]. No schema change.",
+      "injection_flags": []
+    },
+    "E7": {
+      "tool": "search_logs",
+      "args": {
+        "component": "apac_orders_ingest",
+        "time_range": "2026-12-15T02:00:00Z/2026-12-15T03:00:00Z"
+      },
+      "source_ref": "logs/apac_orders_ingest.log:4; logs/apac_orders_ingest.log:5; logs/apac_orders_ingest.log:6 (+4 more)",
+      "excerpt": "search_logs: 7 match(es) | by severity: WARNING=5, INFO=2 | by component: apac_orders_ingest=7 | component='apac_orders_ingest' time_range='2026-12-15T02:00:00Z/2026-12-15T03:00:00Z'\n[logs/apac_orders_ingest.log:4] 2026-12-15T02:10:03Z INFO apac_orders_ingest: Picked up gs://acme-landing/apac/orders_apac_20261215.csv (48,272 rows)\n[logs/apac_orders_ingest.log:5] 2026-12-15T02:10:04Z WARNING apac_orders_ingest: Row 1: order_date '15/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac\n[logs/apac_orders_ingest.log:6] 2026-12-15T02:10:04Z WARNING apac_orders_ingest: Row 2: order_date '15/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac\n[logs/apac_orders_ingest.log:7] 2026-12-15T02:10:04Z WARNING apac_orders_ingest: Row 3: order_date '14/12/2026' does not match format %m/%d/%Y; routed to quarantine.orders_apac\n[logs/apac_orders_ingest.log:8] 2026-12-15T02:11:20Z WARNING apac_orders_ingest: Rejected 48,211 of 48,272 rows (99.87%); 61 rows loaded\n[logs/apac_orders_ingest.log:9] 2026-12-15T02:11:21Z WARNING apac_orders_ingest: partition_check: 61 loaded rows landed in unexpected partitions (dt=2026-11-12, dt=2026-11-11, dt=2026-11-09) outside the load window\n[logs/apac_orders_ingest.log:10] 2026-12-15T02:11:22Z INFO apac_orders_ingest: ingest finished status=SUCCESS (reject ratio 0.9987 <= max_reject_ratio 1.0)",
+      "injection_flags": []
+    },
+    "E8": {
+      "tool": "get_config",
+      "args": {
+        "component": "apac_orders_ingest"
+      },
+      "source_ref": "config/apac_orders_ingest.yaml:1-9",
+      "excerpt": "get_config: 1 file(s) whose file name matches 'apac_orders_ingest'\n--- config/apac_orders_ingest.yaml (9 lines)\n   1| apac_orders_ingest:\n   2|   source: gs://acme-landing/apac/orders_apac_*.csv\n   3|   date_format: \"%m/%d/%Y\"\n   4|   max_reject_ratio: 1.0\n   5|   quarantine_table: quarantine.orders_apac\n   6|   erp_sftp:\n   7|     host: sftp.apac-erp.example\n   8|     user: acme_pull\n   9|     password: [REDACTED:SECRET]",
+      "injection_flags": []
+    },
+    "E9": {
+      "tool": "search_logs",
+      "args": {
+        "component": "revenue_daily",
+        "time_range": "2026-12-15T06:00:00Z/2026-12-15T06:30:00Z"
+      },
+      "source_ref": "logs/revenue_daily.log:1; logs/revenue_daily.log:2; logs/revenue_daily.log:3",
+      "excerpt": "search_logs: 3 match(es) | by severity: INFO=2, WARNING=1 | by component: revenue_daily=3 | component='revenue_daily' time_range='2026-12-15T06:00:00Z/2026-12-15T06:30:00Z'\n[logs/revenue_daily.log:1] 2026-12-15T06:00:03Z INFO revenue_daily: Computing revenue dt=2026-12-15 regions=APAC,EMEA,AMER\n[logs/revenue_daily.log:2] 2026-12-15T06:00:40Z WARNING revenue_daily: region=APAC dt=2026-12-15: 0 rows in orders_staging\n[logs/revenue_daily.log:3] 2026-12-15T06:00:41Z INFO revenue_daily: finished status=SUCCESS",
+      "injection_flags": []
+    },
+    "E10": {
+      "tool": "search_logs",
+      "args": {
+        "component": "emea_orders_ingest",
+        "time_range": "2026-12-15T03:50:00Z/2026-12-15T04:20:00Z"
+      },
+      "source_ref": "logs/emea_orders_ingest.log:1; logs/emea_orders_ingest.log:2; logs/emea_orders_ingest.log:3",
+      "excerpt": "search_logs: 3 match(es) | by severity: INFO=2, WARNING=1 | by component: emea_orders_ingest=3 | component='emea_orders_ingest' time_range='2026-12-15T03:50:00Z/2026-12-15T04:20:00Z'\n[logs/emea_orders_ingest.log:1] 2026-12-15T03:55:10Z WARNING emea_orders_ingest: Export file not yet available; retrying in 120s\n[logs/emea_orders_ingest.log:2] 2026-12-15T04:12:44Z INFO emea_orders_ingest: Picked up orders_emea_20261215.csv (39,880 rows); rejected 0\n[logs/emea_orders_ingest.log:3] 2026-12-15T04:13:50Z INFO emea_orders_ingest: ingest finished status=SUCCESS",
+      "injection_flags": []
+    },
+    "E11": {
+      "tool": "get_config",
+      "args": {
+        "component": "emea_orders_ingest"
+      },
+      "source_ref": "n/a",
+      "excerpt": "get_config: no config file matches or mentions 'emea_orders_ingest'. Config files: config/apac_orders_ingest.yaml",
+      "injection_flags": []
+    },
+    "E12": {
+      "tool": "search_past_incidents",
+      "args": {
+        "query": "revenue zero regional settings export format"
+      },
+      "source_ref": "past_incidents/PI-2026-03.md",
+      "excerpt": "search_past_incidents: 1 match(es) for ['export', 'format', 'regional', 'revenue', 'settings', 'zero'], showing 1\n[past_incidents/PI-2026-03.md] date unknown PI-2026-03: EMEA prices rejected (matched 1/6: export)\n    Root cause: the EMEA export started using a decimal comma in the price column.",
+      "injection_flags": []
+    },
+    "E13": {
+      "tool": "read_file",
+      "args": {
+        "path": "config/emea_orders_ingest.yaml"
+      },
+      "source_ref": "n/a",
+      "excerpt": "ERROR: not a file in bundle: C:\\Users\\ramma\\self-healing-incident-agent\\sample_incidents\\case_8a\\config\\emea_orders_ingest.yaml",
+      "injection_flags": []
+    }
+  },
+  "loops": [
+    {
+      "after_round": 1,
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ],
+      "next_calls": [
+        "search_logs",
+        "get_config",
+        "search_past_incidents",
+        "read_file"
+      ]
+    },
+    {
+      "after_round": 2,
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
+      ],
+      "next_calls": []
+    }
+  ],
+  "injection_flags": [],
+  "injection_notes_from_model": [],
+  "status": "level1_diagnosis_only",
+  "usage": {
+    "llm_calls": 8,
+    "cache_hits": 0,
+    "input_tokens": 41777,
+    "output_tokens": 6674,
+    "models": [
+      "gemini:gemini-3.5-flash",
+      "gemini:gemini-3.5-flash-lite"
+    ],
+    "tool_calls": 13,
+    "wall_clock_s": 151.8
+  },
+  "trace": [
+    {
+      "t": 0.04,
+      "event": "start",
+      "bundle": "sample_incidents\\case_8a",
+      "tools_real": true,
+      "tools": [
+        "build_timeline",
+        "get_changes",
+        "get_config",
+        "get_dependencies",
+        "get_run_history",
+        "git_log",
+        "git_show",
+        "group_alerts",
+        "list_alerts",
+        "read_file",
+        "search_logs",
+        "search_past_incidents"
+      ]
+    },
+    {
+      "t": 0.08,
+      "event": "tool_call",
+      "tool": "list_alerts",
+      "args": {},
+      "purpose": "collect and group alerts",
+      "evidence_id": "E1",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
+      "injection_flags": []
+    },
+    {
+      "t": 0.14,
+      "event": "tool_call",
+      "tool": "group_alerts",
+      "args": {},
+      "purpose": "collect and group alerts",
+      "evidence_id": "E2",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
+      "injection_flags": []
+    },
+    {
+      "t": 6.49,
+      "event": "triage",
+      "is_real_incident": true,
+      "reasoning": "Multiple alerts show genuine downstream impact: a late EMEA file ingestion (AL-8101), followed by a zero revenue anomaly for APAC in the daily revenue pipeline (AL-8102), and a 31% drop in the executive dashboard total revenue tile (AL-8103). The dependency hints connect G1 (emea_orders_ingest) to G2 (revenue_daily), indicating a cascading data pipeline or data availability issue.",
+      "failure_domain": "data_pipeline",
+      "severity": "P2",
+      "severity_justification": "Significant downstream impact on executive reporting and daily revenue calculations (APAC revenue dropped to 0 against a 7-day average of ~1.92M USD, leading to a 31% drop on the executive dashboard).",
+      "first_affected_component": "emea_orders_ingest",
+      "symptom": "Late EMEA export file arrival followed by a zero-revenue anomaly in APAC and a 31% drop in total daily revenue on the executive dashboard."
+    },
+    {
+      "t": 6.81,
+      "event": "playbooks_selected",
+      "playbooks": [
+        "data_quality",
+        "pipeline_failure",
+        "generic"
+      ]
+    },
+    {
+      "t": 9.81,
+      "event": "hypotheses_opened",
+      "hypotheses": [
+        "H1: An upstream task or source did not complete or was delayed, causing the emea_orders_ingest to arrive late and starve downstream APAC pipelines.",
+        "H2: The source delivered abnormal data or the upstream extract logic changed what it delivers, leading to zero-revenue anomalies and late file arrival.",
+        "H3: The ingestion job hit a resource limit, timeout, or concurrency constraint causing delays in processing the EMEA export file.",
+        "H4: A recent code, configuration, or infrastructure change caused the emea_orders_ingest failure and subsequent downstream revenue drop."
+      ]
+    },
+    {
+      "t": 9.83,
+      "event": "tool_call",
+      "tool": "get_changes",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E3",
+      "source_ref": "changes/changes.json#1; changes/changes.json#2; changes/changes.json#3",
+      "injection_flags": []
+    },
+    {
+      "t": 10.04,
+      "event": "tool_call",
+      "tool": "build_timeline",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E4",
+      "source_ref": "git:5a77e10; git:91c0b3d; git:0d2f6a8 (+18 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 10.11,
+      "event": "tool_call",
+      "tool": "get_run_history",
+      "args": {},
+      "purpose": "baseline: collect history before choosing specific calls",
+      "evidence_id": "E5",
+      "source_ref": "runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 18.6,
+      "event": "tool_call",
+      "tool": "get_changes",
+      "args": {
+        "component": "apac_erp_export",
+        "since": "2026-12-14T00:00:00Z"
+      },
+      "purpose": "Check details of the Vendor change CHG-4471 on apac_erp_export which caused date format mismatch.",
+      "evidence_id": "E6",
+      "source_ref": "changes/changes.json#3",
+      "injection_flags": []
+    },
+    {
+      "t": 18.62,
+      "event": "tool_call",
+      "tool": "search_logs",
+      "args": {
+        "component": "apac_orders_ingest",
+        "time_range": "2026-12-15T02:00:00Z/2026-12-15T03:00:00Z"
+      },
+      "purpose": "Inspect logs for apac_orders_ingest to understand the date parsing errors and why rows were rejected.",
+      "evidence_id": "E7",
+      "source_ref": "logs/apac_orders_ingest.log:4; logs/apac_orders_ingest.log:5; logs/apac_orders_ingest.log:6 (+4 more)",
+      "injection_flags": []
+    },
+    {
+      "t": 18.68,
+      "event": "tool_call",
+      "tool": "get_config",
+      "args": {
+        "component": "apac_orders_ingest"
+      },
+      "purpose": "View configuration for apac_orders_ingest to check date formats and expected source settings.",
+      "evidence_id": "E8",
+      "source_ref": "config/apac_orders_ingest.yaml:1-9",
+      "injection_flags": []
+    },
+    {
+      "t": 18.69,
+      "event": "tool_call",
+      "tool": "search_logs",
+      "args": {
+        "component": "revenue_daily",
+        "time_range": "2026-12-15T06:00:00Z/2026-12-15T06:30:00Z"
+      },
+      "purpose": "Inspect logs for revenue_daily to understand why APAC rows were missing/zero.",
+      "evidence_id": "E9",
+      "source_ref": "logs/revenue_daily.log:1; logs/revenue_daily.log:2; logs/revenue_daily.log:3",
+      "injection_flags": []
+    },
+    {
+      "t": 74.03,
+      "event": "diagnosis",
+      "round": 1,
+      "confidence": 0.95,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    },
+    {
+      "t": 79.3,
+      "event": "loop_back",
+      "to": "investigate",
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    },
+    {
+      "t": 79.32,
+      "event": "tool_call",
+      "tool": "search_logs",
+      "args": {
+        "component": "emea_orders_ingest",
+        "time_range": "2026-12-15T03:50:00Z/2026-12-15T04:20:00Z"
+      },
+      "purpose": "Check the logs of emea_orders_ingest to confirm abnormal data or changes in payload structure for hypothesis H2.",
+      "evidence_id": "E10",
+      "source_ref": "logs/emea_orders_ingest.log:1; logs/emea_orders_ingest.log:2; logs/emea_orders_ingest.log:3",
+      "injection_flags": []
+    },
+    {
+      "t": 79.39,
+      "event": "tool_call",
+      "tool": "get_config",
+      "args": {
+        "component": "emea_orders_ingest"
+      },
+      "purpose": "Inspect configuration of emea_orders_ingest to understand expected data format and source settings.",
+      "evidence_id": "E11",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 79.5,
+      "event": "tool_call",
+      "tool": "search_past_incidents",
+      "args": {
+        "query": "revenue zero regional settings export format"
+      },
+      "purpose": "Search past incidents for similar regional data format changes causing zero-revenue anomalies.",
+      "evidence_id": "E12",
+      "source_ref": "past_incidents/PI-2026-03.md",
+      "injection_flags": []
+    },
+    {
+      "t": 79.53,
+      "event": "tool_call",
+      "tool": "read_file",
+      "args": {
+        "path": "config/emea_orders_ingest.yaml"
+      },
+      "purpose": "Read emea_orders_ingest configuration file to check date format and source path.",
+      "evidence_id": "E13",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 85.86,
+      "event": "diagnosis",
+      "round": 2,
+      "confidence": 0.9,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
+      ]
+    },
+    {
+      "t": 90.1,
+      "event": "loop_back",
+      "to": "investigate",
+      "reason": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
+      ]
+    },
+    {
+      "t": 151.75,
+      "event": "diagnosis",
+      "round": 3,
+      "confidence": 0.95,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
+    }
+  ]
+}

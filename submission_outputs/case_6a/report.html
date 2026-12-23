@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident case_6a - approval package</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Incident case_6a</h1>
+    <span class="badge status">PENDING HUMAN DECISION</span>
+    <span class="badge sev-high">Severity: high</span>
+  </div>
+  <p class="muted">Domain: data_pipeline &middot; generated 23 Dec 2026, 14:41 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+</header>
+<main>
+<section aria-label="Summary">
+  <div class="grid">
+    <div class="card">
+      <h2>What broke</h2>
+      <p class="big">Transform job task failure leading to downstream sales data freshness SLA breach and dashboard staleness.</p>
+      <p class="muted">First affected component: transform_job<br>Where: transform_job (infra/transform_job.tf, config/transform_job.yaml)</p>
+    </div>
+    <div class="card">
+      <h2>Why</h2>
+<p class="big">The transform_job container memory limit was right-sized down from 4096Mi to 512Mi in Terraform apply #1904 on 2026-12-08T14:25:30Z. When the Winter Sale campaign launched on 2026-12-09T00:00:00Z bringing 3x normal order volume, transform_job exceeded the 512Mi memory limit and was repeatedly OOMKilled (exit code 137).</p>    </div>
+    <div class="card">
+      <h2>What to change</h2>
+<p class="muted">No recommendation in this package.</p>    </div>
+    <div class="card conf-high">
+      <h2>Confidence</h2>
+      <p class="big">80% (high)</p>
+      <div class="bar"><span style="width:80%"></span></div>
+<p class="muted">Still missing: Full source code of infra/transform_job.tf terraform change beyond commit and timeline logs.</p>    </div>
+  </div>
+</section>
+
+<section aria-label="Details">
+<details><summary>Incident details</summary><div class="body">
+  <p><strong>Signal:</strong> Transform job task failure leading to downstream sales data freshness SLA breach and dashboard staleness.</p>
+  <p><strong>Severity justification:</strong> Freshness SLA breach on sales_summary and outdated daily sales dashboard impacting business operations and reporting.</p>
+<p><strong>Detection:</strong> Multiple alerts indicate a real data pipeline failure. Specifically, the transform_job failed after 2 attempts, leading to a Freshness SLA breach for sales_summary (not refreshed by 05:00 UTC) and downstream stale data in the sales_dashboard.</p>  <p><strong>Blast radius:</strong> none identified</p>
+</div></details>
+
+<details><summary>Timeline (10)</summary><div class="body">
+<table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+<tr><td>2026-12-08T14:25:30Z</td><td>transform_job</td><td>Terraform apply #1904 reduced transform_job container memory limit from 4096Mi to 512Mi.</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-09T00:00:00Z</td><td>transform_job</td><td>Winter Sale campaign launched, increasing order volume.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T02:30:00Z</td><td>transform_job</td><td>raw_ingest pipeline ran successfully, completing at 02:58:40Z.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T03:30:02Z</td><td>transform_job</td><td>transform_job run started.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T03:52:17Z</td><td>transform_job</td><td>transform_job attempt 1 terminated with OOMKilled exit_code=137.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T04:30:03Z</td><td>transform_job</td><td>transform_job retry attempt 2 started.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T04:42:02Z</td><td>transform_job</td><td>transform_job attempt 2 terminated with OOMKilled exit_code=137.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T04:42:10Z</td><td>transform_job</td><td>Alert AL-6102 fired for transform_job failing after 2 attempts.</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-10T05:00:00Z</td><td>transform_job</td><td>Alert AL-6103 fired for sales_summary freshness SLA breach.</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-10T05:05:00Z</td><td>transform_job</td><td>Alert AL-6104 fired for Daily Sales dashboard staleness.</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
+</div></details>
+
+<details><summary>Hypotheses opened and closed (4)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-confirmed">[confirmed]</span> The job hit a timeout, memory limit or concurrency limit.<br>
+  <span class="muted">opened 2026-12-23T14:41:14.679918+00:00, closed 2026-12-23T14:41:14.679918+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Log entries verify transform_job container was terminated due to OOMKilled exit_code=137 when memory reached the 512Mi limit.</p>
+  <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> An upstream task or source did not complete, so downstream stages starved.<br>
+  <span class="muted">opened 2026-12-23T14:41:14.679918+00:00, closed 2026-12-23T14:41:14.679918+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Upstream raw_ingest completed successfully on 2026-12-10T02:58:40Z before transform_job ran.</p>
+  <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A recent code, config or infrastructure change caused the failure.<br>
+  <span class="muted">opened 2026-12-23T14:41:14.679918+00:00, closed 2026-12-23T14:41:14.679918+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Infrastructure change on 2026-12-08T14:25:30Z (Terraform apply #1904) reduced transform_job container memory limit from 4096Mi to 512Mi.</p>
+  <p><strong>H4</strong> <span class="st-confirmed">[confirmed]</span> Unexpected source data triggered the failure.<br>
+  <span class="muted">opened 2026-12-23T14:41:14.679918+00:00, closed 2026-12-23T14:41:14.679918+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Marketing Winter Sale campaign launched on 2026-12-09T00:00:00Z increased order volume (~3x), driving higher memory consumption during transform_job processing.</p>
+</div></details>
+
+<details><summary>Root cause and causal chain</summary><div class="body">
+  <p><strong>Symptom:</strong> Transform job task failure leading to downstream sales data freshness SLA breach and dashboard staleness.</p>
+  <p><strong>Cause:</strong> The transform_job container memory limit was right-sized down from 4096Mi to 512Mi in Terraform apply #1904 on 2026-12-08T14:25:30Z. When the Winter Sale campaign launched on 2026-12-09T00:00:00Z bringing 3x normal order volume, transform_job exceeded the 512Mi memory limit and was repeatedly OOMKilled (exit code 137).</p>
+  <p><strong>Where:</strong> transform_job (infra/transform_job.tf, config/transform_job.yaml)</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>Transform job container memory limit was reduced to 512Mi in configuration/infrastructure.</li><li>Marketing launched the Winter Sale campaign on 2026-12-09T00:00:00Z, which tripled normal order volume and increased memory load for transform_job.</li><li>During execution on 2026-12-10, transform_job exceeded 512Mi memory usage and was OOMKilled.</li><li>Both attempts failed, skipping downstream tasks and breaching the sales_summary freshness SLA.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>Transform job container memory limit was reduced to 512Mi in configuration/infrastructure. (<a class="ev" href="#ev-E8">E8</a>)<pre>   3|   memory_limit: 512Mi</pre></li><li>Marketing launched the Winter Sale campaign on 2026-12-09T00:00:00Z, which tripled normal order volume and increased memory load for transform_job. (<a class="ev" href="#ev-E4">E4</a>)<pre>[changes/changes.json#4] 2026-12-09T00:00:00Z change marketing: Winter Sale campaign launched; marketing expects roughly 3x normal order volume</pre></li><li>During execution on 2026-12-10, transform_job exceeded 512Mi memory usage and was OOMKilled. (<a class="ev" href="#ev-E4">E4</a> <a class="ev" href="#ev-E6">E6</a>)<pre>[logs/transform_job.log:13] 2026-12-10T03:52:17Z log transform_job ERROR: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi</pre></li><li>Both attempts failed, skipping downstream tasks and breaching the sales_summary freshness SLA. (<a class="ev" href="#ev-E1">E1</a>)<pre>[alerts/alerts.json#2] 2026-12-10T04:42:10Z ERROR transform_job (id=AL-6102): Task failed after 2 attempts</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>Full source code of infra/transform_job.tf terraform change beyond commit and timeline logs.</li></ul></div></details>
+
+<details><summary>Evidence (8)</summary><div class="body">
+  <div id="ev-E1">
+    <p><strong>E1</strong> &middot; list_alerts &middot;
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T14:39:39Z</span>
+</p>
+    <pre>list_alerts: 4 alert(s)
+[alerts/alerts.json#1] 2026-12-10T02:05:00Z WARNING inventory_sync (id=AL-6101): Sync latency above 120s for 10 minutes
+[alerts/alerts.json#2] 2026-12-10T04:42:10Z ERROR transform_job (id=AL-6102): Task failed after 2 attempts
+[alerts/alerts.json#3] 2026-12-10T05:00:00Z ERROR sales_summary (id=AL-6103): Freshness SLA breach: sales_summary was not refreshed by 05:00 UTC (last update 2026-12-09T03:41:06Z)
+[alerts/alerts.json#4] 2026-12-10T05:05:00Z WARNING sales_dashboard (id=AL-6104): Daily Sales dashboard is showing data that is one day old</pre>
+  </div>
+  <div id="ev-E2">
+    <p><strong>E2</strong> &middot; group_alerts &middot;
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T14:39:39Z</span>
+</p>
+    <pre>group_alerts: 4 alert(s) -&gt; 2 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
+G1: 1 alert(s), 2026-12-10T02:05:00Z .. 2026-12-10T02:05:00Z, max severity WARNING
+  components (first seen order): inventory_sync
+  earliest component: inventory_sync
+  - [alerts/alerts.json#1] 2026-12-10T02:05:00Z WARNING inventory_sync (id=AL-6101): Sync latency above 120s for 10 minutes
+G2: 3 alert(s), 2026-12-10T04:42:10Z .. 2026-12-10T05:05:00Z, max severity ERROR
+  components (first seen order): transform_job, sales_summary, sales_dashboard
+  earliest component: transform_job | most upstream per dependency map: transform_job
+  - [alerts/alerts.json#2] 2026-12-10T04:42:10Z ERROR transform_job (id=AL-6102): Task failed after 2 attempts
+  - [alerts/alerts.json#3] 2026-12-10T05:00:00Z ERROR sales_summary (id=AL-6103): Freshness SLA breach: sales_summary was not refreshed by 05:00 UTC (last update 2026-12-09T03:41:06Z)
+  - [alerts/alerts.json#4] 2026-12-10T05:05:00Z WARNING sales_dashboard (id=AL-6104): Daily Sales dashboard is showing data that is one day old</pre>
+  </div>
+  <div id="ev-E3">
+    <p><strong>E3</strong> &middot; get_changes &middot;
+<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-23T14:39:58Z</span>
+</p>
+    <pre>get_changes: 5 change(s)
+[changes/changes.json#1] 2026-12-05T10:15:00Z orchestrator: Airflow patch upgrade 2.9.1 -&gt; 2.9.2
+[changes/changes.json#2] 2026-12-07T09:00:00Z inventory_sync: inventory_sync v2.1.0 released
+[changes/changes.json#3] 2026-12-08T14:25:30Z transform_job: Terraform apply #1904: transform_job container memory_limit 4096Mi -&gt; 512Mi (cost optimisation, PR #212 by [REDACTED:EMAIL])
+[changes/changes.json#4] 2026-12-09T00:00:00Z marketing: Winter Sale campaign launched; marketing expects roughly 3x normal order volume
+[changes/changes.json#5] 2026-12-09T10:00:00Z sales_dashboard: Looker dashboard &#39;Daily Sales&#39; v14 (colour palette change only)</pre>
+  </div>
+  <div id="ev-E4">
+    <p><strong>E4</strong> &middot; build_timeline &middot;
+<code>git:0f1d2b3; changes/changes.json#1; git:c47a0e8 (+27 more)</code>    &middot; <span class="muted">2026-12-23T14:39:58Z</span>
+</p>
+    <pre>build_timeline: 30 event(s) (commit=4, change=5, run=8, log=9, alert=4)
+[git:0f1d2b3] 2026-12-04T11:00:00Z commit: Karthik Rao: raw_ingest: bump retry count to 5 (files: ingest/raw_ingest.yaml)
+[changes/changes.json#1] 2026-12-05T10:15:00Z change orchestrator: Airflow patch upgrade 2.9.1 -&gt; 2.9.2
+[git:c47a0e8] 2026-12-07T08:20:00Z commit: Meera Nair: docs: update on-call runbook (files: docs/runbook.md)
+[changes/changes.json#2] 2026-12-07T09:00:00Z change inventory_sync: inventory_sync v2.1.0 released
+[runs/pipeline_runs.json#1] 2026-12-08T02:30:00Z run raw_ingest: status=SUCCESS run_id=ing-20261208 end=2026-12-08T02:58:10Z
+[runs/pipeline_runs.json#2] 2026-12-08T03:30:02Z run transform_job: status=SUCCESS run_id=run-20261208-0330 end=2026-12-08T03:41:12Z
+[git:a1f3c92] 2026-12-08T13:58:00Z commit: Karthik Rao: cost: right-size transform_job memory (4096Mi -&gt; 512Mi) based on 7-day average usage (PR #212) (files: infra/transform_job.tf)
+[changes/changes.json#3] 2026-12-08T14:25:30Z change transform_job: Terraform apply #1904: transform_job container memory_limit 4096Mi -&gt; 512Mi (cost optimisation, PR #212 by [REDACTED:EMAIL])
+[changes/changes.json#4] 2026-12-09T00:00:00Z change marketing: Winter Sale campaign launched; marketing expects roughly 3x normal order volume
+[runs/pipeline_runs.json#3] 2026-12-09T02:30:00Z run raw_ingest: status=SUCCESS run_id=ing-20261209 end=2026-12-09T02:58:12Z
+[runs/pipeline_runs.json#4] 2026-12-09T03:30:01Z run transform_job: status=SUCCESS run_id=run-20261209-0330 end=2026-12-09T03:41:06Z
+[logs/transform_job.log:7] 2026-12-09T03:38:44Z log transform_job WARNING: Memory usage 436Mi of 512Mi (85%)
+[git:5be09d1] 2026-12-09T09:40:00Z commit: Meera Nair: dashboard: change colour palette for Daily Sales (files: dashboards/daily_sales.lkml)
+[changes/changes.json#5] 2026-12-09T10:00:00Z change sales_dashboard: Looker dashboard &#39;Daily Sales&#39; v14 (colour palette change only)
+[runs/pipeline_runs.json#8] 2026-12-10T01:45:00Z run inventory_sync: status=SUCCESS run_id=inv-20261210 end=2026-12-10T02:12:00Z
+[logs/inventory_sync.log:1] 2026-12-10T01:50:00Z log inventory_sync WARNING: Upstream warehouse API latency 140s
+[alerts/alerts.json#1] 2026-12-10T02:05:00Z alert inventory_sync WARNING: Sync latency above 120s for 10 minutes
+[logs/orchestrator.log:1] 2026-12-10T02:05:00Z log orchestrator WARNING: Pool &#39;default&#39; slots 90% used
+[runs/pipeline_runs.json#5] 2026-12-10T02:30:00Z run raw_ingest: status=SUCCESS run_id=ing-20261210 end=2026-12-10T02:58:40Z
+[runs/pipeline_runs.json#6] 2026-12-10T03:30:02Z run transform_job ERROR: status=FAILED run_id=run-20261210-0330 end=2026-12-10T03:52:17Z
+[logs/transform_job.log:12] 2026-12-10T03:44:51Z log transform_job WARNING: Memory usage 487Mi of 512Mi (95%)
+[logs/transform_job.log:13] 2026-12-10T03:52:17Z log transform_job ERROR: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi
+[logs/orchestrator.log:3] 2026-12-10T03:52:19Z log orchestrator WARNING: Task transform_job attempt 1 failed (exit_code=137); retrying in 30m
+[runs/pipeline_runs.json#7] 2026-12-10T04:30:03Z run transform_job ERROR: status=FAILED run_id=run-20261210-0330 end=2026-12-10T04:42:02Z
+[logs/transform_job.log:16] 2026-12-10T04:41:55Z log transform_job WARNING: Memory usage 509Mi of 512Mi (99%)
+[logs/transform_job.log:17] 2026-12-10T04:42:02Z log transform_job ERROR: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi
+[logs/orchestrator.log:4] 2026-12-10T04:42:05Z log orchestrator ERROR: Task transform_job failed after 2 attempts; downstream task publish_sales_summary skipped (upstream_failed)
+[alerts/alerts.json#2] 2026-12-10T04:42:10Z alert transform_job ERROR: Task failed after 2 attempts
+[alerts/alerts.json#3] 2026-12-10T05:00:00Z alert sales_summary ERROR: Freshness SLA breach: sales_summary was not refreshed by 05:00 UTC (last update 2026-12-09T03:41:06Z)
+[alerts/alerts.json#4] 2026-12-10T05:05:00Z alert sales_dashboard WARNING: Daily Sales dashboard is showing data that is o</pre>
+  </div>
+  <div id="ev-E5">
+    <p><strong>E5</strong> &middot; get_run_history &middot;
+<code>runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+5 more)</code>    &middot; <span class="muted">2026-12-23T14:39:59Z</span>
+</p>
+    <pre>get_run_history: 8 run(s) across 3 pipeline(s)
+  raw_ingest: 3 runs (success=3, failed=0) | last success: 2026-12-10T02:30:00Z
+  transform_job: 4 runs (success=2, failed=2) | last success: 2026-12-09T03:30:01Z | failing streak at end: 2 run(s), first failing run 2026-12-10T03:30:02Z
+  inventory_sync: 1 runs (success=1, failed=0) | last success: 2026-12-10T01:45:00Z
+latest 8 run(s):
+[runs/pipeline_runs.json#1] 2026-12-08T02:30:00Z raw_ingest status=SUCCESS run_id=ing-20261208 end=2026-12-08T02:58:10Z
+[runs/pipeline_runs.json#2] 2026-12-08T03:30:02Z transform_job status=SUCCESS run_id=run-20261208-0330 end=2026-12-08T03:41:12Z
+[runs/pipeline_runs.json#3] 2026-12-09T02:30:00Z raw_ingest status=SUCCESS run_id=ing-20261209 end=2026-12-09T02:58:12Z
+[runs/pipeline_runs.json#4] 2026-12-09T03:30:01Z transform_job status=SUCCESS run_id=run-20261209-0330 end=2026-12-09T03:41:06Z
+[runs/pipeline_runs.json#8] 2026-12-10T01:45:00Z inventory_sync status=SUCCESS run_id=inv-20261210 end=2026-12-10T02:12:00Z
+[runs/pipeline_runs.json#5] 2026-12-10T02:30:00Z raw_ingest status=SUCCESS run_id=ing-20261210 end=2026-12-10T02:58:40Z
+[runs/pipeline_runs.json#6] 2026-12-10T03:30:02Z transform_job status=FAILED run_id=run-20261210-0330 end=2026-12-10T03:52:17Z
+[runs/pipeline_runs.json#7] 2026-12-10T04:30:03Z transform_job status=FAILED run_id=run-20261210-0330 end=2026-12-10T04:42:02Z</pre>
+  </div>
+  <div id="ev-E6">
+    <p><strong>E6</strong> &middot; search_logs &middot;
+<code>logs/transform_job.log:12; logs/transform_job.log:13; logs/transform_job.log:16 (+1 more)</code>    &middot; <span class="muted">2026-12-23T14:40:10Z</span>
+</p>
+    <pre>search_logs: 4 match(es) | by severity: WARNING=2, ERROR=2 | by component: transform_job=4 | component=&#39;transform_job&#39; time_range=&#39;2026-12-10T03:00:00Z/2026-12-10T05:00:00Z&#39; severity=&#39;WARNING&#39;
+[logs/transform_job.log:12] 2026-12-10T03:44:51Z WARNING transform_job: Memory usage 487Mi of 512Mi (95%)
+[logs/transform_job.log:13] 2026-12-10T03:52:17Z ERROR transform_job: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi
+[logs/transform_job.log:16] 2026-12-10T04:41:55Z WARNING transform_job: Memory usage 509Mi of 512Mi (99%)
+[logs/transform_job.log:17] 2026-12-10T04:42:02Z ERROR transform_job: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi</pre>
+  </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; get_config &middot;
+<code>config/transform_job.yaml</code>    &middot; <span class="muted">2026-12-23T14:40:11Z</span>
+</p>
+    <pre>get_config: 1 config file(s)
+  config/transform_job.yaml (189 bytes)</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; read_file &middot;
+<code>config/transform_job.yaml:1-8</code>    &middot; <span class="muted">2026-12-23T14:40:31Z</span>
+</p>
+    <pre>read_file: config/transform_job.yaml lines 1-8 of 8
+   1| transform_job:
+   2|   schedule: &#34;30 3 * * *&#34;
+   3|   memory_limit: 512Mi
+   4|   cpu: 2
+   5|   max_attempts: 2
+   6|   retry_delay_minutes: 30
+   7|   input_table: raw.orders
+   8|   output_table: analytics.sales_summary</pre>
+  </div>
+</div></details>
+
+
+<details><summary>Usage declaration</summary><div class="body">
+  <p>Input tokens: 31658 &middot; Output tokens: 4458 &middot; Tool calls: 8 &middot; Wall clock: 95.36 s</p>
+  <p>Models: gemini:gemini-3.5-flash api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
+</div></details>
+
+<details open><summary>Decision (display only)</summary><div class="body">
+  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+  <div class="buttons">
+    <button type="button" disabled>Approve</button>
+    <button type="button" disabled>Reject</button>
+    <button type="button" disabled>Request more investigation</button>
+  </div>
+</div></details>
+</section>
+</main>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (17 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+</body>
+</html>

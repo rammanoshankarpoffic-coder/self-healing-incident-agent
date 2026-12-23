@@ -1,0 +1,17 @@
+{
+  "models": [
+    {
+      "name": "unknown",
+      "version": "api",
+      "calls": "1",
+      "input_tokens": "0",
+      "output_tokens": "0"
+    }
+  ],
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "tool_calls": 11,
+  "wall_clock_seconds": 0.7,
+  "external_services": [],
+  "seed": 42
+}

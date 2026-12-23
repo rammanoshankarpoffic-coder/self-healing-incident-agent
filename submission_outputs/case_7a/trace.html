@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace - case_7a</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reasoning trace: case_7a</h1>
+  <p class="muted">21 events. Secrets and personal data are masked. <a href="report.html">Back to report</a></p>
+  <p><span class="badge">event: 21</span> </p>
+</header>
+<main>
+<details><summary>#1 &middot; event <span class="muted">2026-12-23T14:41:17.010409+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.04,
+  &#34;event&#34;: &#34;start&#34;,
+  &#34;bundle&#34;: &#34;sample_incidents\\case_7a&#34;,
+  &#34;tools_real&#34;: true,
+  &#34;tools&#34;: [
+    &#34;build_timeline&#34;,
+    &#34;get_changes&#34;,
+    &#34;get_config&#34;,
+    &#34;get_dependencies&#34;,
+    &#34;get_run_history&#34;,
+    &#34;git_log&#34;,
+    &#34;git_show&#34;,
+    &#34;group_alerts&#34;,
+    &#34;list_alerts&#34;,
+    &#34;read_file&#34;,
+    &#34;search_logs&#34;,
+    &#34;search_past_incidents&#34;
+  ]
+}</pre></div></details>
+<details><summary>#2 &middot; event &middot; list_alerts <span class="muted">2026-12-23T14:41:17.030033+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.06,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;list_alerts&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;collect and group alerts&#34;,
+  &#34;evidence_id&#34;: &#34;E1&#34;,
+  &#34;source_ref&#34;: &#34;alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#3 &middot; event &middot; group_alerts <span class="muted">2026-12-23T14:41:17.049129+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.08,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;group_alerts&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;collect and group alerts&#34;,
+  &#34;evidence_id&#34;: &#34;E2&#34;,
+  &#34;source_ref&#34;: &#34;alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#4 &middot; event <span class="muted">2026-12-23T14:41:22.797555+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 5.83,
+  &#34;event&#34;: &#34;triage&#34;,
+  &#34;is_real_incident&#34;: true,
+  &#34;reasoning&#34;: &#34;Data quality check failed for enriched_shipments with a carrier_status null rate of 41.2% (exceeding the 5% threshold), which subsequently caused the delivery_dashboard to show &#39;unknown&#39; status for 41% of shipments. There is also an upstream BigQuery high slot utilization alert at 85%.&#34;,
+  &#34;failure_domain&#34;: &#34;data_quality&#34;,
+  &#34;severity&#34;: &#34;P2&#34;,
+  &#34;severity_justification&#34;: &#34;Affects core shipment tracking data quality and user-facing dashboards (41% of shipments show unknown status), impacting end-user visibility and business operations.&#34;,
+  &#34;first_affected_component&#34;: &#34;warehouse_bq&#34;,
+  &#34;symptom&#34;: &#34;Data quality check failed: carrier_status null rate 41.2% and delivery status tile shows &#39;unknown&#39; for 41% of shipments&#34;
+}</pre></div></details>
+<details><summary>#5 &middot; event <span class="muted">2026-12-23T14:41:22.930678+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 5.96,
+  &#34;event&#34;: &#34;playbooks_selected&#34;,
+  &#34;playbooks&#34;: [
+    &#34;api_dependency&#34;,
+    &#34;gcp_service&#34;,
+    &#34;generic&#34;
+  ]
+}</pre></div></details>
+<details><summary>#6 &middot; event <span class="muted">2026-12-23T14:41:27.713416+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 10.75,
+  &#34;event&#34;: &#34;hypotheses_opened&#34;,
+  &#34;hypotheses&#34;: [
+    &#34;H1: An upstream dependency failed or produced bad output, leading to a high null rate in carrier_status and &#39;unknown&#39; delivery status.&#34;,
+    &#34;H2: Unexpected source data triggered the failure, resulting in 41.2% null values for carrier_status.&#34;,
+    &#34;H3: A recent code, config, or transformation pipeline change caused the parsing or mapping failure for carrier and delivery statuses.&#34;
+  ]
+}</pre></div></details>
+<details><summary>#7 &middot; event &middot; get_changes <span class="muted">2026-12-23T14:41:27.733991+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 10.77,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_changes&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E3&#34;,
+  &#34;source_ref&#34;: &#34;changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+1 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#8 &middot; event &middot; build_timeline <span class="muted">2026-12-23T14:41:27.876581+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 10.91,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;build_timeline&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E4&#34;,
+  &#34;source_ref&#34;: &#34;git:c21d9aa; git:7bd02f4; git:3be5f10 (+18 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#9 &middot; event &middot; get_run_history <span class="muted">2026-12-23T14:41:27.913573+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 10.95,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_run_history&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E5&#34;,
+  &#34;source_ref&#34;: &#34;runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#10 &middot; event &middot; search_logs <span class="muted">2026-12-23T14:41:36.488358+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 19.52,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;search_logs&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;shipment_enricher&#34;,
+    &#34;severity&#34;: &#34;WARNING&#34;
+  },
+  &#34;purpose&#34;: &#34;Check shipment_enricher logs for 429 rate limit errors and carrier_status nulls leading up to the 08:15 DQ failure.&#34;,
+  &#34;evidence_id&#34;: &#34;E6&#34;,
+  &#34;source_ref&#34;: &#34;logs/shipment_enricher.log:6; logs/shipment_enricher.log:7; logs/shipment_enricher.log:8 (+1 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#11 &middot; event &middot; get_dependencies <span class="muted">2026-12-23T14:41:36.492353+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 19.53,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_dependencies&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;&#34;,
+  &#34;evidence_id&#34;: &#34;E7&#34;,
+  &#34;source_ref&#34;: &#34;n/a&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#12 &middot; event &middot; search_logs <span class="muted">2026-12-23T14:41:36.509372+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 19.53,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;search_logs&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;enriched_shipments&#34;
+  },
+  &#34;purpose&#34;: &#34;Inspect enriched_shipments logs to understand why the carrier_status null rate reached 41.2%.&#34;,
+  &#34;evidence_id&#34;: &#34;E8&#34;,
+  &#34;source_ref&#34;: &#34;logs/enriched_shipments.log:1; logs/enriched_shipments.log:2&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#13 &middot; event <span class="muted">2026-12-23T14:41:44.064554+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 27.1,
+  &#34;event&#34;: &#34;diagnosis&#34;,
+  &#34;round&#34;: 1,
+  &#34;confidence&#34;: 0.95,
+  &#34;problems&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#14 &middot; event <span class="muted">2026-12-23T14:41:46.814335+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 29.85,
+  &#34;event&#34;: &#34;loop_back&#34;,
+  &#34;to&#34;: &#34;investigate&#34;,
+  &#34;reason&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#15 &middot; event &middot; get_dependencies <span class="muted">2026-12-23T14:41:46.835331+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 29.87,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_dependencies&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;warehouse_bq&#34;
+  },
+  &#34;purpose&#34;: &#34;Check upstream and downstream dependencies for warehouse_bq to trace the flow of null carrier status and data quality failures.&#34;,
+  &#34;evidence_id&#34;: &#34;E9&#34;,
+  &#34;source_ref&#34;: &#34;dependencies.yaml&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#16 &middot; event <span class="muted">2026-12-23T14:42:31.994645+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 75.03,
+  &#34;event&#34;: &#34;diagnosis&#34;,
+  &#34;round&#34;: 2,
+  &#34;confidence&#34;: 0.85,
+  &#34;problems&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.85)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#17 &middot; event <span class="muted">2026-12-23T14:42:31.998668+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 75.03,
+  &#34;event&#34;: &#34;loop_back&#34;,
+  &#34;to&#34;: &#34;investigate&#34;,
+  &#34;reason&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.85)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#18 &middot; event &middot; read_file <span class="muted">2026-12-23T14:42:32.023676+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 75.06,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;read_file&#34;,
+  &#34;args&#34;: {
+    &#34;path&#34;: &#34;config/shipment_enricher.yaml&#34;
+  },
+  &#34;purpose&#34;: &#34;Verify exact worker pool and carrier API rate limiting / retry configuration parameters.&#34;,
+  &#34;evidence_id&#34;: &#34;E10&#34;,
+  &#34;source_ref&#34;: &#34;config/shipment_enricher.yaml:1-7&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#19 &middot; event &middot; read_file <span class="muted">2026-12-23T14:42:32.037235+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 75.07,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;read_file&#34;,
+  &#34;args&#34;: {
+    &#34;path&#34;: &#34;shipment_enricher/client.py&#34;
+  },
+  &#34;purpose&#34;: &#34;Check the exact implementation of HTTP 429 handling and error fallback behavior that allows NULL carrier_status.&#34;,
+  &#34;evidence_id&#34;: &#34;E11&#34;,
+  &#34;source_ref&#34;: &#34;n/a&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#20 &middot; event &middot; get_dependencies <span class="muted">2026-12-23T14:42:32.045228+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 75.08,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_dependencies&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;enriched_shipments&#34;
+  },
+  &#34;purpose&#34;: &#34;Verify downstream components dependent on enriched_shipments.&#34;,
+  &#34;evidence_id&#34;: &#34;E12&#34;,
+  &#34;source_ref&#34;: &#34;dependencies.yaml&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#21 &middot; event <span class="muted">2026-12-23T14:43:28.590916+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 131.62,
+  &#34;event&#34;: &#34;diagnosis&#34;,
+  &#34;round&#34;: 3,
+  &#34;confidence&#34;: 0.95,
+  &#34;problems&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+</main>
+</body>
+</html>

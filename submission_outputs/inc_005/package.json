@@ -1,0 +1,224 @@
+{
+  "status": "pending_human_decision",
+  "incident": {
+    "incident_id": "inc_005_service_account_403",
+    "signal_summary": "Data freshness SLA breach and missing data on product dashboard",
+    "is_real_incident": true,
+    "detection_rationale": "The incident involves a critical failure in the data pipeline where the 'ingest_events' job failed (G1), leading to a downstream freshness SLA breach in 'mart_engagement' (G3) and ultimately causing a lack of data on the 'product_dashboard' (G3). The dependency link between G1 and G3 confirms the root cause is the ingestion failure.",
+    "related_alert_ids": [],
+    "failure_domain": "data_pipeline",
+    "severity": {
+      "level": "critical",
+      "justification": "The incident has resulted in a critical dashboard outage (product_dashboard) and a breach of freshness SLAs, directly impacting business reporting capabilities.",
+      "sla_breached": null
+    },
+    "first_affected_component": "ingest_events",
+    "blast_radius": []
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-12-09T19:40:00Z",
+      "component": "ingest_events",
+      "description": "Commit 5dc886a rotates service account to sa-ingest-v2",
+      "evidence_ids": [
+        "E4"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T01:00:02Z",
+      "component": "ingest_events",
+      "description": "Ingest_events job fails with 403 Forbidden",
+      "evidence_ids": [
+        "E4"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T06:00:00Z",
+      "component": "ingest_events",
+      "description": "Mart_engagement alerts on freshness SLA breach",
+      "evidence_ids": [
+        "E4"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "An upstream dependency failed or produced bad output, leading to missing data in ingest_events and dashboard freshness breaches.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:44:47.968684+00:00",
+      "closed_at": "2026-12-23T08:44:47.968684+00:00",
+      "rationale": "The failure is internal to the ingest_events pipeline due to a configuration change, not an upstream dependency failure."
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "A recent code, config or infrastructure change caused the ingestion failure on ingest_events.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:44:47.968684+00:00",
+      "closed_at": "2026-12-23T08:44:47.968684+00:00",
+      "rationale": "A service account rotation (SEC-212) failed to grant the new service account necessary GCS permissions, causing 403 errors."
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "The source delivered abnormal data (volume, nulls, format) with no code change, breaking the ingestion pipeline.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:44:47.968684+00:00",
+      "closed_at": "2026-12-23T08:44:47.968684+00:00",
+      "rationale": "The source data is accessible, but the pipeline lacks the permissions to read it due to the service account change."
+    },
+    {
+      "hypothesis_id": "H4",
+      "statement": "A resource limit, permission, quota or external service problem occurred during data ingestion.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-23T08:44:47.968684+00:00",
+      "closed_at": "2026-12-23T08:44:47.968684+00:00",
+      "rationale": "The new service account sa-ingest-v2 lacks the required storage.objects.get permission on the GCS bucket."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "tool_call_id": "tc-0001",
+      "tool": "list_alerts",
+      "source_ref": "alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)",
+      "excerpt": "list_alerts: 4 alert(s)\n[alerts/alerts.yaml#1] 2026-12-10T01:12:00Z ERROR ingest_events (id=a-5001): job exited with code 1 after retries\n[alerts/alerts.yaml#2] 2026-12-10T01:30:00Z WARNING metrics_agent (id=a-5004): statsd endpoint timeouts (ignored by job)\n[alerts/alerts.yaml#3] 2026-12-10T06:00:00Z ERROR mart_engagement (id=a-5002): freshness SLA breach, no new partition for 2026-12-09\n[alerts/alerts.yaml#4] 2026-12-10T06:20:00Z CRITICAL product_dashboard (id=a-5003): No data for yesterday on Engagement overview",
+      "timestamp": "2026-12-23T08:43:27Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E2",
+      "tool_call_id": "tc-0002",
+      "tool": "group_alerts",
+      "source_ref": "alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)",
+      "excerpt": "group_alerts: 4 alert(s) -> 3 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 1 alert(s), 2026-12-10T01:12:00Z .. 2026-12-10T01:12:00Z, max severity ERROR\n  components (first seen order): ingest_events\n  earliest component: ingest_events\n  - [alerts/alerts.yaml#1] 2026-12-10T01:12:00Z ERROR ingest_events (id=a-5001): job exited with code 1 after retries\nG2: 1 alert(s), 2026-12-10T01:30:00Z .. 2026-12-10T01:30:00Z, max severity WARNING\n  components (first seen order): metrics_agent\n  earliest component: metrics_agent\n  - [alerts/alerts.yaml#2] 2026-12-10T01:30:00Z WARNING metrics_agent (id=a-5004): statsd endpoint timeouts (ignored by job)\nG3: 2 alert(s), 2026-12-10T06:00:00Z .. 2026-12-10T06:20:00Z, max severity CRITICAL\n  components (first seen order): mart_engagement, product_dashboard\n  earliest component: mart_engagement | most upstream per dependency map: mart_engagement\n  - [alerts/alerts.yaml#3] 2026-12-10T06:00:00Z ERROR mart_engagement (id=a-5002): freshness SLA breach, no new partition for 2026-12-09\n  - [alerts/alerts.yaml#4] 2026-12-10T06:20:00Z CRITICAL product_dashboard (id=a-5003): No data for yesterday on Engagement overview\ndependency hints between groups:\n  G1 -> G3: ingest_events is upstream of mart_engagement (possible cause/effect)",
+      "timestamp": "2026-12-23T08:43:27Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E3",
+      "tool_call_id": "tc-0003",
+      "tool": "get_changes",
+      "source_ref": "changes/changes.yaml#1; changes/changes.yaml#2",
+      "excerpt": "get_changes: 2 change(s)\n[changes/changes.yaml#1] 2026-12-07T15:00:00Z metrics_agent (id=NET-77): moved statsd host to new subnet\n[changes/changes.yaml#2] 2026-12-09T20:05:00Z ingest_events (id=SEC-212): rotate ingest service account; ingest_events now runs as sa-ingest-v2 (old key revoked)",
+      "timestamp": "2026-12-23T08:43:51Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E4",
+      "tool_call_id": "tc-0004",
+      "tool": "build_timeline",
+      "source_ref": "git:141f52d; changes/changes.yaml#1; runs/runs.json#1 (+15 more)",
+      "excerpt": "build_timeline: 18 event(s) (commit=2, change=2, run=3, log=7, alert=4)\n[git:141f52d] 2026-12-07T14:30:00Z commit: net-ops: move statsd to new subnet (files: network.tfvars)\n[changes/changes.yaml#1] 2026-12-07T15:00:00Z change metrics_agent: moved statsd host to new subnet\n[runs/runs.json#1] 2026-12-09T01:00:02Z run ingest_events: status=success run_id=ie-1209 rows=2204110\n[git:5dc886a] 2026-12-09T19:40:00Z commit: sec-team: SEC-212: rotate ingest service account to sa-ingest-v2 (files: iam.tf, ingest_events.yaml)\n[changes/changes.yaml#2] 2026-12-09T20:05:00Z change ingest_events: rotate ingest service account; ingest_events now runs as sa-ingest-v2 (old key revoked)\n[runs/runs.json#2] 2026-12-10T01:00:02Z run ingest_events ERROR: status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz\n[logs/ingest_events.log:29] 2026-12-10T01:00:03Z log ingest_events WARNING: timeout contacting statsd:8125 (metrics disabled for this run)\n[logs/metrics_agent.log:2] 2026-12-10T01:00:03Z log metrics_agent WARNING: statsd:8125 connection timed out\n[logs/ingest_events.log:31] 2026-12-10T01:00:05Z log ingest_events WARNING: 403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object. partner-drop/ev…\n[logs/ingest_events.log:32] 2026-12-10T01:04:05Z log ingest_events WARNING: 403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access (retry 2/3)\n[logs/ingest_events.log:33] 2026-12-10T01:08:05Z log ingest_events WARNING: 403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access (retry 3/3)\n[alerts/alerts.yaml#1] 2026-12-10T01:12:00Z alert ingest_events ERROR: job exited with code 1 after retries\n[logs/ingest_events.log:34] 2026-12-10T01:12:05Z log ingest_events ERROR: giving up reading gs://partner-drop/events/2026-12-09.jsonl.gz; exit code 1\n[alerts/alerts.yaml#2] 2026-12-10T01:30:00Z alert metrics_agent WARNING: statsd endpoint timeouts (ignored by job)\n[logs/metrics_agent.log:5] 2026-12-10T01:30:00Z log metrics_agent WARNING: statsd:8125 connection timed out\n[runs/runs.json#3] 2026-12-10T02:00:05Z run sessionize: status=skipped run_id=ss-1210\n[alerts/alerts.yaml#3] 2026-12-10T06:00:00Z alert mart_engagement ERROR: freshness SLA breach, no new partition for 2026-12-09\n[alerts/alerts.yaml#4] 2026-12-10T06:20:00Z alert product_dashboard CRITICAL: No data for yesterday on Engagement overview",
+      "timestamp": "2026-12-23T08:43:51Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E5",
+      "tool_call_id": "tc-0005",
+      "tool": "get_run_history",
+      "source_ref": "runs/runs.json#1; runs/runs.json#2; runs/runs.json#3",
+      "excerpt": "get_run_history: 3 run(s) across 2 pipeline(s)\n  ingest_events: 2 runs (success=1, failed=1) | last success: 2026-12-09T01:00:02Z | failing streak at end: 1 run(s), first failing run 2026-12-10T01:00:02Z\n  sessionize: 1 runs (success=0, failed=0) | no successful run in bundle\nlatest 3 run(s):\n[runs/runs.json#1] 2026-12-09T01:00:02Z ingest_events status=success run_id=ie-1209 rows=2204110\n[runs/runs.json#2] 2026-12-10T01:00:02Z ingest_events status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz\n[runs/runs.json#3] 2026-12-10T02:00:05Z sessionize status=skipped run_id=ss-1210",
+      "timestamp": "2026-12-23T08:43:51Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E6",
+      "tool_call_id": "tc-0006",
+      "tool": "git_show",
+      "source_ref": "git:5dc886a",
+      "excerpt": "commit 5dc886aaa85c24ed04fa24dc8b26a826397f8020\nAuthor: sec-team\nDate:   2026-12-09T19:40:00Z\n\n    SEC-212: rotate ingest service account to sa-ingest-v2\n\nFiles changed (2): iam.tf, ingest_events.yaml\n\n--- iam.tf\n@@ -10,6 +10,7 @@ resource \"google_bigquery_dataset_iam_member\" \"raw_editor\" {\n   member = \"serviceAccount:sa-ingest@analytics-prod.iam.gserviceaccount.com\"\n+  # new account\n+  member2 = \"serviceAccount:sa-ingest-v2@analytics-prod.iam.gserviceaccount.com\"\n\n--- ingest_events.yaml\n-service_account: sa-ingest@analytics-prod.iam.gserviceaccount.com\n+service_account: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com",
+      "timestamp": "2026-12-23T08:43:53Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E7",
+      "tool_call_id": "tc-0007",
+      "tool": "read_file",
+      "source_ref": "n/a",
+      "excerpt": "ERROR: not a file in bundle: C:\\Users\\ramma\\self-healing-incident-agent\\sample_incidents\\inc_005_service_account_403\\iam.tf",
+      "timestamp": "2026-12-23T08:44:26Z",
+      "injection_flags": []
+    }
+  ],
+  "root_cause": {
+    "symptom": "Data freshness SLA breach and missing data on product dashboard",
+    "cause": "Incomplete IAM configuration during service account rotation (SEC-212) resulted in the new service account lacking read permissions for the source GCS bucket.",
+    "where": "ingest_events pipeline",
+    "causal_chain": [
+      "Service account was rotated to sa-ingest-v2 via commit 5dc886a.",
+      "The new service account lacked storage.objects.get permission, causing 403 Forbidden errors during ingestion.",
+      "Ingestion job failed, preventing data from reaching downstream marts and the dashboard."
+    ],
+    "claims": [
+      {
+        "statement": "Service account was rotated to sa-ingest-v2 via commit 5dc886a.",
+        "evidence_ids": [
+          "E6"
+        ],
+        "quote": "service_account: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com"
+      },
+      {
+        "statement": "The new service account lacked storage.objects.get permission, causing 403 Forbidden errors during ingestion.",
+        "evidence_ids": [
+          "E4"
+        ],
+        "quote": "403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object."
+      },
+      {
+        "statement": "Ingestion job failed, preventing data from reaching downstream marts and the dashboard.",
+        "evidence_ids": [
+          "E4"
+        ],
+        "quote": "giving up reading gs://partner-drop/events/2026-12-09.jsonl.gz; exit code 1"
+      }
+    ],
+    "confidence": 0.8,
+    "evidence_ids": [
+      "E4",
+      "E6"
+    ],
+    "missing_evidence": [
+      "Full content of iam.tf to verify if the storage bucket permission was explicitly defined for the new service account."
+    ]
+  },
+  "recommendation": null,
+  "injection_flags": [],
+  "usage": {
+    "models": [
+      {
+        "name": "gemini:gemini-3.1-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "18231",
+        "output_tokens": "3389"
+      },
+      {
+        "name": "gemini:gemini-3.5-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "0",
+        "output_tokens": "0"
+      }
+    ],
+    "input_tokens": 18231,
+    "output_tokens": 3389,
+    "tool_calls": 7,
+    "wall_clock_seconds": 80.84,
+    "external_services": [],
+    "seed": 42
+  },
+  "human_options": [
+    "approve",
+    "reject",
+    "request_more_investigation"
+  ],
+  "created_at": "2026-12-23T08:44:47.969315+00:00"
+}
