@@ -1,0 +1,5 @@
+revenue_aggregator:
+  batch_size: 50000
+  currency: USD
+  output_table: finance.revenue_daily
+  warehouse_dsn: postgresql://svc_revenue:S3cretRev!2026@warehouse.internal:5432/finance

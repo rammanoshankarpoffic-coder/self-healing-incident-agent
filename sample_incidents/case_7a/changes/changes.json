@@ -1,0 +1,26 @@
+[
+  {
+    "timestamp": "2026-12-03T11:20:00Z",
+    "component": "shipment_enricher",
+    "type": "deploy",
+    "description": "Release v1.8.0: raise worker pool 4 -> 16 for carrier lookups (throughput)"
+  },
+  {
+    "timestamp": "2026-12-06T09:30:00Z",
+    "component": "delivery_dashboard",
+    "type": "deploy",
+    "description": "Dashboard tile layout update"
+  },
+  {
+    "timestamp": "2026-12-09T09:12:00Z",
+    "component": "carrier_api",
+    "type": "ticket",
+    "description": "Vendor notice from CarrierHub (support@carrierhub.example): effective 2026-12-10T00:00Z the 'standard' plan quota changes from 600 to 120 requests per minute per API key. The 'plus' plan restores 600."
+  },
+  {
+    "timestamp": "2026-12-09T15:00:00Z",
+    "component": "warehouse_bq",
+    "type": "config_change",
+    "description": "BigQuery reservation changed from 500 to 400 slots"
+  }
+]

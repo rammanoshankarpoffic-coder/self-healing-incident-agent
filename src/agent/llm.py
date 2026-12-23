@@ -41,7 +41,7 @@ USAGE = LLMUsage()
 def _settings() -> dict:
     return {
         "provider": os.getenv("LLM_PROVIDER", "gemini").lower(),
-        "model": os.getenv("LLM_MODEL", "gemini-2.5-flash"),
+        "model": os.getenv("LLM_MODEL", "gemini-3.5-flash-lite"),
         "seed": int(os.getenv("LLM_SEED", "42")),
         "ollama_model": os.getenv("OLLAMA_MODEL", "llama3.1:8b"),
     }
@@ -107,7 +107,7 @@ def generate(prompt: str, system: str = "", json_mode: bool = False,
     primary = s["ollama_model"] if provider == "ollama" else s["model"]
     fallbacks = []
     if provider == "gemini":
-        fallbacks = [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", "").split(",") if m.strip()]
+        fallbacks = [m.strip() for m in os.getenv("LLM_FALLBACK_MODELS", "gemini-3.5-flash,gemini-3.1-flash-lite").split(",") if m.strip()]
     models = [primary] + fallbacks
 
     path = _cache_path(provider, primary, system, prompt, json_mode)
@@ -134,4 +134,12 @@ def generate(prompt: str, system: str = "", json_mode: bool = False,
             wait = min(60, 5 * 2 ** attempt)
             print(f"  [llm] {model} failed ({str(e)[:80]}...). Retrying in {wait}s")
             time.sleep(wait)
-    raise RuntimeError(f"LLM call failed after {retries} attempts: {last_err}")
+        msg = str(last_err)
+    if "404" in msg or "NOT_FOUND" in msg:
+        hint = ("The model name was not found. Set LLM_MODEL and LLM_FALLBACK_MODELS in your .env "
+                "to models your API key can use (see .env.example).")
+    elif "API key" in msg or "401" in msg or "403" in msg or "PERMISSION" in msg:
+        hint = "The API key is missing or invalid. Set GEMINI_API_KEY in your .env file."
+    else:
+        hint = "The model service is busy or unreachable. Wait a few minutes and run again."
+    raise RuntimeError(f"All models failed after {retries} attempts. {hint} Last error: {msg[:200]}")

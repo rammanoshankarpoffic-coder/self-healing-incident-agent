@@ -1,0 +1,30 @@
+[
+  {
+    "run_id": "agg-20261208",
+    "pipeline": "revenue_aggregator",
+    "status": "SUCCESS",
+    "version": "3.3.2",
+    "start_time": "2026-12-09T05:00:02Z",
+    "end_time": "2026-12-09T05:02:42Z",
+    "rows_in": 181550,
+    "rows_after_dedup": 181543
+  },
+  {
+    "run_id": "agg-20261209",
+    "pipeline": "revenue_aggregator",
+    "status": "SUCCESS",
+    "version": "3.4.0",
+    "start_time": "2026-12-10T05:00:02Z",
+    "end_time": "2026-12-10T05:02:33Z",
+    "rows_in": 182904,
+    "rows_after_dedup": 175114
+  },
+  {
+    "run_id": "ing-20261209",
+    "pipeline": "orders_ingest",
+    "status": "SUCCESS",
+    "start_time": "2026-12-10T03:00:00Z",
+    "end_time": "2026-12-10T03:30:00Z",
+    "rows_out": 182904
+  }
+]

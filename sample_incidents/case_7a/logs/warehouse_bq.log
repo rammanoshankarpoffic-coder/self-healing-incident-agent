@@ -1,0 +1,2 @@
+2026-12-10T05:45:00Z [WARNING] [warehouse_bq] Slot utilization 85% (reservation 400 slots)
+2026-12-10T06:20:00Z [INFO] [warehouse_bq] Slot utilization back to 55%

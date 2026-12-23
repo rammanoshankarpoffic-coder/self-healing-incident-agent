@@ -58,6 +58,7 @@ cover/
 
 # Django stuff:
 *.log
+!sample_incidents/**/*.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
@@ -229,3 +230,5 @@ out/
 .cache/
 sample_incidents/_scratch/
 output/
+!sample_incidents/**/logs/
+!sample_incidents/**/*.log

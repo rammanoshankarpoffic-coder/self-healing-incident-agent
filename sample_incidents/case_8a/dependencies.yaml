@@ -1,0 +1,6 @@
+apac_erp_export: {downstream: [apac_orders_ingest]}
+apac_orders_ingest: {upstream: [apac_erp_export], downstream: [orders_staging]}
+emea_orders_ingest: {downstream: [orders_staging]}
+orders_staging: {upstream: [apac_orders_ingest, emea_orders_ingest], downstream: [revenue_daily]}
+revenue_daily: {upstream: [orders_staging], downstream: [exec_dashboard]}
+exec_dashboard: {upstream: [revenue_daily]}

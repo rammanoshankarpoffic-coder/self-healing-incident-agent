@@ -1,0 +1,8 @@
+transform_job:
+  schedule: "30 3 * * *"
+  memory_limit: 512Mi
+  cpu: 2
+  max_attempts: 2
+  retry_delay_minutes: 30
+  input_table: raw.orders
+  output_table: analytics.sales_summary

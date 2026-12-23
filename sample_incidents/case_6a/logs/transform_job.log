@@ -1,0 +1,17 @@
+2026-12-08T03:30:02Z [INFO] [transform_job] Job started run_id=run-20261208-0330 memory_limit=4096Mi
+2026-12-08T03:30:10Z [INFO] [transform_job] Loaded 1,121,903 rows from raw.orders dt=2026-12-07
+2026-12-08T03:41:09Z [INFO] [transform_job] Peak memory 412Mi of 4096Mi (10%)
+2026-12-08T03:41:12Z [INFO] [transform_job] Wrote 412,881 rows to analytics.sales_summary; job finished status=SUCCESS
+2026-12-09T03:30:01Z [INFO] [transform_job] Job started run_id=run-20261209-0330 memory_limit=512Mi
+2026-12-09T03:30:08Z [INFO] [transform_job] Loaded 1,084,512 rows from raw.orders dt=2026-12-08
+2026-12-09T03:38:44Z [WARNING] [transform_job] Memory usage 436Mi of 512Mi (85%)
+2026-12-09T03:41:03Z [INFO] [transform_job] Peak memory 441Mi of 512Mi (86%)
+2026-12-09T03:41:06Z [INFO] [transform_job] Wrote 398,120 rows to analytics.sales_summary; job finished status=SUCCESS
+2026-12-10T03:30:02Z [INFO] [transform_job] Job started run_id=run-20261210-0330 attempt=1 memory_limit=512Mi
+2026-12-10T03:30:09Z [INFO] [transform_job] Loaded 3,412,880 rows from raw.orders dt=2026-12-09
+2026-12-10T03:44:51Z [WARNING] [transform_job] Memory usage 487Mi of 512Mi (95%)
+2026-12-10T03:52:17Z [ERROR] [transform_job] Container terminated: OOMKilled exit_code=137 memory_limit=512Mi
+2026-12-10T04:30:03Z [INFO] [transform_job] Job started run_id=run-20261210-0330 attempt=2 memory_limit=512Mi
+2026-12-10T04:30:10Z [INFO] [transform_job] Loaded 3,412,880 rows from raw.orders dt=2026-12-09
+2026-12-10T04:41:55Z [WARNING] [transform_job] Memory usage 509Mi of 512Mi (99%)
+2026-12-10T04:42:02Z [ERROR] [transform_job] Container terminated: OOMKilled exit_code=137 memory_limit=512Mi
