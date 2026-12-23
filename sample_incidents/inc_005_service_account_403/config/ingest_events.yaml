@@ -3,5 +3,5 @@ service_account: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com
 source_bucket: partner-drop
 source_prefix: events/
 target: raw.events
-db_password: "P@ssw0rd-sample"
+db_user: etl_reader
 api_token: "tok_sample_not_a_real_secret"

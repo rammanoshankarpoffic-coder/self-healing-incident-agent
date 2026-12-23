@@ -60,7 +60,7 @@ def build():
 
     b.w("config/ingest_events.yaml",
         f"name: ingest_events\nservice_account: {SA_NEW}\nsource_bucket: partner-drop\nsource_prefix: events/\ntarget: raw.events\n"
-        "db_password: \"P@ssw0rd-sample\"\napi_token: \"tok_sample_not_a_real_secret\"\n")
+        "db_user: etl_reader\napi_token: \"tok_sample_not_a_real_secret\"\n")
     b.w("config/iam_bindings.yaml",
         "# effective IAM bindings (exported)\nbuckets:\n  partner-drop:\n    roles/storage.objectViewer:\n      - serviceAccount:sa-ingest@analytics-prod.iam.gserviceaccount.com\n"
         "datasets:\n  raw:\n    roles/bigquery.dataEditor:\n      - serviceAccount:sa-ingest@analytics-prod.iam.gserviceaccount.com\n"

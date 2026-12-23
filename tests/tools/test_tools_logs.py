@@ -64,7 +64,7 @@ def test_min_severity(bundle):
 
 
 def test_limit_prefers_severe_but_stays_chronological(bundle):
-    c = call_tool("search_logs", limit=2).content
+    c = call_tool("search_logs", query="re:.", limit=2).content
     lines = [l for l in c.splitlines() if l.startswith("[")]
     assert len(lines) == 2 and "showing 2" in c.splitlines()[0]
     assert all("ERROR" in l for l in lines) and "loader.log" in lines[0]
@@ -78,3 +78,16 @@ def test_no_match_gives_hints(bundle):
 def test_source_ref_and_toolresult_fields(bundle):
     r = call_tool("search_logs", query="stale")
     assert r.source_ref == "logs/dashboard.log:1-2" and r.args == {"query": "stale"}
+
+def test_component_without_query_returns_most_recent_lines(bundle):
+    c = call_tool("search_logs", component="loader", limit=2).content
+    lines = [l for l in c.splitlines() if l.startswith("[")]
+    assert "the most recent 2" in c.splitlines()[0] and len(lines) == 2
+    assert "retry 1" in lines[-1] and "started batch" not in c
+
+
+def test_component_filter_is_forgiving(bundle):
+    assert "table stale" in call_tool("search_logs", component="dashboard_service").content
+    assert "table stale" in call_tool("search_logs", component="DASH").content
+    c = call_tool("search_logs", component="loadr").content
+    assert "no matching log records" in c and "Did you mean: loader" in c

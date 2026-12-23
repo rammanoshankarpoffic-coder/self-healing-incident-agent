@@ -1,6 +1,7 @@
 """search_logs: keyword/regex search over log records with component, time and severity filters."""
 from __future__ import annotations
 
+import difflib
 import re
 from collections import Counter
 from pathlib import PurePosixPath
@@ -30,14 +31,24 @@ def _file_stem(ref: str) -> str:
     return PurePosixPath(re.split(r"[:#]", ref, maxsplit=1)[0]).stem
 
 
+def _comp_match(want: str, r: Record) -> bool:
+    """Forgiving: 'extract' matches 'extract_orders', and 'extract_orders_job' matches 'extract_orders'.
+    Checks the record's component and its log file name."""
+    for have in (canon(r.component), canon(_file_stem(r.source_ref))):
+        if have and (want in have or (len(have) >= 3 and have in want)):
+            return True
+    return False
+
+
 @tool("search_logs",
       "Search log records. query: space-separated terms (all must match, case-insensitive; "
-      "quote phrases) or 're:<regex>'. Filters: component (substring), time_range, minimum severity.",
+      "quote phrases) or 're:<regex>'. Filters: component (substring, forgiving), time_range, minimum "
+      "severity. Without a query it lists the most recent lines of the component.",
       {"query": {"type": "string", "description": "terms or 're:<regex>'; omit to list by filters"},
-       "component": {"type": "string", "description": "substring of component / log file name"},
+       "component": {"type": "string", "description": "component name or log file name (partial is fine)"},
        "time_range": {"type": "string", "description": "ISO range 'start/end' (either side optional)"},
        "severity": {"type": "string", "description": "minimum severity: DEBUG|INFO|WARNING|ERROR|CRITICAL"},
-       "limit": {"type": "integer", "description": "max records (default 20, max 100); higher severity kept first"}})
+       "limit": {"type": "integer", "description": "max records (default 20, max 100); with a query the most severe are kept, without one the most recent"}})
 def search_logs(bundle, query=None, component=None, time_range=None, severity=None, limit=20) -> ToolOutput:
     limit = clamp(limit, 1, 100, 20)
     min_rank = check_min_severity(severity)
@@ -48,7 +59,7 @@ def search_logs(bundle, query=None, component=None, time_range=None, severity=No
     hits: list[Record] = []
     no_ts = 0
     for r in recs:
-        if comp and comp not in canon(r.component) and comp not in canon(_file_stem(r.source_ref)):
+        if comp and not _comp_match(comp, r):
             continue
         if start or end:
             if r.ts is None:
@@ -64,20 +75,28 @@ def search_logs(bundle, query=None, component=None, time_range=None, severity=No
     flt = echo_filters(query=query, component=component, time_range=time_range, severity=severity)
 
     if not hits:
-        comps = sorted({r.component for r in recs if r.component})[:15]
+        names = {canon(r.component): r.component for r in recs if r.component}
+        names.update({canon(_file_stem(r.source_ref)): _file_stem(r.source_ref) for r in recs})
+        comps = sorted(names.values())[:15]
         stamps = [r.timestamp for r in recs if r.timestamp]
         span = f" Log time span: {stamps[0]} .. {stamps[-1]}." if stamps else ""
+        close = difflib.get_close_matches(comp, list(names), n=3, cutoff=0.5) if comp else []
+        hint = f" Did you mean: {', '.join(names[c] for c in close)}?" if close else ""
         return ToolOutput(f"search_logs: no matching log records ({len(recs)} record(s) searched). {flt}\n"
-                          f"Components with logs: {', '.join(comps) or 'none'}.{span}")
+                          f"Components with logs: {', '.join(comps) or 'none'}.{hint}{span}")
 
     chosen = hits
-    if len(hits) > limit:   # keep the most severe, then earliest; show chronologically
+    recent_only = False
+    if len(hits) > limit and match is None:      # no query: just the most recent lines
+        chosen, recent_only = hits[-limit:], True
+    elif len(hits) > limit:   # query: keep the most severe, then earliest; show chronologically
         keep = sorted(range(len(hits)), key=lambda i: (-severity_rank(hits[i].severity), i))[:limit]
         chosen = [hits[i] for i in sorted(keep)]
     sev = ", ".join(f"{k or 'n/a'}={v}" for k, v in Counter(r.severity for r in hits).most_common())
     cmp_ = ", ".join(f"{k or 'n/a'}={v}" for k, v in Counter(r.component for r in hits).most_common(5))
-    head = (f"search_logs: {len(hits)} match(es)" + (f", showing {len(chosen)}" if len(hits) > len(chosen) else "")
-            + f" | by severity: {sev} | by component: {cmp_}" + (f" | {flt}" if flt else ""))
+    shown = f", showing {'the most recent ' if recent_only else ''}{len(chosen)}" if len(hits) > len(chosen) else ""
+    head = (f"search_logs: {len(hits)} match(es){shown} | by severity: {sev} | by component: {cmp_}"
+            + (f" | {flt}" if flt else ""))
     if no_ts:
         head += f" | {no_ts} record(s) without timestamp skipped by time_range"
     return ToolOutput("\n".join([head] + [fmt_record(r) for r in chosen]),
