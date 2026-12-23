@@ -77,7 +77,7 @@ ul,ol{margin:6px 0;padding-left:22px}
     </div>
   </div>
   {% if flags %}
-  <div class="banner"><strong>Untrusted-data warning.</strong> {{ flags | length }} prompt-injection attempt(s) were detected in source data. They were treated as data, not instructions, and were not followed.
+  <div class="banner"><strong>Untrusted-data warning.</strong> Prompt-injection patterns were detected in source data ({{ flags | length }} flag(s)). They were treated as data, not instructions, and were not followed.
     <ul>{% for f in flags %}<li><code>{{ f }}</code></li>{% endfor %}</ul></div>
   {% endif %}
   {% if problems %}
