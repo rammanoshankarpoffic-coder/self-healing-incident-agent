@@ -104,11 +104,25 @@ def read_trace(path: "str | os.PathLike[str]") -> list[dict]:
 _current: Optional[Tracer] = None
 
 
+def _guard_hook(event: dict) -> None:
+    """Receives Person B's guard violations (guard.set_trace_hook) and writes them to the trace."""
+    try:
+        if _current is not None:
+            _current.log({**dict(event), "type": str(event.get("event", "guard_violation"))})
+    except Exception:
+        pass   # logging a violation must never break a tool
+
+
 def start(incident_id: str, out_dir: "str | os.PathLike[str] | None" = None) -> Tracer:
     """Begin tracing an incident. File: <out_dir>/<incident_id>/trace.jsonl"""
     global _current
     base = Path(out_dir or os.environ.get("OUTPUT_DIR", "output"))
     _current = Tracer(incident_id, base / _safe_name(incident_id) / "trace.jsonl")
+    try:
+        from src.tools import guard
+        guard.set_trace_hook(_guard_hook)   # blocked write attempts now reach trace.jsonl
+    except Exception:
+        pass   # tools not installed or hook API changed: the trace itself still works
     return _current
 
 
