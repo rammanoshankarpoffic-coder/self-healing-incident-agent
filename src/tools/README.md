@@ -99,8 +99,8 @@ with its own `[source_ref]` so the agent can cite exact lines.
 | Tool | Args | Notes |
 |---|---|---|
 | list_alerts | severity (min), component, time_range, limit | chronological, compact |
-| group_alerts | window_minutes=15, similarity=0.5, max_groups | time + same/dependent component + message overlap; shows most-upstream component |
-| search_logs | query, component, time_range, severity (min), limit | terms are AND, quote phrases, `re:<regex>`; keeps most severe if over limit |
+| group_alerts | window_minutes=30, similarity=0.5, max_groups | alerts of the same component or similar message within the window, or dependency-linked components within 3x the window; shows most-upstream component and hints between groups |
+| search_logs | query, component, time_range, severity (min), limit | terms are AND, quote phrases, `re:<regex>`; component is forgiving; with a query keeps the most severe, without one the most recent lines |
 | get_changes | since, until, component, limit | deployments / config changes / tickets from `changes/`; newest kept |
 | read_file | path, start_line, end_line, max_lines | line-numbered; directory path lists files; guard-checked |
 | get_config | component, key, max_files | file-name match first, else files mentioning the component |
@@ -122,6 +122,24 @@ with `-`/space = `_`; exact names are needed to link alerts to the dependency ma
 `_stubs.py` uses an identity stub until `src.safety` exposes a callable `sanitize(text)`; then it is
 picked up automatically (fail-closed if it raises). `_stubs.sanitizer()[0]` says which one is active.
 
+### Trace wiring
+
+Guard violations are kept in memory and logged. To get them into `trace.jsonl`, call
+`guard.set_trace_hook(trace.log)` once at startup.
+
+## Known limits
+
+- Log parsing is heuristic: the component is guessed from `[name]` / `name_x:` or the file name; lines without
+  a timestamp are merged into the previous record; timestamps without a timezone are assumed UTC.
+- Alerts link to the dependency map only if component names match (case and `-`/`_` ignored). In
+  `comp: [list]` the list means depends_on (upstream).
+- `search_past_incidents` is keyword-only (no synonyms).
+- The loader was tested on our synthetic formats; an unknown file type is skipped with a warning (still readable
+  via `read_file`). `bundle.warnings` are not shown to the agent.
+- Tool output is clipped (8000 characters); `read_file` reads at most 2 MB per file.
+- The guard protects what the tools do; it is not an OS sandbox. New tools must read files only through
+  `bundle.read_text` / `PathGuard`.
+
 ## Code map
 
 | File | Role |
@@ -138,16 +156,18 @@ picked up automatically (fail-closed if it raises). `_stubs.sanitizer()[0]` says
 - **New file format**: `@register_loader(".ext")` in `loaders.py` (yield `(loc, payload)`).
 - **New folder name / field name**: add to `CATEGORY_ALIASES` (bundle.py) or the `*_KEYS` tuples (normalize.py).
 - **New category**: add to `CATEGORY_ALIASES` and `RECORD_CATEGORIES`.
+- **New tool**: add `@tool(name, description, properties, required)` in a module and import it in `registry.py`.
 
 ## Tests
 
-From the repo root: `python -m pytest tests/tools -q`
+From the repo root: `python -m pytest tests/tools -q` (sample bundles: `sample_incidents/README.md`).
 
 ## Dependencies and licenses
 
 | Library | Use | License |
 |---|---|---|
 | PyYAML | YAML parsing | MIT |
+| pydantic | `ToolResult` model (src/schemas) | MIT |
 | pytest | tests | MIT |
 
 Everything else is Python standard library.
