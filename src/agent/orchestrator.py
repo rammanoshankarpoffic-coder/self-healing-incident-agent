@@ -211,7 +211,21 @@ Return JSON: {{
  "injection_notes": [str]}}"""
     return ask_json(prompt, state)
 
-
+def _snap_quote(quote: str, evidence_text: str) -> str | None:
+    """If the quote is almost identical to a real line, return that real line."""
+    import difflib
+    q = norm(quote)
+    if not q:
+        return None
+    best, best_ratio = None, 0.0
+    for line in evidence_text.splitlines():
+        l = line.strip()
+        if len(l) < 8:
+            continue
+        r = difflib.SequenceMatcher(None, q, norm(l)).ratio()
+        if r > best_ratio:
+            best, best_ratio = l, r
+    return best if best_ratio >= 0.9 else None
 def verify_root_cause(state: State, rc: dict) -> list[str]:
     """Code-level evidence grounding: ids must exist and quotes must be real."""
     problems = []
@@ -228,6 +242,12 @@ def verify_root_cause(state: State, rc: dict) -> list[str]:
             continue
         quote = norm(step.get("quote", ""))
         ok = bool(quote) and any(quote in norm(state.evidence[e]["excerpt"]) for e in ids)
+        if not ok and step.get("quote"):
+            for e in ids:
+                fixed = _snap_quote(step["quote"], state.evidence[e]["excerpt"])
+                if fixed:
+                    step["quote"], ok = fixed, True
+                    break
         step["verified"] = ok
         if not ok:
             problems.append(f"step {i}: quote not found in cited evidence")
