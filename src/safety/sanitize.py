@@ -111,6 +111,13 @@ _RULES: list[tuple[str, "re.Pattern[str]", Optional[Callable]]] = [
     ("NAME",
      re.compile(r"\b((?i:author|committer|customer|contact|full[_ ]?name|signed-off-by))(\s*[:=]\s*[\"']?)(?!\[REDACTED)([A-Z][A-Za-z.'\-]+(?: [A-Z][A-Za-z.'\-]+){0,3})"),
      lambda m: m.group(1) + m.group(2) + "[REDACTED:NAME]"),
+    # local machine paths: keep the path, mask the user name (C:\\Users\\NAME, /home/NAME, /Users/NAME)
+    ("USER_PATH",
+     re.compile(r"\b([A-Za-z]:\\{1,2}Users\\{1,2})(?!\[REDACTED)([^\\/\s\"'<>:*?|]+)"),
+     lambda m: m.group(1) + "[REDACTED:USER]"),
+    ("USER_PATH",
+     re.compile(r"(?<![\w.])(/(?:Users|home)/)(?!\[REDACTED)([^/\s\"'<>:]+)"),
+     lambda m: m.group(1) + "[REDACTED:USER]"),
     ("EMAIL", re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"), _email),
     ("PHONE", re.compile(r"(?<![\w+])\+\d{1,3}[ -]?(?:\d[ -]?){8,11}\d\b"), None),
     ("PHONE", re.compile(r"(?<![\w.+\-:])[6-9]\d{4}[ -]?\d{5}(?![\w\-:.])"), None),

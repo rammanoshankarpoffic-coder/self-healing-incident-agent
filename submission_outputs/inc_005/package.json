@@ -143,7 +143,7 @@
       "tool_call_id": "tc-0007",
       "tool": "read_file",
       "source_ref": "n/a",
-      "excerpt": "ERROR: not a file in bundle: C:\\Users\\ramma\\self-healing-incident-agent\\sample_incidents\\inc_005_service_account_403\\iam.tf",
+      "excerpt": "ERROR: not a file in bundle: C:\\Users\\[REDACTED:USER]\\self-healing-incident-agent\\sample_incidents\\inc_005_service_account_403\\iam.tf",
       "timestamp": "2026-12-23T08:44:26Z",
       "injection_flags": []
     }
