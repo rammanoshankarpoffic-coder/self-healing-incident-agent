@@ -1,0 +1,7 @@
+{
+  "id": "INC-0820",
+  "title": "Backlog because consumer max instances was too low",
+  "date": "2025-03-11",
+  "root_cause": "Cloud Run max_instances cap reached during a traffic spike (CPU saturated)",
+  "resolution": "raised max_instances from 3 to 10"
+}

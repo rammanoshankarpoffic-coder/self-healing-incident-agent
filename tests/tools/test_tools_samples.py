@@ -121,3 +121,15 @@ def test_generator_is_deterministic(tmp_path):
         return {p.relative_to(base).as_posix(): p.read_bytes().replace(b"\r\n", b"\n")
                 for p in base.rglob("*") if p.is_file() and p.relative_to(base).parts[0].startswith("inc_")}
     assert tree(tmp_path) == tree(root) and len(tree(tmp_path)) > 50
+
+def test_sample6_evidence_reachable():
+    load_bundle(SAMPLES[5])
+    assert SAMPLES[5].name.startswith("inc_006")
+    c = _tool("search_logs", query="NoneType", component="order_events_consumer", severity="ERROR")
+    assert "TypeError: 'NoneType' object is not iterable" in c and "delivery_attempt=13" in c
+    assert "items=null" in _tool("search_logs", query="items=null")
+    assert "gift-card-only" in _tool("git_log", grep="gift-card")
+    assert "if order.items else None" in _tool("git_show", commit="HEAD")
+    assert "dead_letter_policy: none" in _tool("get_config", component="orders_events_sub")
+    assert "most upstream per dependency map: orders_events_sub" in _tool("group_alerts")
+    assert "poison" in _tool("search_past_incidents", query="consumer stuck null list nack").lower()

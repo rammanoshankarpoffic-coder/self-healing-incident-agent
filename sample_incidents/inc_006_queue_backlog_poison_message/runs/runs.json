@@ -1,0 +1,37 @@
+[
+  {
+    "pipeline": "orders_compaction",
+    "run_id": "oc-0600",
+    "status": "succeeded",
+    "started_at": "2026-12-10T06:00:04Z",
+    "rows_written": 10211
+  },
+  {
+    "pipeline": "orders_compaction",
+    "run_id": "oc-0700",
+    "status": "succeeded",
+    "started_at": "2026-12-10T07:00:04Z",
+    "rows_written": 11240
+  },
+  {
+    "pipeline": "orders_compaction",
+    "run_id": "oc-0800",
+    "status": "succeeded",
+    "started_at": "2026-12-10T08:00:04Z",
+    "rows_written": 12877
+  },
+  {
+    "pipeline": "orders_compaction",
+    "run_id": "oc-0900",
+    "status": "succeeded",
+    "started_at": "2026-12-10T09:00:04Z",
+    "rows_written": 12130
+  },
+  {
+    "pipeline": "orders_compaction",
+    "run_id": "oc-1000",
+    "status": "succeeded",
+    "started_at": "2026-12-10T10:00:04Z",
+    "rows_written": 7954
+  }
+]

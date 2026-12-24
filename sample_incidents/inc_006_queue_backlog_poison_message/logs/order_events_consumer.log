@@ -1,0 +1,151 @@
+2026-12-10T08:33:49Z INFO [order_events_consumer] processed message_id=m-93c737 ordering_key=orders-stream attempt=1 latency=46ms
+2026-12-10T08:36:33Z INFO [order_events_consumer] processed message_id=m-8e872b ordering_key=orders-stream attempt=1 latency=406ms
+2026-12-10T08:37:51Z INFO [order_events_consumer] processed message_id=m-8bf41a ordering_key=orders-stream attempt=1 latency=16ms
+2026-12-10T08:38:12Z INFO [order_events_consumer] processed message_id=m-ebddf5 ordering_key=orders-stream attempt=1 latency=665ms
+2026-12-10T08:39:43Z INFO [order_events_consumer] processed message_id=m-4847dc ordering_key=orders-stream attempt=1 latency=117ms
+2026-12-10T08:43:48Z INFO [order_events_consumer] processed message_id=m-f6bd52 ordering_key=orders-stream attempt=1 latency=87ms
+2026-12-10T08:44:44Z INFO [order_events_consumer] processed message_id=m-2dd74b ordering_key=orders-stream attempt=1 latency=704ms
+2026-12-10T08:45:39Z INFO [order_events_consumer] processed message_id=m-2be8eb ordering_key=orders-stream attempt=1 latency=87ms
+2026-12-10T08:46:50Z INFO [order_events_consumer] processed message_id=m-e47962 ordering_key=orders-stream attempt=1 latency=304ms
+2026-12-10T08:48:39Z INFO [order_events_consumer] processed message_id=m-f968f6 ordering_key=orders-stream attempt=1 latency=86ms
+2026-12-10T08:49:11Z INFO [order_events_consumer] processed message_id=m-00b558 ordering_key=orders-stream attempt=1 latency=482ms
+2026-12-10T08:50:39Z INFO [order_events_consumer] processed message_id=m-d705e2 ordering_key=orders-stream attempt=1 latency=739ms
+2026-12-10T08:54:28Z INFO [order_events_consumer] processed message_id=m-62ed4b ordering_key=orders-stream attempt=1 latency=644ms
+2026-12-10T08:55:25Z INFO [order_events_consumer] processed message_id=m-2a90fc ordering_key=orders-stream attempt=1 latency=320ms
+2026-12-10T08:56:44Z INFO [order_events_consumer] processed message_id=m-a520a1 ordering_key=orders-stream attempt=1 latency=17ms
+2026-12-10T08:59:00Z INFO [order_events_consumer] processed message_id=m-2541a1 ordering_key=orders-stream attempt=1 latency=894ms
+2026-12-10T08:59:56Z INFO [order_events_consumer] processed message_id=m-fbaadc ordering_key=orders-stream attempt=1 latency=642ms
+2026-12-10T09:00:12Z INFO [order_events_consumer] processed message_id=m-1a2cfb ordering_key=orders-stream attempt=1 latency=493ms
+2026-12-10T09:01:05Z INFO [order_events_consumer] processed message_id=m-b66e9d ordering_key=orders-stream attempt=1 latency=263ms
+2026-12-10T09:02:23Z INFO [order_events_consumer] processed message_id=m-070441 ordering_key=orders-stream attempt=1 latency=823ms
+2026-12-10T09:05:17Z INFO [order_events_consumer] processed message_id=m-19ab22 ordering_key=orders-stream attempt=1 latency=328ms
+2026-12-10T09:08:47Z INFO [order_events_consumer] processed message_id=m-49422e ordering_key=orders-stream attempt=1 latency=583ms
+2026-12-10T09:09:11Z INFO [order_events_consumer] processed message_id=m-e720ec ordering_key=orders-stream attempt=1 latency=870ms
+2026-12-10T09:12:38Z INFO [order_events_consumer] processed message_id=m-121fbd ordering_key=orders-stream attempt=1 latency=739ms
+2026-12-10T09:15:12Z INFO [order_events_consumer] processed message_id=m-8bb446 ordering_key=orders-stream attempt=1 latency=319ms
+2026-12-10T09:19:36Z INFO [order_events_consumer] processed message_id=m-fcb5b5 ordering_key=orders-stream attempt=1 latency=564ms
+2026-12-10T09:20:33Z INFO [order_events_consumer] processed message_id=m-49610a ordering_key=orders-stream attempt=1 latency=539ms
+2026-12-10T09:20:51Z INFO [order_events_consumer] processed message_id=m-4d6112 ordering_key=orders-stream attempt=1 latency=920ms
+2026-12-10T09:28:43Z INFO [order_events_consumer] processed message_id=m-65695e ordering_key=orders-stream attempt=1 latency=808ms
+2026-12-10T09:31:35Z INFO [order_events_consumer] processed message_id=m-ce911f ordering_key=orders-stream attempt=1 latency=368ms
+2026-12-10T09:34:31Z INFO [order_events_consumer] processed message_id=m-cd4e95 ordering_key=orders-stream attempt=1 latency=178ms
+2026-12-10T09:35:16Z INFO [order_events_consumer] processed message_id=m-5daba9 ordering_key=orders-stream attempt=1 latency=768ms
+2026-12-10T09:37:38Z INFO [order_events_consumer] processed message_id=m-93c3b4 ordering_key=orders-stream attempt=1 latency=105ms
+2026-12-10T09:43:47Z INFO [order_events_consumer] processed message_id=m-497d7b ordering_key=orders-stream attempt=1 latency=541ms
+2026-12-10T09:43:51Z INFO [order_events_consumer] processed message_id=m-e03fb5 ordering_key=orders-stream attempt=1 latency=65ms
+2026-12-10T09:44:19Z INFO [order_events_consumer] processed message_id=m-54469e ordering_key=orders-stream attempt=1 latency=315ms
+2026-12-10T09:44:25Z INFO [order_events_consumer] processed message_id=m-da88c5 ordering_key=orders-stream attempt=1 latency=615ms
+2026-12-10T09:46:16Z INFO [order_events_consumer] processed message_id=m-041739 ordering_key=orders-stream attempt=1 latency=636ms
+2026-12-10T09:46:56Z INFO [order_events_consumer] processed message_id=m-c2ef32 ordering_key=orders-stream attempt=1 latency=71ms
+2026-12-10T09:47:00Z INFO [order_events_consumer] processed message_id=m-113c64 ordering_key=orders-stream attempt=1 latency=399ms
+2026-12-10T09:47:12Z INFO [order_events_consumer] processed message_id=m-8841206 ordering_key=orders-stream attempt=1 latency=41ms
+2026-12-10T09:47:13Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=1
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T09:47:13Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 10s
+2026-12-10T09:47:23Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=2
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T09:47:23Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 20s
+2026-12-10T09:47:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=3
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T09:47:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 40s
+2026-12-10T09:48:23Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=4
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T09:48:23Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 80s
+2026-12-10T09:49:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=5
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T09:49:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 160s
+2026-12-10T09:52:23Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=6
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T09:52:23Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 320s
+2026-12-10T09:57:13Z INFO [order_events_consumer] pull loop: delivered_last_600s=0 outstanding=1
+2026-12-10T09:57:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=7
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T09:57:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 600s
+2026-12-10T10:07:13Z INFO [order_events_consumer] pull loop: delivered_last_600s=0 outstanding=1
+2026-12-10T10:07:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=8
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T10:07:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 600s
+2026-12-10T10:17:13Z INFO [order_events_consumer] pull loop: delivered_last_600s=0 outstanding=1
+2026-12-10T10:17:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=9
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T10:17:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 600s
+2026-12-10T10:27:13Z INFO [order_events_consumer] pull loop: delivered_last_600s=0 outstanding=1
+2026-12-10T10:27:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=10
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T10:27:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 600s
+2026-12-10T10:37:13Z INFO [order_events_consumer] pull loop: delivered_last_600s=0 outstanding=1
+2026-12-10T10:37:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=11
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T10:37:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 600s
+2026-12-10T10:47:13Z INFO [order_events_consumer] pull loop: delivered_last_600s=0 outstanding=1
+2026-12-10T10:47:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=12
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T10:47:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 600s
+2026-12-10T10:57:43Z ERROR [order_events_consumer] handler failed message_id=m-8841207 delivery_attempt=13
+Traceback (most recent call last):
+  File "/app/consumer/runner.py", line 88, in process
+    handle(parse(message.data))
+  File "/app/consumer/handlers/order_placed.py", line 17, in handle
+    for item in event["items"]:
+TypeError: 'NoneType' object is not iterable
+2026-12-10T10:57:43Z WARNING [order_events_consumer] nack message_id=m-8841207; next delivery in 600s

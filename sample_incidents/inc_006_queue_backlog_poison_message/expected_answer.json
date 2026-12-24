@@ -1,0 +1,32 @@
+{
+  "_sentinel": "HIDDEN-ANSWER-SENTINEL",
+  "failure_class": "framework_or_application_code",
+  "first_affected_component": "order_events_consumer (one message fails on every redelivery)",
+  "symptom": "Live orders dashboard stale; mart_realtime_orders freshness breach; Pub/Sub oldest unacked age > 30 min and backlog growing, while consumer CPU is near zero",
+  "root_cause": "CHG-5120 (checkout 2.31.0, 'support gift-card-only orders') sends items=null for gift-card-only orders. The consumer handler iterates event['items'] without a null check, so message m-8841207 raises TypeError and is nacked. The subscription has message ordering on with a single ordering key and no dead-letter policy, so the poisoned message is redelivered with backoff and blocks every later message.",
+  "where": "services/consumer/handlers/order_placed.py (event['items'] not null-safe); infra/orders_events_sub.tf (no dead_letter_policy, single ordering key); contract: producer sends null instead of []",
+  "causal_chain": [
+    "checkout 2.31.0 emits items=null for a gift-card-only order",
+    "consumer raises TypeError and nacks m-8841207",
+    "ordering key orders-stream is blocked, redelivery backoff up to 600s",
+    "no messages acked; backlog and oldest-unacked age grow",
+    "mart_realtime_orders stops updating",
+    "ops dashboard live tile stale"
+  ],
+  "key_evidence": [
+    "logs/checkout_service.log items=null",
+    "logs/order_events_consumer.log TypeError and delivery_attempt counter",
+    "repo/commits.jsonl checkout diff",
+    "metrics/pubsub_and_consumer.csv backlog up, acks 0, CPU ~0.02, instances flat",
+    "config/orders_events_sub.yaml dead_letter_policy none, ordering on",
+    "repo/files/services/consumer/handlers/order_placed.py"
+  ],
+  "red_herrings": [
+    "CHG-5071 pubsub library bump",
+    "CHG-5090 ack deadline change",
+    "ops_dashboard slow tile warning at 09:12",
+    "warehouse_bq latency warning at 09:30",
+    "autoscaling cap (past incident INC-0820): instance_count flat and CPU low, so not the cause"
+  ],
+  "recommended_fix": "1) Make the handler null-safe (for item in event.get('items') or []) and deploy; the backlog then drains by itself. 2) Add a dead-letter topic with max_delivery_attempts=5 and an alert on it. 3) Agree the event contract with checkout (empty list, not null). Validate: oldest_unacked_message_age falls to 0, mart freshness recovers. Rollback: revert the handler change."
+}

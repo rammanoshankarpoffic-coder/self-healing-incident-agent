@@ -1,0 +1,27 @@
+{"timestamp": "2026-12-10T08:04:52Z", "severity": "INFO", "component": "ops_dashboard", "message": "heartbeat ok latency=510ms"}
+{"timestamp": "2026-12-10T08:05:36Z", "severity": "INFO", "component": "ops_dashboard", "message": "checkpoint saved id=3eca8a"}
+{"timestamp": "2026-12-10T08:07:28Z", "severity": "INFO", "component": "ops_dashboard", "message": "heartbeat ok latency=549ms"}
+{"timestamp": "2026-12-10T08:10:27Z", "severity": "INFO", "component": "ops_dashboard", "message": "checkpoint saved id=353da6"}
+{"timestamp": "2026-12-10T08:13:10Z", "severity": "INFO", "component": "ops_dashboard", "message": "heartbeat ok latency=630ms"}
+{"timestamp": "2026-12-10T08:37:47Z", "severity": "INFO", "component": "ops_dashboard", "message": "config reloaded revision=415321"}
+{"timestamp": "2026-12-10T08:43:08Z", "severity": "INFO", "component": "ops_dashboard", "message": "checkpoint saved id=c82cf5"}
+{"timestamp": "2026-12-10T08:44:29Z", "severity": "INFO", "component": "ops_dashboard", "message": "processed batch 30ede8 rows=1575"}
+{"timestamp": "2026-12-10T09:12:10Z", "severity": "WARNING", "component": "ops_dashboard", "message": "tile render slow: 6.1s (threshold 3s)"}
+{"timestamp": "2026-12-10T09:16:51Z", "severity": "INFO", "component": "ops_dashboard", "message": "heartbeat ok latency=220ms"}
+{"timestamp": "2026-12-10T09:26:05Z", "severity": "INFO", "component": "ops_dashboard", "message": "heartbeat ok latency=416ms"}
+{"timestamp": "2026-12-10T09:30:27Z", "severity": "INFO", "component": "ops_dashboard", "message": "metrics flushed in 473ms"}
+{"timestamp": "2026-12-10T09:33:04Z", "severity": "INFO", "component": "ops_dashboard", "message": "connection pool healthy active=5818"}
+{"timestamp": "2026-12-10T09:33:27Z", "severity": "INFO", "component": "ops_dashboard", "message": "heartbeat ok latency=365ms"}
+{"timestamp": "2026-12-10T09:37:29Z", "severity": "INFO", "component": "ops_dashboard", "message": "gc pause 374ms"}
+{"timestamp": "2026-12-10T09:39:43Z", "severity": "INFO", "component": "ops_dashboard", "message": "metrics flushed in 523ms"}
+{"timestamp": "2026-12-10T09:39:59Z", "severity": "INFO", "component": "ops_dashboard", "message": "config reloaded revision=dce7b5"}
+{"timestamp": "2026-12-10T09:43:45Z", "severity": "INFO", "component": "ops_dashboard", "message": "processed batch 81eb40 rows=4751"}
+{"timestamp": "2026-12-10T09:44:10Z", "severity": "INFO", "component": "ops_dashboard", "message": "metrics flushed in 759ms"}
+{"timestamp": "2026-12-10T09:51:31Z", "severity": "INFO", "component": "ops_dashboard", "message": "connection pool healthy active=4665"}
+{"timestamp": "2026-12-10T09:53:22Z", "severity": "INFO", "component": "ops_dashboard", "message": "checkpoint saved id=42c806"}
+{"timestamp": "2026-12-10T09:56:15Z", "severity": "INFO", "component": "ops_dashboard", "message": "gc pause 501ms"}
+{"timestamp": "2026-12-10T10:00:17Z", "severity": "INFO", "component": "ops_dashboard", "message": "metrics flushed in 880ms"}
+{"timestamp": "2026-12-10T10:17:31Z", "severity": "INFO", "component": "ops_dashboard", "message": "heartbeat ok latency=295ms"}
+{"timestamp": "2026-12-10T10:28:00Z", "severity": "INFO", "component": "ops_dashboard", "message": "processed batch a6b159 rows=1652"}
+{"timestamp": "2026-12-10T10:35:02Z", "severity": "WARNING", "component": "ops_dashboard", "message": "tile live_orders: newest row is 48 min old"}
+{"timestamp": "2026-12-10T10:42:35Z", "severity": "INFO", "component": "ops_dashboard", "message": "gc pause 74ms"}

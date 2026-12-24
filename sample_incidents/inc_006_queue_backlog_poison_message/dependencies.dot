@@ -1,0 +1,8 @@
+digraph deps {
+  checkout_service -> orders_events_sub;
+  orders_events_sub -> order_events_consumer;
+  order_events_consumer -> warehouse_bq;
+  warehouse_bq -> mart_realtime_orders;
+  mart_realtime_orders -> ops_dashboard;
+  mart_realtime_orders -> orders_compaction;
+}

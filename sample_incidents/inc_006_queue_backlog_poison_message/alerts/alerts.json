@@ -1,0 +1,37 @@
+[
+  {
+    "id": "a-6005",
+    "createTime": "2026-12-10T09:12:10Z",
+    "severity": "WARNING",
+    "service_name": "ops_dashboard",
+    "description": "tile render slow: 6.1s (threshold 3s)"
+  },
+  {
+    "id": "a-6002",
+    "createTime": "2026-12-10T10:17:20Z",
+    "severity": "ERROR",
+    "service_name": "orders_events_sub",
+    "description": "oldest_unacked_message_age 1809s exceeds 1800s"
+  },
+  {
+    "id": "a-6003",
+    "createTime": "2026-12-10T10:20:00Z",
+    "severity": "ERROR",
+    "service_name": "mart_realtime_orders",
+    "description": "freshness SLA breach: newest row is 33 min old (SLA 30 min)"
+  },
+  {
+    "id": "a-6006",
+    "createTime": "2026-12-10T10:30:00Z",
+    "severity": "WARNING",
+    "service_name": "orders_events_sub",
+    "description": "num_undelivered_messages 9800 exceeds 5000"
+  },
+  {
+    "id": "a-6004",
+    "createTime": "2026-12-10T10:35:00Z",
+    "severity": "CRITICAL",
+    "service_name": "ops_dashboard",
+    "description": "Live orders tile has not updated for 48 minutes"
+  }
+]
