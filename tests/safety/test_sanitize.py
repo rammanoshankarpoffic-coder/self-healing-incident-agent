@@ -111,3 +111,12 @@ def test_service_account_emails_are_kept_but_people_are_masked():
     out = sanitize(text).text
     assert "feed-loader-sa@acme-prod.iam.gserviceaccount.com" in out
     assert EMAIL not in out
+
+
+def test_user_names_in_local_paths_are_masked():
+    for raw in [r"C:\Users\ramma\repo\x.py", "C:\\\\Users\\\\ramma\\\\repo", "/home/ramma/repo", "/Users/ramma/repo"]:
+        assert "ramma" not in sanitize(raw).text
+    assert sanitize(r"C:\Users\ramma\repo").text.startswith("C:\\Users\\[REDACTED:USER]")
+    once = sanitize(r"C:\Users\ramma\repo")
+    assert sanitize(once.text).masked_count == 0          # idempotent
+    assert sanitize("see /home/ and C:\\Users\\ only").text == "see /home/ and C:\\Users\\ only"
