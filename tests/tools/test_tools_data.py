@@ -142,3 +142,14 @@ def test_past_incidents_markdown_and_misses(b):
     assert "Slow dashboard" in c and "2024-03-01" in c
     assert "no past incident matches" in call_tool("search_past_incidents", query="kubernetes").content
     assert "no usable keywords" in call_tool("search_past_incidents", query="a b").content
+
+def test_read_file_finds_short_repo_paths_and_suggests(b):
+    (b / "repo" / "files" / "svc").mkdir(parents=True)
+    (b / "repo" / "files" / "svc" / "client.py").write_text("x = 1\n")
+    for p in ("repo/files/svc/client.py", "svc/client.py", "client.py", "/svc/client.py", "svc\\client.py"):
+        c = call_tool("read_file", path=p).content
+        assert "repo/files/svc/client.py" in c.splitlines()[0] and "x = 1" in c, p
+    c = call_tool("read_file", path="svc/clent.py").content
+    assert c.startswith("ERROR: file not found") and "repo/files/svc/client.py" in c
+    assert call_tool("read_file", path="../outside.txt").content.startswith("ERROR: BLOCKED")
+    assert call_tool("read_file", path="expected_answer.json").content.startswith("ERROR: BLOCKED")

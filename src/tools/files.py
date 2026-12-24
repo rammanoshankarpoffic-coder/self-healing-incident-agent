@@ -1,6 +1,8 @@
 """read_file and get_config (read-only, guarded)."""
 from __future__ import annotations
 
+import difflib
+
 from .base import ToolOutput, tool
 from .common import clamp, numbered, refs_summary
 from .graph import canon
@@ -13,8 +15,39 @@ def _lines(text: str) -> list[str]:
     return ls
 
 
+def _visible_files(bundle) -> list[str]:
+    return [bundle.rel(p) for p in sorted(bundle.root.rglob("*"))
+            if p.is_file() and not any(x.startswith(".") for x in p.relative_to(bundle.root).parts)
+            and bundle.guard.is_allowed(p)]
+
+
+def _locate(bundle, path: str) -> str:
+    """Forgiving lookup. Paths from commit file lists are repo-relative (e.g. 'shipment_enricher/client.py'),
+    so also try under repo/files/ and repo/, then a unique match by path suffix. A path that is not found
+    (or is blocked) is returned unchanged so the guard and the normal error handling still apply."""
+    p = str(path).replace("\\", "/").strip().lstrip("/")
+    if not p or ".." in p.split("/"):
+        return path
+    for cand in (p, f"repo/files/{p}", f"repo/{p}"):
+        q = bundle.root / cand
+        if q.exists() and bundle.guard.is_allowed(q):
+            return cand
+    matches = [f for f in _visible_files(bundle) if f == p or f.endswith("/" + p)]
+    return matches[0] if len(matches) == 1 else path
+
+
+def _not_found(bundle, path: str) -> str:
+    files = _visible_files(bundle)
+    close = difflib.get_close_matches(str(path), files, n=5, cutoff=0.4)
+    base = str(path).replace("\\", "/").rsplit("/", 1)[-1]
+    close += [f for f in files if f.endswith("/" + base) and f not in close][:3]
+    hint = f" Did you mean: {', '.join(close[:5])}?" if close else ""
+    return f"file not found in bundle: {path} (paths are relative to the bundle root, e.g. repo/files/<path>, config/<file>).{hint}"
+
+
 @tool("read_file",
-      "Read a file from the incident bundle with line numbers (paths are relative to the bundle root). "
+      "Read a file from the incident bundle with line numbers (paths are relative to the bundle root; "
+      "short paths such as shipment_enricher/client.py are also found under repo/files/). "
       "A directory path lists its files. Use start_line/end_line for large files.",
       {"path": {"type": "string", "description": "bundle-relative path, e.g. config/job.yaml"},
        "start_line": {"type": "integer", "description": "first line (default 1)"},
@@ -22,7 +55,9 @@ def _lines(text: str) -> list[str]:
        "max_lines": {"type": "integer", "description": "cap on lines returned (default 120, max 400)"}},
       required=["path"])
 def read_file(bundle, path, start_line=None, end_line=None, max_lines=120) -> ToolOutput:
-    resolved = bundle.guard.resolve(path, operation="read_file")      # GuardViolation if not allowed
+    resolved = bundle.guard.resolve(_locate(bundle, path), operation="read_file")   # GuardViolation if not allowed
+    if not resolved.exists():
+        raise FileNotFoundError(_not_found(bundle, path))
     rel = bundle.rel(resolved)
     if resolved.is_dir():
         entries = []
