@@ -78,12 +78,16 @@ def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
     warnings = []
     tri = result.get("incident") or {}
     component = str(tri.get("first_affected_component") or "unknown")
-
+    observed_symptom = str(tri.get("symptom") or "unknown").strip()
+    detection_rationale = (
+        f"Initial alert summary: {observed_symptom}. "
+        "This describes observed symptoms and does not assert root cause."
+    )
     incident = Incident(
         incident_id=incident_id,
-        signal_summary=str(tri.get("symptom") or "unknown"),
+        signal_summary=observed_symptom,
         is_real_incident=tri.get("is_real_incident") is not False,
-        detection_rationale=str(tri.get("reasoning") or ""),
+        detection_rationale=detection_rationale,
         failure_domain=map_domain(tri.get("failure_domain", "")),
         severity=Severity(level=map_severity(tri.get("severity", "")),
                           justification=str(tri.get("severity_justification") or "not provided")),

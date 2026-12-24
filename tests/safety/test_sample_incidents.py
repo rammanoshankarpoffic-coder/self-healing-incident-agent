@@ -31,10 +31,22 @@ def expected(bundle):
     return json.loads((ROOT / bundle / "expected_answer.json").read_text(encoding="utf-8"))
 
 
+
 def bundle_files(bundle, include_answer=False):
+    text_extensions = {
+        ".json", ".jsonl", ".yaml", ".yml",
+        ".log", ".csv", ".md", ".txt", ".py",
+    }
+
     for p in sorted((ROOT / bundle).rglob("*")):
-        if p.is_file() and (include_answer or p.name != "expected_answer.json"):
+        if (
+            p.is_file()
+            and p.suffix.lower() in text_extensions
+            and (include_answer or p.name != "expected_answer.json")
+            and "__pycache__" not in p.parts
+        ):
             yield p
+
 
 
 def bundle_text(bundle):
