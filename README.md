@@ -1,4 +1,9 @@
 # self-healing-incident-agent
+## Overview
+
+The Self-Healing Incident Agent is an AI-powered incident investigation system that analyzes software and infrastructure incidents, gathers evidence, identifies potential root causes, and generates actionable remediation proposals.
+
+It uses AI agents and structured tools to investigate incidents while maintaining strict safety controls. No changes are automatically applied to production systems. Every proposed remediation requires human approval.
 
 <!-- person-c:begin -->
 ## Quick start
@@ -18,7 +23,17 @@ docker run --rm --env-file .env -v "<path-to-bundle>:/incident:ro" -v "<path-to-
 ```
 
 Run the tests: `python -m pytest tests -q`
+## Run the agent directly
 
+Run an incident bundle using Python:
+
+```bash
+python -m src.agent --incident sample_incidents/inc_001 --out output
+```
+
+Replace `inc_001` with the incident bundle you want to analyze.
+
+The agent generates an approval package, HTML report, execution trace, and usage declaration inside the output directory.
 ## What you get for every incident
 
 Written to `output/<incident_id>/`:
