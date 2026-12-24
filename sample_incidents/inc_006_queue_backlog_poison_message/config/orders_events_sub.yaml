@@ -1,0 +1,8 @@
+subscription: orders_events_sub
+topic: orders_events
+ack_deadline_seconds: 30
+message_ordering: true   # producer sets one ordering key: orders-stream
+retry_policy:
+  minimum_backoff: 10s
+  maximum_backoff: 600s
+dead_letter_policy: none

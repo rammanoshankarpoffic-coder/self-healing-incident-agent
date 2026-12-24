@@ -1,0 +1,7 @@
+service: order_events_consumer
+handler: handlers.order_placed.handle
+on_error: nack
+cloud_run:
+  min_instances: 2
+  max_instances: 10
+  cpu: 1

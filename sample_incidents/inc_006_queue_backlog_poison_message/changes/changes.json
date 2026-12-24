@@ -1,0 +1,36 @@
+{
+  "changes": [
+    {
+      "time": "2026-12-02T10:00:00Z",
+      "id": "CHG-5071",
+      "type": "deploy",
+      "service": "order_events_consumer",
+      "message": "consumer: bump google-cloud-pubsub 2.18 -> 2.21",
+      "author": "anita.s"
+    },
+    {
+      "time": "2026-12-05T11:05:00Z",
+      "id": "CHG-5090",
+      "type": "infra",
+      "service": "orders_events_sub",
+      "message": "subscription orders_events_sub: ack deadline 20s -> 30s",
+      "author": "ravi.k"
+    },
+    {
+      "time": "2026-12-09T14:05:00Z",
+      "id": "CHG-5118",
+      "type": "deploy",
+      "service": "ops_dashboard",
+      "message": "ops_dashboard: add tooltip to live orders tile",
+      "author": "mei.l"
+    },
+    {
+      "time": "2026-12-09T15:20:00Z",
+      "id": "CHG-5120",
+      "type": "deploy",
+      "service": "checkout_service",
+      "message": "Deploy checkout_service 2.31.0: support gift-card-only orders",
+      "author": "mei.l"
+    }
+  ]
+}
