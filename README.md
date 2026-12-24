@@ -1,28 +1,54 @@
 # self-healing-incident-agent
+
 ## Overview
 
 The Self-Healing Incident Agent is an AI-powered incident investigation system that analyzes software and infrastructure incidents, gathers evidence, identifies potential root causes, and generates actionable remediation proposals.
 
 It uses AI agents and structured tools to investigate incidents while maintaining strict safety controls. No changes are automatically applied to production systems. Every proposed remediation requires human approval.
 
+## Overview
+
+The Self-Healing Incident Agent is an AI-powered system that investigates software and infrastructure incidents, gathers evidence, identifies potential root causes, and generates remediation proposals.
+
+It follows strict safety controls: no changes are automatically applied to production systems, and every proposed remediation requires human approval.
+
 <!-- person-c:begin -->
+
 ## Quick start
 
-Requirements: Python 3.10+ (or Docker). All libraries are free / open source.
+Requirements: Python 3.10+ (or Docker).
 
-```
-copy .env.example .env          (Windows)      cp .env.example .env   (Linux / macOS)
-run.bat sample_incidents\<bundle>              ./run.sh sample_incidents/<bundle>
+**Windows:**
+
+```bash
+copy .env.example .env
+run.bat sample_incidents\inc_001
 ```
 
-Docker (the incident bundle is mounted read-only):
+**Linux / macOS:**
 
+```bash
+cp .env.example .env
+./run.sh sample_incidents/inc_001
 ```
+
+**Run the tests:**
+
+```bash
+python -m pytest tests -q
+```
+
+**Run with Docker:**
+
+The incident bundle is mounted read-only.
+
+```bash
 docker build -t incident-agent .
 docker run --rm --env-file .env -v "<path-to-bundle>:/incident:ro" -v "<path-to-output>:/app/output" incident-agent
 ```
 
 Run the tests: `python -m pytest tests -q`
+
 ## Run the agent directly
 
 Run an incident bundle using Python:
@@ -34,16 +60,73 @@ python -m src.agent --incident sample_incidents/inc_001 --out output
 Replace `inc_001` with the incident bundle you want to analyze.
 
 The agent generates an approval package, HTML report, execution trace, and usage declaration inside the output directory.
+
+Run an incident bundle using Python:
+
+```bash
+python -m src.agent --incident sample_incidents/inc_001 --out output
+```
+
+Replace `inc_001` with the incident bundle you want to analyze.
+
+The agent generates an approval package, HTML report, execution trace, and usage declaration inside the output directory.
+
 ## What you get for every incident
 
 Written to `output/<incident_id>/`:
 
-| File | Purpose |
-|---|---|
-| `package.json` | Machine-readable approval package |
-| `report.html` | Human-readable report: one-screen summary first, then collapsible detail |
-| `trace.jsonl`, `trace.html` | Step-by-step reasoning trace (tools called, evidence, hypotheses opened and closed) |
-| `usage_declaration.md` / `.json` | Models, versions, token and tool-call totals, external services |
+| File                             | Purpose                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `package.json`                   | Machine-readable approval package                                                   |
+| `report.html`                    | Human-readable report: one-screen summary first, then collapsible detail            |
+| `trace.jsonl`, `trace.html`      | Step-by-step reasoning trace (tools called, evidence, hypotheses opened and closed) |
+| `usage_declaration.md` / `.json` | Models, versions, token and tool-call totals, external services                     |
+
+## How it works
+
+The agent follows a read-only investigation workflow:
+
+1. **Observe and detect:** Loads the incident bundle, collects available alerts, groups related alerts, and identifies the incident symptoms and severity.
+2. **Hypothesize:** Selects relevant YAML playbooks based on matching signals and creates possible root-cause hypotheses. A generic fallback playbook is always included.
+3. **Investigate:** Uses registered read-only tools to collect evidence from logs, changes, run history, timelines, dependencies, and files.
+4. **Diagnose:** Compares evidence against the hypotheses and builds an evidence-supported causal chain.
+5. **Loop back:** If evidence is insufficient, confidence is low, or verification fails, the agent can request further investigation within configured limits.
+6. **Generate outputs:** Saves the diagnosis, evidence, timeline, investigation trace, and usage information.
+
+Every causal claim must reference evidence IDs and supporting text. Evidence is checked before the diagnosis is finalized.
+
+The current orchestrator supports up to 3 investigation rounds, up to 4 planned tool calls per round, and a 15-minute time budget.
+
+## Known limits
+
+- **Read-only scope:** The current Level 1 agent investigates incidents and produces recommendations. It does not automatically modify production systems or apply fixes.
+- **Pattern-based protection:** Sensitive-data masking and prompt-injection detection rely on patterns. Unrecognized formats or novel wording may not be detected.
+- **Confidence limitations:** Confidence scores are heuristic indicators, not statistically calibrated probabilities.
+- **Evidence availability:** Diagnosis quality depends on the incident bundle, available tools, and retrieved evidence. Missing logs or configuration details can limit root-cause identification.
+- **Playbook coverage:** The agent uses nine specific failure-class playbooks and a generic fallback. Unrecognized failure patterns may require additional playbooks.
+- **LLM dependency:** Model availability, response quality, and valid JSON output can affect investigation results.
+
+## Level 2 plan
+
+Level 2 is a planned extension. The following capabilities are not part of the current Level 1 implementation:
+
+- Introduce a controlled remediation workflow for approved fixes.
+- Require explicit human approval before any remediation action.
+- Add policy checks, pre-execution validation, and safety restrictions for proposed changes.
+- Support dry-run execution and verification after approved remediation.
+- Add rollback planning and detailed audit records for remediation actions.
+- Expand playbook coverage and improve evidence collection and confidence evaluation.
+
+The core principle remains unchanged: **no production change should happen without explicit human authorization.**
+
+## Documentation
+
+Additional project documentation:
+
+- [Design Document](docs/design-document.pdf) — Architecture, investigation framework, tools, and safety design.
+- [Design Document Outline](docs/design-document-outline.md) — Design document structure and technical outline.
+- [Third-Party Licences](docs/THIRD_PARTY_LICENSES.md) — Third-party libraries and licence information.
+- [Tools Documentation](src/tools/README.md) — Tool descriptions, usage, and argument details.
 
 ## Safety guarantees (src/safety, src/outputs, src/schemas)
 
@@ -56,6 +139,7 @@ Written to `output/<incident_id>/`:
 ## Third-party libraries and licences
 
 See [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). Design document outline: [docs/design-document-outline.md](docs/design-document-outline.md).
+
 ## Fake secrets in tests and sample incidents
 
 Every secret-looking string in `tests/` and `sample_incidents/` (API keys, passwords, connection strings,
@@ -68,6 +152,7 @@ run time. If a scanner such as GitGuardian flags them, they can be ignored (see 
 `case_8a`, `case_9a` and `case_xa` are Person C's (classes 6 to 9 and a prompt-injection test). Each has a hidden
 `expected_answer.json` that the agent can never read. Regenerate Person C's with
 `python scripts/generate_sample_incidents.py`.
+
 ## Getting an API key (free)
 
 The agent calls Google Gemini by default.
@@ -82,4 +167,5 @@ Tool results are passed through the sanitizer (secrets and personal data masked)
 No key, or no internet? Set `LLM_PROVIDER=ollama` in `.env` to use a local model instead (install Ollama and run
 `ollama pull llama3.1:8b` first). Then nothing leaves your machine. The model, seed and fallback models used for the tested runs
 are already set in `.env.example`; the model that actually answered and the seed are recorded in `usage_declaration.md`.
+
 <!-- person-c:end -->
