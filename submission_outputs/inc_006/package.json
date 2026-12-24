@@ -1,0 +1,236 @@
+{
+  "status": "pending_human_decision",
+  "incident": {
+    "incident_id": "inc_006_queue_backlog_poison_message",
+    "signal_summary": "Live orders tile has not updated and orders_events_sub is accumulating unacked/undelivered messages.",
+    "is_real_incident": true,
+    "detection_rationale": "Multiple alerts show active failures across the pipeline, including subscription backlog in orders_events_sub, freshness SLA breach in mart_realtime_orders, and critical tile update failures in ops_dashboard.",
+    "related_alert_ids": [],
+    "failure_domain": "data_pipeline",
+    "severity": {
+      "level": "critical",
+      "justification": "CRITICAL alert on ops_dashboard ('Live orders tile has not updated for 48 minutes') combined with downstream freshness breaches and subscription message accumulation directly impacts real-time business visibility and SLA adherence.",
+      "sla_breached": null
+    },
+    "first_affected_component": "ops_dashboard",
+    "blast_radius": []
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-12-09T14:50:00Z",
+      "component": "ops_dashboard",
+      "description": "Commit for checkout service supporting gift-card-only orders",
+      "evidence_ids": [
+        "E7"
+      ]
+    },
+    {
+      "timestamp": "2026-12-09T15:20:00Z",
+      "component": "ops_dashboard",
+      "description": "Deployment of checkout_service 2.31.0",
+      "evidence_ids": [
+        "E3"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T09:47:13Z",
+      "component": "ops_dashboard",
+      "description": "First occurrence of handler failure due to TypeError in order_events_consumer",
+      "evidence_ids": [
+        "E6"
+      ]
+    },
+    {
+      "timestamp": "2026-12-10T10:35:00Z",
+      "component": "ops_dashboard",
+      "description": "CRITICAL alert on ops_dashboard: Live orders tile has not updated for 48 minutes",
+      "evidence_ids": [
+        "E1"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesis_id": "H1",
+      "statement": "An upstream task or source did not complete, causing the downstream stages and live orders tile to starve.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-24T02:44:42.558844+00:00",
+      "closed_at": "2026-12-24T02:44:42.558844+00:00",
+      "rationale": "Upstream tasks completed successfully; the issue is message processing failure due to payload structure rather than upstream starvation."
+    },
+    {
+      "hypothesis_id": "H2",
+      "statement": "The job processing orders_events_sub hit a timeout, memory limit, or concurrency limit, halting message consumption.",
+      "status": "rejected",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-24T02:44:42.558844+00:00",
+      "closed_at": "2026-12-24T02:44:42.558844+00:00",
+      "rationale": "The consumer did not hit a timeout or memory limit; it continuously failed on the same message due to a TypeError."
+    },
+    {
+      "hypothesis_id": "H3",
+      "statement": "A recent code, configuration, or infrastructure change caused the consumer for orders_events_sub to fail.",
+      "status": "confirmed",
+      "supporting_evidence_ids": [],
+      "refuting_evidence_ids": [],
+      "opened_at": "2026-12-24T02:44:42.558844+00:00",
+      "closed_at": "2026-12-24T02:44:42.558844+00:00",
+      "rationale": "A recent checkout service code change introduced a null items field for gift-card-only orders, causing the consumer to fail with a TypeError."
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "tool_call_id": "tc-0001",
+      "tool": "list_alerts",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+2 more)",
+      "excerpt": "list_alerts: 5 alert(s)\n[alerts/alerts.json#1] 2026-12-10T09:12:10Z WARNING ops_dashboard (id=a-6005): tile render slow: 6.1s (threshold 3s)\n[alerts/alerts.json#2] 2026-12-10T10:17:20Z ERROR orders_events_sub (id=a-6002): oldest_unacked_message_age 1809s exceeds 1800s\n[alerts/alerts.json#3] 2026-12-10T10:20:00Z ERROR mart_realtime_orders (id=a-6003): freshness SLA breach: newest row is 33 min old (SLA 30 min)\n[alerts/alerts.json#4] 2026-12-10T10:30:00Z WARNING orders_events_sub (id=a-6006): num_undelivered_messages 9800 exceeds 5000\n[alerts/alerts.json#5] 2026-12-10T10:35:00Z CRITICAL ops_dashboard (id=a-6004): Live orders tile has not updated for 48 minutes",
+      "timestamp": "2026-12-24T02:44:25Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E2",
+      "tool_call_id": "tc-0002",
+      "tool": "group_alerts",
+      "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+2 more)",
+      "excerpt": "group_alerts: 5 alert(s) -> 1 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 5 alert(s), 2026-12-10T09:12:10Z .. 2026-12-10T10:35:00Z, max severity CRITICAL\n  components (first seen order): ops_dashboard, orders_events_sub, mart_realtime_orders\n  earliest component: ops_dashboard | most upstream per dependency map: orders_events_sub\n  - [alerts/alerts.json#1] 2026-12-10T09:12:10Z WARNING ops_dashboard (id=a-6005): tile render slow: 6.1s (threshold 3s)\n  - [alerts/alerts.json#2] 2026-12-10T10:17:20Z ERROR orders_events_sub (id=a-6002): oldest_unacked_message_age 1809s exceeds 1800s\n  - [alerts/alerts.json#3] 2026-12-10T10:20:00Z ERROR mart_realtime_orders (id=a-6003): freshness SLA breach: newest row is 33 min old (SLA 30 min)\n  - [alerts/alerts.json#4] 2026-12-10T10:30:00Z WARNING orders_events_sub (id=a-6006): num_undelivered_messages 9800 exceeds 5000\n  - [alerts/alerts.json#5] 2026-12-10T10:35:00Z CRITICAL ops_dashboard (id=a-6004): Live orders tile has not updated for 48 minutes",
+      "timestamp": "2026-12-24T02:44:25Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E3",
+      "tool_call_id": "tc-0003",
+      "tool": "get_changes",
+      "source_ref": "changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+1 more)",
+      "excerpt": "get_changes: 4 change(s)\n[changes/changes.json#1] 2026-12-02T10:00:00Z order_events_consumer (id=CHG-5071): consumer: bump google-cloud-pubsub 2.18 -> 2.21\n[changes/changes.json#2] 2026-12-05T11:05:00Z orders_events_sub (id=CHG-5090): subscription orders_events_sub: ack deadline 20s -> 30s\n[changes/changes.json#3] 2026-12-09T14:05:00Z ops_dashboard (id=CHG-5118): ops_dashboard: add tooltip to live orders tile\n[changes/changes.json#4] 2026-12-09T15:20:00Z checkout_service (id=CHG-5120): Deploy checkout_service 2.31.0: support gift-card-only orders",
+      "timestamp": "2026-12-24T02:44:32Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E4",
+      "tool_call_id": "tc-0004",
+      "tool": "build_timeline",
+      "source_ref": "git:c50d4bb; changes/changes.json#1; git:b4e8130 (+44 more)",
+      "excerpt": "build_timeline: 47 event(s) (commit=4, change=4, run=5, alert=5, log=29)\n[git:c50d4bb] 2026-12-02T09:30:00Z commit: anita.s: consumer: bump google-cloud-pubsub 2.18 -> 2.21 (files: services/consumer/requirements.txt)\n[changes/changes.json#1] 2026-12-02T10:00:00Z change order_events_consumer: consumer: bump google-cloud-pubsub 2.18 -> 2.21\n[git:b4e8130] 2026-12-05T11:00:00Z commit: ravi.k: orders_events_sub: ack deadline 20s -> 30s (files: infra/orders_events_sub.tf)\n[changes/changes.json#2] 2026-12-05T11:05:00Z change orders_events_sub: subscription orders_events_sub: ack deadline 20s -> 30s\n[git:e3b03fd] 2026-12-08T17:00:00Z commit: priya.n: docs: consumer runbook (files: docs/consumer.md)\n[changes/changes.json#3] 2026-12-09T14:05:00Z change ops_dashboard: ops_dashboard: add tooltip to live orders tile\n[git:4301be7] 2026-12-09T14:50:00Z commit: mei.l: checkout: support gift-card-only orders (files: services/checkout/events/order_placed.py)\n[changes/changes.json#4] 2026-12-09T15:20:00Z change checkout_service: Deploy checkout_service 2.31.0: support gift-card-only orders\n[runs/runs.json#1] 2026-12-10T06:00:04Z run orders_compaction: status=succeeded run_id=oc-0600 rows=10211\n[runs/runs.json#2] 2026-12-10T07:00:04Z run orders_compaction: status=succeeded run_id=oc-0700 rows=11240\n[runs/runs.json#3] 2026-12-10T08:00:04Z run orders_compaction: status=succeeded run_id=oc-0800 rows=12877\n[runs/runs.json#4] 2026-12-10T09:00:04Z run orders_compaction: status=succeeded run_id=oc-0900 rows=12130\n[alerts/alerts.json#1] 2026-12-10T09:12:10Z alert ops_dashboard WARNING: tile render slow: 6.1s (threshold 3s)\n[logs/ops_dashboard.log:9] 2026-12-10T09:12:10Z log ops_dashboard WARNING: tile render slow: 6.1s (threshold 3s)\n[logs/warehouse_bq.log:23] 2026-12-10T09:30:05Z log warehouse_bq WARNING: streaming insert latency 1.8s (threshold 1.0s)\n[logs/order_events_consumer.log:42-48] 2026-12-10T09:47:13Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=1\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:49] 2026-12-10T09:47:13Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 10s\n[logs/order_events_consumer.log:50-56] 2026-12-10T09:47:23Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=2\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:57] 2026-12-10T09:47:23Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 20s\n[logs/order_events_consumer.log:58-64] 2026-12-10T09:47:43Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=3\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:65] 2026-12-10T09:47:43Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 40s\n[logs/order_events_consumer.log:66-72] 2026-12-10T09:48:23Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=4\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:73] 2026-12-10T09:48:23Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 80s\n[logs/order_events_consumer.log:74-80] 2026-12-10T09:49:43Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=5\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:81] 2026-12-10T09:49:43Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 160s\n[logs/order_events_consumer.log:82-88] 2026-12-10T09:52:23Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=6\n    ... (4 mor",
+      "timestamp": "2026-12-24T02:44:32Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E5",
+      "tool_call_id": "tc-0005",
+      "tool": "get_run_history",
+      "source_ref": "runs/runs.json#1; runs/runs.json#2; runs/runs.json#3 (+2 more)",
+      "excerpt": "get_run_history: 5 run(s) across 1 pipeline(s)\n  orders_compaction: 5 runs (success=5, failed=0) | last success: 2026-12-10T10:00:04Z\nlatest 5 run(s):\n[runs/runs.json#1] 2026-12-10T06:00:04Z orders_compaction status=succeeded run_id=oc-0600 rows=10211\n[runs/runs.json#2] 2026-12-10T07:00:04Z orders_compaction status=succeeded run_id=oc-0700 rows=11240\n[runs/runs.json#3] 2026-12-10T08:00:04Z orders_compaction status=succeeded run_id=oc-0800 rows=12877\n[runs/runs.json#4] 2026-12-10T09:00:04Z orders_compaction status=succeeded run_id=oc-0900 rows=12130\n[runs/runs.json#5] 2026-12-10T10:00:04Z orders_compaction status=succeeded run_id=oc-1000 rows=7954",
+      "timestamp": "2026-12-24T02:44:32Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E6",
+      "tool_call_id": "tc-0006",
+      "tool": "search_logs",
+      "source_ref": "logs/order_events_consumer.log:42-48; logs/order_events_consumer.log:50-56; logs/order_events_consumer.log:58-64 (+10 more)",
+      "excerpt": "search_logs: 13 match(es) | by severity: ERROR=13 | by component: order_events_consumer=13 | query='TypeError' component='order_events_consumer' severity='ERROR'\n[logs/order_events_consumer.log:42-48] 2026-12-10T09:47:13Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=1\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:50-56] 2026-12-10T09:47:23Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=2\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:58-64] 2026-12-10T09:47:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=3\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:66-72] 2026-12-10T09:48:23Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=4\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:74-80] 2026-12-10T09:49:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=5\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:82-88] 2026-12-10T09:52:23Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=6\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:91-97] 2026-12-10T09:57:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=7\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:100-106] 2026-12-10T10:07:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=8\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:109-115] 2026-12-10T10:17:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=9\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:118-124] 2026-12-10T10:27:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=10\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:127-133] 2026-12-10T10:37:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=11\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:136-142] 2026-12-10T10:47:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=12\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable\n[logs/order_events_consumer.log:144-150] 2026-12-10T10:57:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=13\n    ... (4 more lines)\n        for item in event[\"items\"]:\n    TypeError: 'NoneType' object is not iterable",
+      "timestamp": "2026-12-24T02:44:37Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E7",
+      "tool_call_id": "tc-0007",
+      "tool": "git_show",
+      "source_ref": "git:4301be7",
+      "excerpt": "commit 4301be77284945229ad26cba4cb5c4786eaadc27\nAuthor: mei.l\nDate:   2026-12-09T14:50:00Z\n\n    checkout: support gift-card-only orders\n\nFiles changed (1): services/checkout/events/order_placed.py\n\n--- services/checkout/events/order_placed.py\n@@ -18,7 +18,7 @@ def build_event(order):\n     return {\n         \"order_id\": order.id,\n-        \"items\": [item_to_dict(i) for i in order.items],\n+        \"items\": [item_to_dict(i) for i in order.items] if order.items else None,\n         \"payment_method\": order.payment_method,\n     }",
+      "timestamp": "2026-12-24T02:44:37Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E8",
+      "tool_call_id": "tc-0008",
+      "tool": "get_dependencies",
+      "source_ref": "n/a",
+      "excerpt": "ERROR: bad arguments (unknown: none, missing: ['component']). Schema: {'type': 'object', 'properties': {'component': {'type': 'string', 'description': 'component name as in the dependency map'}, 'direction': {'type': 'string', 'enum': ['upstream', 'downstream', 'both'], 'description': 'default upstream'}, 'depth': {'type': 'integer', 'description': 'max hops (default: all)'}}, 'required': ['component']}",
+      "timestamp": "2026-12-24T02:44:37Z",
+      "injection_flags": []
+    },
+    {
+      "evidence_id": "E9",
+      "tool_call_id": "tc-0009",
+      "tool": "search_past_incidents",
+      "source_ref": "n/a",
+      "excerpt": "ERROR: bad arguments (unknown: none, missing: ['query']). Schema: {'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'symptoms, component, error words'}, 'limit': {'type': 'integer', 'description': 'results (default 5, max 20)'}}, 'required': ['query']}",
+      "timestamp": "2026-12-24T02:44:37Z",
+      "injection_flags": []
+    }
+  ],
+  "root_cause": {
+    "symptom": "Live orders tile has not updated and orders_events_sub is accumulating unacked/undelivered messages.",
+    "cause": "A recent code change in checkout service sets the items field to None for gift-card-only orders, causing the order events consumer to crash with a TypeError when iterating over items.",
+    "where": "services/checkout/events/order_placed.py",
+    "causal_chain": [
+      "A code change was deployed supporting gift-card-only orders by returning None for items when empty.",
+      "The order events consumer encountered a message where items was None, raising a TypeError during iteration.",
+      "The message was repeatedly nacked and redelivered, causing unacked messages to accumulate and blocking downstream realtime order aggregation."
+    ],
+    "claims": [
+      {
+        "statement": "A code change was deployed supporting gift-card-only orders by returning None for items when empty.",
+        "evidence_ids": [
+          "E7"
+        ],
+        "quote": "\"items\": [item_to_dict(i) for i in order.items] if order.items else None,"
+      },
+      {
+        "statement": "The order events consumer encountered a message where items was None, raising a TypeError during iteration.",
+        "evidence_ids": [
+          "E6"
+        ],
+        "quote": "TypeError: 'NoneType' object is not iterable"
+      },
+      {
+        "statement": "The message was repeatedly nacked and redelivered, causing unacked messages to accumulate and blocking downstream realtime order aggregation.",
+        "evidence_ids": [
+          "E1",
+          "E2"
+        ],
+        "quote": "ERROR orders_events_sub (id=a-6002): oldest_unacked_message_age 1809s exceeds 1800s"
+      }
+    ],
+    "confidence": 0.8,
+    "evidence_ids": [
+      "E1",
+      "E2",
+      "E6",
+      "E7"
+    ],
+    "missing_evidence": [
+      "No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain."
+    ]
+  },
+  "recommendation": null,
+  "injection_flags": [],
+  "usage": {
+    "models": [
+      {
+        "name": "gemini:gemini-3.5-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "13841",
+        "output_tokens": "1450"
+      }
+    ],
+    "input_tokens": 13841,
+    "output_tokens": 1450,
+    "tool_calls": 9,
+    "wall_clock_seconds": 17.09,
+    "external_services": [],
+    "seed": 42
+  },
+  "human_options": [
+    "approve",
+    "reject",
+    "request_more_investigation"
+  ],
+  "created_at": "2026-12-24T02:44:42.558844+00:00"
+}

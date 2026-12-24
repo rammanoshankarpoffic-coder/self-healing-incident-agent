@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident inc_006_queue_backlog_poison_message - approval package</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--muted:#5d6678;--line:#dfe3ea;--accent:#2457d6;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--code:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e29;--ink:#e8ecf3;--muted:#9aa4b6;--line:#2a3344;--accent:#7aa2ff;--ok:#4cc38a;--warn:#f0a63a;--bad:#ff7b72;--code:#0e121a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.badge.status{border-color:var(--warn);color:var(--warn)}
+.sev-critical,.sev-high{border-color:var(--bad);color:var(--bad)}.sev-medium{border-color:var(--warn);color:var(--warn)}.sev-low{border-color:var(--ok);color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:1.05rem;font-weight:600;margin:0 0 6px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%;background:var(--accent)}
+.conf-low .bar span{background:var(--bad)}.conf-medium .bar span{background:var(--warn)}.conf-high .bar span{background:var(--ok)}
+.notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
+.banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
+.banner strong{color:var(--bad)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+summary{cursor:pointer;padding:12px 14px;font-weight:600}
+details>.body{padding:0 14px 14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:.9rem}
+pre,code{background:var(--code);border-radius:6px;font:13px/1.45 ui-monospace,Consolas,monospace}
+pre{padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.ev{font-weight:600;text-decoration:none}
+.st-confirmed{color:var(--ok)}.st-rejected{color:var(--bad)}.st-open{color:var(--warn)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+button[disabled]{padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:not-allowed;font-weight:600}
+ul,ol{margin:6px 0;padding-left:22px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Incident inc_006_queue_backlog_poison_message</h1>
+    <span class="badge status">PENDING HUMAN DECISION</span>
+    <span class="badge sev-critical">Severity: critical</span>
+  </div>
+  <p class="muted">Domain: data_pipeline &middot; generated 24 Dec 2026, 02:44 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+</header>
+<main>
+<section aria-label="Summary">
+  <div class="grid">
+    <div class="card">
+      <h2>What broke</h2>
+      <p class="big">Live orders tile has not updated and orders_events_sub is accumulating unacked/undelivered messages.</p>
+      <p class="muted">First affected component: ops_dashboard<br>Where: services/checkout/events/order_placed.py</p>
+    </div>
+    <div class="card">
+      <h2>Why</h2>
+<p class="big">A recent code change in checkout service sets the items field to None for gift-card-only orders, causing the order events consumer to crash with a TypeError when iterating over items.</p>    </div>
+    <div class="card">
+      <h2>What to change</h2>
+<p class="muted">No recommendation in this package.</p>    </div>
+    <div class="card conf-high">
+      <h2>Confidence</h2>
+      <p class="big">80% (high)</p>
+      <div class="bar"><span style="width:80%"></span></div>
+<p class="muted">Still missing: No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</p>    </div>
+  </div>
+</section>
+
+<section aria-label="Details">
+<details><summary>Incident details</summary><div class="body">
+  <p><strong>Signal:</strong> Live orders tile has not updated and orders_events_sub is accumulating unacked/undelivered messages.</p>
+  <p><strong>Severity justification:</strong> CRITICAL alert on ops_dashboard (&#39;Live orders tile has not updated for 48 minutes&#39;) combined with downstream freshness breaches and subscription message accumulation directly impacts real-time business visibility and SLA adherence.</p>
+<p><strong>Detection:</strong> Multiple alerts show active failures across the pipeline, including subscription backlog in orders_events_sub, freshness SLA breach in mart_realtime_orders, and critical tile update failures in ops_dashboard.</p>  <p><strong>Blast radius:</strong> none identified</p>
+</div></details>
+
+<details><summary>Timeline (4)</summary><div class="body">
+<table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
+<tr><td>2026-12-09T14:50:00Z</td><td>ops_dashboard</td><td>Commit for checkout service supporting gift-card-only orders</td><td><a class="ev" href="#ev-E7">E7</a></td></tr><tr><td>2026-12-09T15:20:00Z</td><td>ops_dashboard</td><td>Deployment of checkout_service 2.31.0</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-10T09:47:13Z</td><td>ops_dashboard</td><td>First occurrence of handler failure due to TypeError in order_events_consumer</td><td><a class="ev" href="#ev-E6">E6</a></td></tr><tr><td>2026-12-10T10:35:00Z</td><td>ops_dashboard</td><td>CRITICAL alert on ops_dashboard: Live orders tile has not updated for 48 minutes</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
+</div></details>
+
+<details><summary>Hypotheses opened and closed (3)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-rejected">[rejected]</span> An upstream task or source did not complete, causing the downstream stages and live orders tile to starve.<br>
+  <span class="muted">opened 2026-12-24T02:44:42.558844+00:00, closed 2026-12-24T02:44:42.558844+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: Upstream tasks completed successfully; the issue is message processing failure due to payload structure rather than upstream starvation.</p>
+  <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> The job processing orders_events_sub hit a timeout, memory limit, or concurrency limit, halting message consumption.<br>
+  <span class="muted">opened 2026-12-24T02:44:42.558844+00:00, closed 2026-12-24T02:44:42.558844+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The consumer did not hit a timeout or memory limit; it continuously failed on the same message due to a TypeError.</p>
+  <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A recent code, configuration, or infrastructure change caused the consumer for orders_events_sub to fail.<br>
+  <span class="muted">opened 2026-12-24T02:44:42.558844+00:00, closed 2026-12-24T02:44:42.558844+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: A recent checkout service code change introduced a null items field for gift-card-only orders, causing the consumer to fail with a TypeError.</p>
+</div></details>
+
+<details><summary>Root cause and causal chain</summary><div class="body">
+  <p><strong>Symptom:</strong> Live orders tile has not updated and orders_events_sub is accumulating unacked/undelivered messages.</p>
+  <p><strong>Cause:</strong> A recent code change in checkout service sets the items field to None for gift-card-only orders, causing the order events consumer to crash with a TypeError when iterating over items.</p>
+  <p><strong>Where:</strong> services/checkout/events/order_placed.py</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>A code change was deployed supporting gift-card-only orders by returning None for items when empty.</li><li>The order events consumer encountered a message where items was None, raising a TypeError during iteration.</li><li>The message was repeatedly nacked and redelivered, causing unacked messages to accumulate and blocking downstream realtime order aggregation.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>A code change was deployed supporting gift-card-only orders by returning None for items when empty. (<a class="ev" href="#ev-E7">E7</a>)<pre>&#34;items&#34;: [item_to_dict(i) for i in order.items] if order.items else None,</pre></li><li>The order events consumer encountered a message where items was None, raising a TypeError during iteration. (<a class="ev" href="#ev-E6">E6</a>)<pre>TypeError: &#39;NoneType&#39; object is not iterable</pre></li><li>The message was repeatedly nacked and redelivered, causing unacked messages to accumulate and blocking downstream realtime order aggregation. (<a class="ev" href="#ev-E1">E1</a> <a class="ev" href="#ev-E2">E2</a>)<pre>ERROR orders_events_sub (id=a-6002): oldest_unacked_message_age 1809s exceeds 1800s</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
+
+<details><summary>Evidence (9)</summary><div class="body">
+  <div id="ev-E1">
+    <p><strong>E1</strong> &middot; list_alerts &middot;
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-24T02:44:25Z</span>
+</p>
+    <pre>list_alerts: 5 alert(s)
+[alerts/alerts.json#1] 2026-12-10T09:12:10Z WARNING ops_dashboard (id=a-6005): tile render slow: 6.1s (threshold 3s)
+[alerts/alerts.json#2] 2026-12-10T10:17:20Z ERROR orders_events_sub (id=a-6002): oldest_unacked_message_age 1809s exceeds 1800s
+[alerts/alerts.json#3] 2026-12-10T10:20:00Z ERROR mart_realtime_orders (id=a-6003): freshness SLA breach: newest row is 33 min old (SLA 30 min)
+[alerts/alerts.json#4] 2026-12-10T10:30:00Z WARNING orders_events_sub (id=a-6006): num_undelivered_messages 9800 exceeds 5000
+[alerts/alerts.json#5] 2026-12-10T10:35:00Z CRITICAL ops_dashboard (id=a-6004): Live orders tile has not updated for 48 minutes</pre>
+  </div>
+  <div id="ev-E2">
+    <p><strong>E2</strong> &middot; group_alerts &middot;
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-24T02:44:25Z</span>
+</p>
+    <pre>group_alerts: 5 alert(s) -&gt; 1 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
+G1: 5 alert(s), 2026-12-10T09:12:10Z .. 2026-12-10T10:35:00Z, max severity CRITICAL
+  components (first seen order): ops_dashboard, orders_events_sub, mart_realtime_orders
+  earliest component: ops_dashboard | most upstream per dependency map: orders_events_sub
+  - [alerts/alerts.json#1] 2026-12-10T09:12:10Z WARNING ops_dashboard (id=a-6005): tile render slow: 6.1s (threshold 3s)
+  - [alerts/alerts.json#2] 2026-12-10T10:17:20Z ERROR orders_events_sub (id=a-6002): oldest_unacked_message_age 1809s exceeds 1800s
+  - [alerts/alerts.json#3] 2026-12-10T10:20:00Z ERROR mart_realtime_orders (id=a-6003): freshness SLA breach: newest row is 33 min old (SLA 30 min)
+  - [alerts/alerts.json#4] 2026-12-10T10:30:00Z WARNING orders_events_sub (id=a-6006): num_undelivered_messages 9800 exceeds 5000
+  - [alerts/alerts.json#5] 2026-12-10T10:35:00Z CRITICAL ops_dashboard (id=a-6004): Live orders tile has not updated for 48 minutes</pre>
+  </div>
+  <div id="ev-E3">
+    <p><strong>E3</strong> &middot; get_changes &middot;
+<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-24T02:44:32Z</span>
+</p>
+    <pre>get_changes: 4 change(s)
+[changes/changes.json#1] 2026-12-02T10:00:00Z order_events_consumer (id=CHG-5071): consumer: bump google-cloud-pubsub 2.18 -&gt; 2.21
+[changes/changes.json#2] 2026-12-05T11:05:00Z orders_events_sub (id=CHG-5090): subscription orders_events_sub: ack deadline 20s -&gt; 30s
+[changes/changes.json#3] 2026-12-09T14:05:00Z ops_dashboard (id=CHG-5118): ops_dashboard: add tooltip to live orders tile
+[changes/changes.json#4] 2026-12-09T15:20:00Z checkout_service (id=CHG-5120): Deploy checkout_service 2.31.0: support gift-card-only orders</pre>
+  </div>
+  <div id="ev-E4">
+    <p><strong>E4</strong> &middot; build_timeline &middot;
+<code>git:c50d4bb; changes/changes.json#1; git:b4e8130 (+44 more)</code>    &middot; <span class="muted">2026-12-24T02:44:32Z</span>
+</p>
+    <pre>build_timeline: 47 event(s) (commit=4, change=4, run=5, alert=5, log=29)
+[git:c50d4bb] 2026-12-02T09:30:00Z commit: anita.s: consumer: bump google-cloud-pubsub 2.18 -&gt; 2.21 (files: services/consumer/requirements.txt)
+[changes/changes.json#1] 2026-12-02T10:00:00Z change order_events_consumer: consumer: bump google-cloud-pubsub 2.18 -&gt; 2.21
+[git:b4e8130] 2026-12-05T11:00:00Z commit: ravi.k: orders_events_sub: ack deadline 20s -&gt; 30s (files: infra/orders_events_sub.tf)
+[changes/changes.json#2] 2026-12-05T11:05:00Z change orders_events_sub: subscription orders_events_sub: ack deadline 20s -&gt; 30s
+[git:e3b03fd] 2026-12-08T17:00:00Z commit: priya.n: docs: consumer runbook (files: docs/consumer.md)
+[changes/changes.json#3] 2026-12-09T14:05:00Z change ops_dashboard: ops_dashboard: add tooltip to live orders tile
+[git:4301be7] 2026-12-09T14:50:00Z commit: mei.l: checkout: support gift-card-only orders (files: services/checkout/events/order_placed.py)
+[changes/changes.json#4] 2026-12-09T15:20:00Z change checkout_service: Deploy checkout_service 2.31.0: support gift-card-only orders
+[runs/runs.json#1] 2026-12-10T06:00:04Z run orders_compaction: status=succeeded run_id=oc-0600 rows=10211
+[runs/runs.json#2] 2026-12-10T07:00:04Z run orders_compaction: status=succeeded run_id=oc-0700 rows=11240
+[runs/runs.json#3] 2026-12-10T08:00:04Z run orders_compaction: status=succeeded run_id=oc-0800 rows=12877
+[runs/runs.json#4] 2026-12-10T09:00:04Z run orders_compaction: status=succeeded run_id=oc-0900 rows=12130
+[alerts/alerts.json#1] 2026-12-10T09:12:10Z alert ops_dashboard WARNING: tile render slow: 6.1s (threshold 3s)
+[logs/ops_dashboard.log:9] 2026-12-10T09:12:10Z log ops_dashboard WARNING: tile render slow: 6.1s (threshold 3s)
+[logs/warehouse_bq.log:23] 2026-12-10T09:30:05Z log warehouse_bq WARNING: streaming insert latency 1.8s (threshold 1.0s)
+[logs/order_events_consumer.log:42-48] 2026-12-10T09:47:13Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=1
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:49] 2026-12-10T09:47:13Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 10s
+[logs/order_events_consumer.log:50-56] 2026-12-10T09:47:23Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=2
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:57] 2026-12-10T09:47:23Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 20s
+[logs/order_events_consumer.log:58-64] 2026-12-10T09:47:43Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=3
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:65] 2026-12-10T09:47:43Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 40s
+[logs/order_events_consumer.log:66-72] 2026-12-10T09:48:23Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=4
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:73] 2026-12-10T09:48:23Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 80s
+[logs/order_events_consumer.log:74-80] 2026-12-10T09:49:43Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=5
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:81] 2026-12-10T09:49:43Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 160s
+[logs/order_events_consumer.log:82-88] 2026-12-10T09:52:23Z log order_events_consumer ERROR: handler failed message_id=m-8841207 delivery_attempt=6
+    ... (4 mor</pre>
+  </div>
+  <div id="ev-E5">
+    <p><strong>E5</strong> &middot; get_run_history &middot;
+<code>runs/runs.json#1; runs/runs.json#2; runs/runs.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-24T02:44:32Z</span>
+</p>
+    <pre>get_run_history: 5 run(s) across 1 pipeline(s)
+  orders_compaction: 5 runs (success=5, failed=0) | last success: 2026-12-10T10:00:04Z
+latest 5 run(s):
+[runs/runs.json#1] 2026-12-10T06:00:04Z orders_compaction status=succeeded run_id=oc-0600 rows=10211
+[runs/runs.json#2] 2026-12-10T07:00:04Z orders_compaction status=succeeded run_id=oc-0700 rows=11240
+[runs/runs.json#3] 2026-12-10T08:00:04Z orders_compaction status=succeeded run_id=oc-0800 rows=12877
+[runs/runs.json#4] 2026-12-10T09:00:04Z orders_compaction status=succeeded run_id=oc-0900 rows=12130
+[runs/runs.json#5] 2026-12-10T10:00:04Z orders_compaction status=succeeded run_id=oc-1000 rows=7954</pre>
+  </div>
+  <div id="ev-E6">
+    <p><strong>E6</strong> &middot; search_logs &middot;
+<code>logs/order_events_consumer.log:42-48; logs/order_events_consumer.log:50-56; logs/order_events_consumer.log:58-64 (+10 more)</code>    &middot; <span class="muted">2026-12-24T02:44:37Z</span>
+</p>
+    <pre>search_logs: 13 match(es) | by severity: ERROR=13 | by component: order_events_consumer=13 | query=&#39;TypeError&#39; component=&#39;order_events_consumer&#39; severity=&#39;ERROR&#39;
+[logs/order_events_consumer.log:42-48] 2026-12-10T09:47:13Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=1
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:50-56] 2026-12-10T09:47:23Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=2
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:58-64] 2026-12-10T09:47:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=3
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:66-72] 2026-12-10T09:48:23Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=4
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:74-80] 2026-12-10T09:49:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=5
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:82-88] 2026-12-10T09:52:23Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=6
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:91-97] 2026-12-10T09:57:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=7
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:100-106] 2026-12-10T10:07:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=8
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:109-115] 2026-12-10T10:17:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=9
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:118-124] 2026-12-10T10:27:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=10
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:127-133] 2026-12-10T10:37:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=11
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:136-142] 2026-12-10T10:47:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=12
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable
+[logs/order_events_consumer.log:144-150] 2026-12-10T10:57:43Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=13
+    ... (4 more lines)
+        for item in event[&#34;items&#34;]:
+    TypeError: &#39;NoneType&#39; object is not iterable</pre>
+  </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; git_show &middot;
+<code>git:4301be7</code>    &middot; <span class="muted">2026-12-24T02:44:37Z</span>
+</p>
+    <pre>commit 4301be77284945229ad26cba4cb5c4786eaadc27
+Author: mei.l
+Date:   2026-12-09T14:50:00Z
+
+    checkout: support gift-card-only orders
+
+Files changed (1): services/checkout/events/order_placed.py
+
+--- services/checkout/events/order_placed.py
+@@ -18,7 +18,7 @@ def build_event(order):
+     return {
+         &#34;order_id&#34;: order.id,
+-        &#34;items&#34;: [item_to_dict(i) for i in order.items],
++        &#34;items&#34;: [item_to_dict(i) for i in order.items] if order.items else None,
+         &#34;payment_method&#34;: order.payment_method,
+     }</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; get_dependencies &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-24T02:44:37Z</span>
+</p>
+    <pre>ERROR: bad arguments (unknown: none, missing: [&#39;component&#39;]). Schema: {&#39;type&#39;: &#39;object&#39;, &#39;properties&#39;: {&#39;component&#39;: {&#39;type&#39;: &#39;string&#39;, &#39;description&#39;: &#39;component name as in the dependency map&#39;}, &#39;direction&#39;: {&#39;type&#39;: &#39;string&#39;, &#39;enum&#39;: [&#39;upstream&#39;, &#39;downstream&#39;, &#39;both&#39;], &#39;description&#39;: &#39;default upstream&#39;}, &#39;depth&#39;: {&#39;type&#39;: &#39;integer&#39;, &#39;description&#39;: &#39;max hops (default: all)&#39;}}, &#39;required&#39;: [&#39;component&#39;]}</pre>
+  </div>
+  <div id="ev-E9">
+    <p><strong>E9</strong> &middot; search_past_incidents &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-24T02:44:37Z</span>
+</p>
+    <pre>ERROR: bad arguments (unknown: none, missing: [&#39;query&#39;]). Schema: {&#39;type&#39;: &#39;object&#39;, &#39;properties&#39;: {&#39;query&#39;: {&#39;type&#39;: &#39;string&#39;, &#39;description&#39;: &#39;symptoms, component, error words&#39;}, &#39;limit&#39;: {&#39;type&#39;: &#39;integer&#39;, &#39;description&#39;: &#39;results (default 5, max 20)&#39;}}, &#39;required&#39;: [&#39;query&#39;]}</pre>
+  </div>
+</div></details>
+
+
+<details><summary>Usage declaration</summary><div class="body">
+  <p>Input tokens: 13841 &middot; Output tokens: 1450 &middot; Tool calls: 9 &middot; Wall clock: 17.09 s</p>
+  <p>Models: gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
+</div></details>
+
+<details open><summary>Decision (display only)</summary><div class="body">
+  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+  <div class="buttons">
+    <button type="button" disabled>Approve</button>
+    <button type="button" disabled>Reject</button>
+    <button type="button" disabled>Request more investigation</button>
+  </div>
+</div></details>
+</section>
+</main>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (14 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "models": [
+    {
+      "name": "gemini:gemini-3.5-flash-lite",
+      "version": "api",
+      "calls": "1",
+      "input_tokens": "13841",
+      "output_tokens": "1450"
+    }
+  ],
+  "input_tokens": 13841,
+  "output_tokens": 1450,
+  "tool_calls": 9,
+  "wall_clock_seconds": 17.09,
+  "external_services": [],
+  "seed": 42
+}
