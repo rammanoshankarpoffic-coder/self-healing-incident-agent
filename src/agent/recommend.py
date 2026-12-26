@@ -99,8 +99,12 @@ Return JSON: {{"action_type": str, "target": str, "proposed_change": str, "risks
                      "Verify it before acting on this proposal.")
     if float(rc.get("confidence", 0) or 0) < 0.5 and action not in ("wait", "escalate"):
         risks.append("Root-cause confidence is low. Confirm the cause before applying any change.")
+    allowed = norm(" ".join([dep_text, str(rc.get("symptom", "")), str(rc.get("underlying_cause", "")),
+                             str(rc.get("where", ""))]
+                            + [str(s.get("step", "")) for s in rc.get("causal_chain", [])]))
+    model_names = [str(x) for x in (data.get("impacted_components") or []) if norm(str(x)) in allowed]
     impacted = []
-    for name in [str(x) for x in (data.get("impacted_components") or [])] + dep_names + ([component] if component else []):
+    for name in model_names + dep_names + ([component] if component else []):
         if name and name not in impacted:
             impacted.append(name)
 
