@@ -76,6 +76,9 @@ Propose ONE minimal remediation. Rules:
 - impacted_components: components affected by the change or by the incident (use the dependency list).
 - validation_approach: concrete checks before and after (what to verify, which rerun).
 - rollback: exact steps to undo the change.
+- Also consider containment: what would stop one bad input or one failed step from blocking or silently
+  corrupting the rest of the pipeline (validation, retry limits, dead-letter or quarantine, alerts,
+  fail-fast)? Mention it in proposed_change or risks.
 Return JSON: {{"action_type": str, "target": str, "proposed_change": str, "risks": [str],
 "impacted_components": [str], "validation_approach": str, "rollback": str}}"""
 
@@ -99,7 +102,7 @@ Return JSON: {{"action_type": str, "target": str, "proposed_change": str, "risks
                      "Verify it before acting on this proposal.")
     if float(rc.get("confidence", 0) or 0) < 0.5 and action not in ("wait", "escalate"):
         risks.append("Root-cause confidence is low. Confirm the cause before applying any change.")
-    allowed = norm(" ".join([dep_text, str(rc.get("symptom", "")), str(rc.get("underlying_cause", "")),
+    allowed = norm(" ".join([str(rc.get("symptom", "")), str(rc.get("underlying_cause", "")),
                              str(rc.get("where", ""))]
                             + [str(s.get("step", "")) for s in rc.get("causal_chain", [])]))
     model_names = [str(x) for x in (data.get("impacted_components") or []) if norm(str(x)) in allowed]
