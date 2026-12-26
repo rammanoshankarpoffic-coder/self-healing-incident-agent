@@ -73,7 +73,16 @@ def _ledger_evidence() -> list:
         return led.get_ledger().export()
     return []
 
-
+def _make_rec(result: dict):
+    """Build the Recommendation model from the agent's dict (advice only, never applied)."""
+    rec = result.get("recommendation")
+    if not rec:
+        return None
+    try:
+        from src.schemas.models import Recommendation
+        return Recommendation(**rec)
+    except Exception:
+        return None
 def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
     warnings = []
     tri = result.get("incident") or {}
@@ -139,7 +148,7 @@ def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
 
     pkg = ApprovalPackage(
         incident=incident, timeline=timeline, hypotheses=hyps,
-        evidence=_ledger_evidence(), root_cause=root, recommendation=None,
+        evidence=_ledger_evidence(), root_cause=root, recommendation=_make_rec(result),
         injection_flags=list(result.get("injection_flags", [])), usage=usage,
         created_at=datetime.now(timezone.utc).isoformat(),
     )
