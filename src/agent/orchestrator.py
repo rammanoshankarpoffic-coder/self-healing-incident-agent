@@ -200,6 +200,8 @@ every causal step is backed by a verified quote. Distinguish red herrings (event
 the timeline or numbers) from the cause, and name them in the causal chain notes.
 For access, permission or configuration failures, read the actual configuration or policy file for
 the failing component (read_file, get_config) and name the exact setting that is missing or wrong.
+Copy the quote including any leading timestamp, id or bracketed source tag exactly as it appears. Never
+replace part of a line with a label such as "change" or "log", and never merge two lines.
 Return JSON: {{
  "hypothesis_updates": [{{"id": str, "status": "confirmed|rejected|open", "reason": str}}],
  "root_cause": {{"symptom": str, "underlying_cause": str, "where": str,

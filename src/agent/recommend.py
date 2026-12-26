@@ -41,7 +41,20 @@ def _grounded(target: str, evidence: dict) -> bool:
     blob = norm(" ".join(e.get("excerpt", "") for e in evidence.values()))
     return any(p in blob for p in parts + base)
 
-
+def _pick_component(result: dict, rc: dict, fallback: str) -> str:
+    """First component named in the diagnosis that the dependency map knows about."""
+    known = set()
+    for e in (result.get("evidence") or {}).values():
+        if e.get("tool") == "get_dependencies":
+            exc = e.get("excerpt", "")
+            known.update(re.findall(r"hop\s+\d+:\s*([\w\-.]+)", exc))
+            known.update(re.findall(r"get_dependencies:\s*([\w\-.]+)", exc))
+    text = " ".join([str(rc.get("underlying_cause", "")), str(rc.get("where", ""))]
+                    + [str(s.get("step", "")) for s in rc.get("causal_chain", [])])
+    for word in re.findall(r"[\w\-.]+", text):
+        if word in known:
+            return word
+    return fallback
 def recommend(result: dict) -> dict | None:
     rc = result.get("root_cause") or {}
     if not rc.get("underlying_cause"):
@@ -58,7 +71,7 @@ def recommend(result: dict) -> dict | None:
     ev_text = "\n\n".join(
         f"[{e}] tool={evidence[e]['tool']} source={evidence[e]['source_ref']}\n{wrap(evidence[e]['excerpt'][:1200])}"
         for e in cited[:6])
-    component = (result.get("incident") or {}).get("first_affected_component", "")
+    component = _pick_component(result, rc, (result.get("incident") or {}).get("first_affected_component", ""))
     dep_text, dep_names = _downstream(component)
 
     prompt = f"""STAGE: recommend remediation (advice only, nothing is applied).
