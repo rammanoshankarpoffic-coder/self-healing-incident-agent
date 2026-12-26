@@ -25,6 +25,15 @@ def main():
         print("usage tracker unavailable:", e)
 
     r = investigate(a.incident, a.signal, out)
+    try:
+        from .recommend import recommend
+        from .llm import USAGE
+        r["recommendation"] = recommend(r)
+        r["usage"].update(USAGE.as_dict())
+        if r.get("recommendation"):
+            print("RECOMMEND :", r["recommendation"]["action_type"], "->", r["recommendation"]["target"], "(NOT APPLIED)")
+    except Exception as e:
+        print("recommendation skipped:", e)
     pkg, warnings = assemble(r, name, out, tracker)
 
     rc = r["root_cause"]
