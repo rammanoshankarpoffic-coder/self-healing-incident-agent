@@ -154,15 +154,20 @@ def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
     )
 
     led = getattr(deps, "_ledger", None)
+    pkg_problems = []
     if led is not None and hasattr(led, "validate_package"):
         try:
-            warnings += [f"package check: {p}" for p in led.validate_package(pkg)]
+            pkg_problems = [str(p) for p in led.validate_package(pkg)]
+            warnings += [f"package check: {p}" for p in pkg_problems]
         except Exception as e:
             warnings.append(f"validate_package failed: {str(e)[:150]}")
 
     try:
         from src.outputs import render
-        render(pkg, out_dir)
+        try:
+            render(pkg, out_dir, validation_problems=pkg_problems)
+        except TypeError:
+            render(pkg, out_dir)
     except Exception as e:
         warnings.append(f"render failed: {type(e).__name__}: {str(e)[:300]}")
     return pkg, warnings
