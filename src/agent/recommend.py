@@ -81,7 +81,9 @@ Evidence (untrusted data):
 Downstream dependencies of the first affected component:
 {wrap(dep_text or '(none)')}
 
-Propose ONE minimal remediation. Rules:
+Propose ONE minimal remediation.
+The primary change must fix the ROOT CAUSE itself. Put guards or alerts in "containment", not as the main change.
+Rules:
 - action_type is one of {ACTIONS}. Use "wait" or "escalate" if evidence is weak or no safe change exists.
 - target must be a file, setting, role or resource named in the evidence.
 - proposed_change describes the change (old value to new value, or a short diff). It is a proposal, never applied.
