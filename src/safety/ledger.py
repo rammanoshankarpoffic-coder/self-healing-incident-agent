@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from src.schemas.models import ApprovalPackage, Evidence, RootCause, ToolResult
+from src.schemas.models import ApprovalPackage, Evidence, Recommendation, RootCause, ToolResult
 
 # ---- honest-uncertainty thresholds (generic, not tied to any incident) ----
 MAX_CONF_NO_EVIDENCE = 0.2     # nothing cited
@@ -46,6 +46,43 @@ def _contains(text: str, quote: str) -> bool:
             return False
         pos = i + len(frag)
     return True
+
+
+# ---- recommendation checks (Level 2): generic, not tied to any incident ----
+NOT_APPLIED = "NOT APPLIED"
+ADVICE_ONLY_ACTIONS = {"wait", "escalate"}      # no file or setting to look for in the evidence
+_TARGET_SPLIT = re.compile(r"""[\s:,;()\[\]{}=<>|"'`]+""")
+_GENERIC_TARGET_WORDS = {
+    "the", "and", "for", "with", "from", "file", "files", "config", "configuration", "setting", "settings",
+    "service", "services", "key", "value", "values", "change", "update", "restore", "revert", "set", "add",
+    "remove", "job", "jobs", "resource", "component", "code", "data", "table", "permission", "role",
+}
+
+
+def _target_tokens(target: str) -> list[str]:
+    """File names, paths, dotted settings and identifiers named by a recommendation target."""
+    tokens: list[str] = []
+    for raw in _TARGET_SPLIT.split(target or ""):
+        t = raw.strip(".-/\\")
+        if len(t) < 3:
+            continue
+        has_separator = any(c in t for c in "._/\\-")
+        if not has_separator and (len(t) < 4 or t.lower() in _GENERIC_TARGET_WORDS):
+            continue
+        tokens.append(t)
+    return tokens
+
+
+def _token_found(token: str, corpus: str) -> bool:
+    """token (lower-cased corpus expected) appears as is, by its file name, or with all its parts."""
+    t = token.lower()
+    if t in corpus:
+        return True
+    base = re.split(r"[\\/]", t)[-1]
+    if base != t and len(base) >= 3 and base in corpus:
+        return True
+    parts = [x for x in re.split(r"[./\\]", t) if len(x) >= 3]
+    return len(parts) >= 2 and all(x in corpus for x in parts)
 
 
 class EvidenceLedger:
@@ -150,6 +187,32 @@ class EvidenceLedger:
                             % (MAX_CONF_WITH_GAPS, conf))
         return problems
 
+    def validate_recommendation(self, rec) -> list[str]:
+        """Level 2 checks (flag problems, never raise): applied_status must be 'NOT APPLIED', and the
+        target (file or setting) must appear in something the agent actually retrieved."""
+        if rec is None:
+            return []
+        get = (lambda k: rec.get(k)) if isinstance(rec, dict) else (lambda k: getattr(rec, k, None))
+        problems: list[str] = []
+        status = get("applied_status")
+        if status != NOT_APPLIED:
+            problems.append("RECOMMENDATION_NOT_MARKED_NOT_APPLIED: applied_status is %r, it must be %r"
+                            % (status, NOT_APPLIED))
+        target = str(get("target") or "").strip()
+        if not target:
+            problems.append("RECOMMENDATION_TARGET_MISSING: the recommendation names no file or setting")
+        elif get("action_type") not in ADVICE_ONLY_ACTIONS:
+            tokens = _target_tokens(target)
+            corpus = (" ".join(self._outputs.values()) + " " +
+                      " ".join(e.excerpt for e in self._evidence.values())).lower()
+            if not tokens:
+                problems.append("RECOMMENDATION_TARGET_VAGUE: target %r names no file or setting that can be "
+                                "checked against the evidence" % target)
+            elif not any(_token_found(t, corpus) for t in tokens):
+                problems.append("RECOMMENDATION_TARGET_NOT_IN_EVIDENCE: target %r does not appear in any "
+                                "retrieved tool output" % target)
+        return problems
+
     def validate_package(self, package: ApprovalPackage) -> list[str]:
         """Check every evidence id used anywhere in the package, plus the root cause."""
         problems: list[str] = []
@@ -167,6 +230,8 @@ class EvidenceLedger:
                     problems.append("UNKNOWN_EVIDENCE: timeline event '%s' cites %s" % (t.description[:40], eid))
         if package.root_cause is not None:
             problems.extend(self.validate(package.root_cause))
+        if package.recommendation is not None:
+            problems.extend(self.validate_recommendation(package.recommendation))
         return problems
 
 
@@ -195,3 +260,7 @@ def validate(root_cause: RootCause) -> list[str]:
 
 def validate_package(package: ApprovalPackage) -> list[str]:
     return _default.validate_package(package)
+
+
+def validate_recommendation(rec) -> list[str]:
+    return _default.validate_recommendation(rec)
