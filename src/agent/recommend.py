@@ -91,11 +91,11 @@ Rules:
 - impacted_components: components affected by the change or by the incident (use the dependency list).
 - validation_approach: concrete checks before and after (what to verify, which rerun).
 - rollback: exact steps to undo the change.
-- Also consider containment: what would stop one bad input or one failed step from blocking or silently
+- containment: what would stop one bad input or one failed step from blocking or silently
   corrupting the rest of the pipeline (validation, retry limits, dead-letter or quarantine, alerts,
   fail-fast)? Mention it in proposed_change or risks.
 Return JSON: {{"action_type": str, "target": str, "proposed_change": str, "risks": [str],
-"impacted_components": [str], "validation_approach": str, "rollback": str}}"""
+"impacted_components": [str], "validation_approach": str, "rollback": str, "containment": str}}"""
 
     data = {}
     for attempt in range(2):
@@ -129,6 +129,9 @@ Return JSON: {{"action_type": str, "target": str, "proposed_change": str, "risks
     change = str(data.get("proposed_change", "")).strip()
     if not change.upper().startswith("PROPOSED"):
         change = "PROPOSED (NOT APPLIED): " + change
+    contain = str(data.get("containment", "")).strip()
+    if contain and contain.lower() not in ("none", "n/a", "not applicable"):
+        change += "\nCONTAINMENT (also proposed, NOT APPLIED): " + contain
     return {
         "action_type": action,
         "target": _mask(target),
