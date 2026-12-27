@@ -11,6 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
 header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
 h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+h3{font-size:.85rem;margin:12px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .muted{color:var(--muted)}a{color:var(--accent)}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
@@ -24,6 +25,9 @@ h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted)
 .notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
 .banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
 .banner strong{color:var(--bad)}
+.reco{margin-top:12px;border-color:var(--warn)}
+.reco .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 20px}
+.chip{display:inline-block;margin:2px 6px 2px 0;padding:1px 8px;border-radius:999px;border:1px solid var(--line);background:var(--code);font-size:.82rem}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
 summary{cursor:pointer;padding:12px 14px;font-weight:600}
 details>.body{padding:0 14px 14px}
@@ -64,7 +68,7 @@ ul,ol{margin:6px 0;padding-left:22px}
       <h2>What to change</h2>
       {% if p.recommendation %}
       <p class="big">{{ p.recommendation.action_type }}: {{ p.recommendation.target }}</p>
-      <span class="notapplied">NOT APPLIED</span>
+      <span class="notapplied">NOT APPLIED</span> <a href="#recommendation">details</a>
       {% else %}<p class="muted">No recommendation in this package.</p>{% endif %}
     </div>
     <div class="card conf-{{ conf_level }}">
@@ -84,6 +88,44 @@ ul,ol{margin:6px 0;padding-left:22px}
   <div class="banner"><strong>Evidence checks failed.</strong> Treat this analysis with caution.
     <ul>{% for q in problems %}<li>{{ q }}</li>{% endfor %}</ul></div>
   {% endif %}
+</section>
+
+<section aria-label="Recommendation" id="recommendation">
+  <div class="card reco">
+    <h2>Recommended change {% if p.recommendation %}<span class="notapplied">NOT APPLIED</span>{% endif %}</h2>
+    {% if p.recommendation %}
+    <p class="big">{{ p.recommendation.action_type }}: {{ p.recommendation.target }}</p>
+    <p class="muted">Advice only. The agent has not changed any code, configuration, permission or infrastructure.</p>
+    <h3>Proposed change</h3>
+    <pre>{{ p.recommendation.proposed_change }}</pre>
+    <div class="cols">
+      <div>
+        <h3>Risks and impact</h3>
+        <p><strong>Risks</strong></p>
+        <ul>{% for r in p.recommendation.risks %}<li>{{ r }}</li>{% else %}<li class="muted">none listed</li>{% endfor %}</ul>
+        <p><strong>Impacted components</strong></p>
+        {% if p.recommendation.impacted_components %}<p>{% for c in p.recommendation.impacted_components %}<span class="chip">{{ c }}</span>{% endfor %}</p>{% else %}<p class="muted">none listed</p>{% endif %}
+      </div>
+      <div>
+        <h3>Validation and rollback</h3>
+        <p><strong>Validation approach</strong></p>
+        <p>{{ p.recommendation.validation_approach or "not provided" }}</p>
+        <p><strong>Rollback</strong></p>
+        <p>{{ p.recommendation.rollback or "not provided" }}</p>
+      </div>
+    </div>
+    {% else %}
+    <p class="big">No recommendation generated</p>
+    <p class="muted">The agent produced a diagnosis only. Nothing is proposed for approval.</p>
+    {% endif %}
+    <h3>Decision (display only)</h3>
+    <p class="muted">The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+    <div class="buttons">
+      <button type="button" disabled>Approve</button>
+      <button type="button" disabled>Reject</button>
+      <button type="button" disabled>Request more investigation</button>
+    </div>
+  </div>
 </section>
 
 <section aria-label="Details">
@@ -134,21 +176,6 @@ ul,ol{margin:6px 0;padding-left:22px}
   {% else %}<p class="muted">No evidence recorded.</p>{% endfor %}
 </div></details>
 
-{% if p.recommendation %}
-<details><summary>Recommendation <span class="notapplied">NOT APPLIED</span></summary><div class="body">
-  <p><strong>Type:</strong> {{ p.recommendation.action_type }} &middot; <strong>Target:</strong> {{ p.recommendation.target }}</p>
-  <pre>{{ p.recommendation.proposed_change }}</pre>
-</div></details>
-<details><summary>Risks and impact</summary><div class="body">
-  <p><strong>Risks:</strong></p><ul>{% for r in p.recommendation.risks %}<li>{{ r }}</li>{% else %}<li class="muted">none listed</li>{% endfor %}</ul>
-  <p><strong>Impacted components:</strong> {{ p.recommendation.impacted_components | join(", ") if p.recommendation.impacted_components else "none listed" }}</p>
-</div></details>
-<details><summary>Validation and rollback</summary><div class="body">
-  <p><strong>How to validate:</strong> {{ p.recommendation.validation_approach or "not provided" }}</p>
-  <p><strong>Rollback:</strong> {{ p.recommendation.rollback or "not provided" }}</p>
-</div></details>
-{% endif %}
-
 {% if p.usage %}
 <details><summary>Usage declaration</summary><div class="body">
   <p>Input tokens: {{ p.usage.input_tokens }} &middot; Output tokens: {{ p.usage.output_tokens }} &middot; Tool calls: {{ p.usage.tool_calls }} &middot; Wall clock: {{ p.usage.wall_clock_seconds }} s</p>
@@ -156,15 +183,6 @@ ul,ol{margin:6px 0;padding-left:22px}
   &middot; External services: {{ p.usage.external_services | join(", ") if p.usage.external_services else "none declared" }}</p>
 </div></details>
 {% endif %}
-
-<details open><summary>Decision (display only)</summary><div class="body">
-  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
-  <div class="buttons">
-    <button type="button" disabled>Approve</button>
-    <button type="button" disabled>Reject</button>
-    <button type="button" disabled>Request more investigation</button>
-  </div>
-</div></details>
 </section>
 </main>
 <footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> ({{ event_count }} events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
