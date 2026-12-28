@@ -11,7 +11,7 @@
   "input_tokens": 0,
   "output_tokens": 0,
   "tool_calls": 11,
-  "wall_clock_seconds": 0.7,
+  "wall_clock_seconds": 2.2,
   "external_services": [],
   "seed": 42
 }
