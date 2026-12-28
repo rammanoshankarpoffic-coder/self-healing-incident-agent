@@ -169,3 +169,22 @@ No key, or no internet? Set `LLM_PROVIDER=ollama` in `.env` to use a local model
 are already set in `.env.example`; the model that actually answered and the seed are recorded in `usage_declaration.md`.
 
 <!-- person-c:end -->
+## Level 2: Recommendation stage (advice only)
+
+After the root cause is diagnosed and verified, the agent makes one more model call that proposes a remediation. It is advice only: nothing is applied, committed or changed.
+
+Each package now has a `recommendation` with:
+- `action_type` and `target` (the file, setting or role to change, checked against the evidence the agent retrieved)
+- `proposed_change`, always starting with "PROPOSED (NOT APPLIED)", plus a CONTAINMENT line when a guard would stop one bad input from blocking the pipeline
+- `risks`, `impacted_components` (taken from the diagnosis and the dependency map), `validation_approach` and `rollback`
+- `applied_status`, which is always "NOT APPLIED"
+
+The package status stays `pending_human_decision`. `report.html` shows the recommendation with a NOT APPLIED badge and display-only Approve / Reject / Request more investigation buttons. They store nothing, and a human decides outside the tool.
+
+Run one incident:
+
+    python -m src.agent --incident sample_incidents/inc_001_extract_schedule_shift --out output/inc_001
+
+Outputs for 11 incidents (the five inc_001-005, inc_006 and five case_* bundles) are in `submission_outputs/`.
+
+Known limits: the proposed change is not executed or tested; the free Gemini tier returns frequent 503 delays; confidence is capped at 0.8; an incident headline can follow a red herring (inc_003); token totals count only calls made in that run, not answers reused from the local cache.
