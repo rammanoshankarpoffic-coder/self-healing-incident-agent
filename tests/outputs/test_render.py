@@ -140,3 +140,30 @@ def test_generated_time_is_human_readable(tmp_path):
     render(pkg, tmp_path)
     html = (tmp_path / "report.html").read_text(encoding="utf-8")
     assert "22 Dec 2026, 09:07 UTC" in html and "509201" not in html
+def test_level2_recommendation_details_are_visible_in_html(tmp_path):
+    package = make_package(level2=True)
+
+    render(package, tmp_path)
+
+    html = (tmp_path / "report.html").read_text(encoding="utf-8")
+
+    # Action type and target
+    assert "configuration_change" in html
+    assert "ingest/config.yaml" in html
+
+    # Proposed change
+    assert "order_total" in html
+    assert "total_amount" in html
+
+    # Risks and impacted components
+    assert "wrong mapping" in html
+    assert "warehouse.orders" in html
+
+    # Validation and rollback
+    assert "dry run" in html
+    assert "revert commit" in html
+
+    # Human approval safety
+    assert "NOT APPLIED" in html
+    assert "Approve" in html
+    assert "disabled" in html
