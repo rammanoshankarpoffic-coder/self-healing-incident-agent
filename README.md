@@ -99,31 +99,33 @@ The current orchestrator supports up to 3 investigation rounds, up to 4 planned 
 
 ## Known limits
 
-- **Read-only scope:** The current Level 1 agent investigates incidents and produces recommendations. It does not automatically modify production systems or apply fixes.
+- **Read-only scope:** The agent investigates incidents and generates evidence-grounded remediation recommendations. It never automatically modifies production systems or applies fixes.
 - **Pattern-based protection:** Sensitive-data masking and prompt-injection detection rely on patterns. Unrecognized formats or novel wording may not be detected.
 - **Confidence limitations:** Confidence scores are heuristic indicators, not statistically calibrated probabilities.
 - **Evidence availability:** Diagnosis quality depends on the incident bundle, available tools, and retrieved evidence. Missing logs or configuration details can limit root-cause identification.
 - **Playbook coverage:** The agent uses nine specific failure-class playbooks and a generic fallback. Unrecognized failure patterns may require additional playbooks.
 - **LLM dependency:** Model availability, response quality, and valid JSON output can affect investigation results.
 
-## Level 2 plan
+## Level 2: Recommendation stage
 
-Level 2 is a planned extension. The following capabilities are not part of the current Level 1 implementation:
+Level 2 extends the Level 1 investigation workflow with an evidence-grounded recommendation stage. After diagnosis, an additional model call receives the verified root cause and supporting evidence and proposes one minimal remediation.
 
-- Introduce a controlled remediation workflow for approved fixes.
-- Require explicit human approval before any remediation action.
-- Add policy checks, pre-execution validation, and safety restrictions for proposed changes.
-- Support dry-run execution and verification after approved remediation.
-- Add rollback planning and detailed audit records for remediation actions.
-- Expand playbook coverage and improve evidence collection and confidence evaluation.
+The recommendation stage enforces the following safeguards:
 
-The core principle remains unchanged: **no production change should happen without explicit human authorization.**
+- **Not applied:** Every recommendation is marked `NOT APPLIED`. The agent never executes the proposed change.
+- **Evidence-grounded target:** The proposed target is checked against the evidence retrieved during investigation.
+- **Root-cause-focused:** The primary remediation must address the diagnosed root cause. Containment actions are identified separately.
+- **Impact awareness:** Impacted components are derived from dependency information and diagnosis evidence.
+- **Safety details:** Every recommendation includes risks, a validation approach, and rollback instructions.
+- **Human approval gate:** Recommendations are presented for human review. Approve, Reject, and Request More Investigation controls are display-only; they do not execute or authorize changes.
+
+The core principle remains unchanged: **the agent is an advisory system, and no production change is applied automatically.**
 
 ## Documentation
 
 Additional project documentation:
 
-- [Design Document](docs/design-document.pdf) — Architecture, investigation framework, tools, and safety design.
+- [Design Document](docs/design-document.pdf) — Combined Level 1 and Level 2 architecture, investigation, recommendation, and safety design.
 - [Design Document Outline](docs/design-document-outline.md) — Design document structure and technical outline.
 - [Third-Party Licences](docs/THIRD_PARTY_LICENSES.md) — Third-party libraries and licence information.
 - [Tools Documentation](src/tools/README.md) — Tool descriptions, usage, and argument details.
