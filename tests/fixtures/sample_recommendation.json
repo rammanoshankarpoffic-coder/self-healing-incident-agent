@@ -1,0 +1,10 @@
+{
+  "action_type": "configuration_change",
+  "target": "config/schedules.yaml",
+  "proposed_change": "Review and correct the extract_orders schedule configuration.",
+  "applied_status": "NOT APPLIED",
+  "risks": [],
+  "impacted_components": [],
+  "validation_approach": "Verify the extract_orders schedule against the approved schedule.",
+  "rollback": "Restore the previous schedule configuration if validation fails."
+}
