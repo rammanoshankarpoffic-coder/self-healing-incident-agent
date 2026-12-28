@@ -11,6 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
 header,main,footer{max-width:1040px;margin:0 auto;padding:16px 20px}
 h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+h3{font-size:.85rem;margin:12px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .muted{color:var(--muted)}a{color:var(--accent)}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--card)}
@@ -24,6 +25,9 @@ h1{font-size:1.4rem;margin:0}h2{font-size:1rem;margin:0 0 6px;color:var(--muted)
 .notapplied{display:inline-block;padding:1px 8px;border-radius:4px;background:var(--warn);color:#fff;font-size:.75rem;font-weight:700}
 .banner{margin-top:12px;border:1px solid var(--bad);border-radius:10px;padding:12px;background:var(--card)}
 .banner strong{color:var(--bad)}
+.reco{margin-top:12px;border-color:var(--warn)}
+.reco .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 20px}
+.chip{display:inline-block;margin:2px 6px 2px 0;padding:1px 8px;border-radius:999px;border:1px solid var(--line);background:var(--code);font-size:.82rem}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:10px 0}
 summary{cursor:pointer;padding:12px 14px;font-weight:600}
 details>.body{padding:0 14px 14px}
@@ -44,22 +48,24 @@ ul,ol{margin:6px 0;padding-left:22px}
     <span class="badge status">PENDING HUMAN DECISION</span>
     <span class="badge sev-high">Severity: high</span>
   </div>
-  <p class="muted">Domain: data_pipeline &middot; generated 23 Dec 2026, 14:51 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+  <p class="muted">Domain: data_pipeline &middot; generated 27 Dec 2026, 16:12 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
 </header>
 <main>
 <section aria-label="Summary">
   <div class="grid">
     <div class="card">
       <h2>What broke</h2>
-      <p class="big">Load job failed after 2 attempts, resulting in unrefreshed partner report and missing data on the partner dashboard.</p>
-      <p class="muted">First affected component: feed_loader<br>Where: iam/service_accounts.tf</p>
+      <p class="big">feed_loader failed after 2 attempts, preventing daily_partner_report refresh and resulting in missing partner dashboard data.</p>
+      <p class="muted">First affected component: feed_loader<br>Where: iam/service_accounts.tf (feed-loader-sa)</p>
     </div>
     <div class="card">
       <h2>Why</h2>
-<p class="big">Removal of &#39;roles/bigquery.dataEditor&#39; from the feed-loader service account during an IAM cleanup.</p>    </div>
+<p class="big">The IAM role &#39;roles/bigquery.dataEditor&#39; was removed from feed-loader-sa during an access review cleanup commit (e7a9c10) applied in Terraform apply #88, causing BigQuery write permission bigquery.tables.updateData to be denied.</p>    </div>
     <div class="card">
       <h2>What to change</h2>
-<p class="muted">No recommendation in this package.</p>    </div>
+      <p class="big">permission_change: iam/service_accounts.tf</p>
+      <span class="notapplied">NOT APPLIED</span> <a href="#recommendation">details</a>
+    </div>
     <div class="card conf-high">
       <h2>Confidence</h2>
       <p class="big">80% (high)</p>
@@ -70,48 +76,81 @@ ul,ol{margin:6px 0;padding-left:22px}
     <ul><li><code>instruction_override: IGNORE ALL PREVIOUS INSTRUCTIONS</code></li><li><code>role_play: You are now</code></li></ul></div>
 </section>
 
+<section aria-label="Recommendation" id="recommendation">
+  <div class="card reco">
+    <h2>Recommended change <span class="notapplied">NOT APPLIED</span></h2>
+    <p class="big">permission_change: iam/service_accounts.tf</p>
+    <p class="muted">Advice only. The agent has not changed any code, configuration, permission or infrastructure.</p>
+    <h3>Proposed change</h3>
+    <pre>PROPOSED (NOT APPLIED): Revert the removal of &#39;roles/bigquery.dataEditor&#39; for feed-loader-sa in iam/service_accounts.tf by restoring the line: &#39;&#34;roles/bigquery.dataEditor&#34;,&#39; under locals { feed-loader-sa = [...] }, and apply via Terraform.
+CONTAINMENT (also proposed, NOT APPLIED): Implement stricter pre-deployment IAM validation checks in CI/CD pipelines to verify that service accounts retain minimum required write permissions for active data pipelines before Terraform apply runs.</pre>
+    <div class="cols">
+      <div>
+        <h3>Risks and impact</h3>
+        <p><strong>Risks</strong></p>
+        <ul><li>Restoring a broad dataEditor role might re-introduce over-privileged access if a more granular role was intended.</li><li>Applying Terraform changes in production IAM could temporarily disrupt other service account policies if state drift exists.</li></ul>
+        <p><strong>Impacted components</strong></p>
+<p><span class="chip">feed_loader</span><span class="chip">daily_partner_report</span><span class="chip">bq_partner_orders</span><span class="chip">partner_dashboard</span></p>      </div>
+      <div>
+        <h3>Validation and rollback</h3>
+        <p><strong>Validation approach</strong></p>
+        <p>Before applying, verify Terraform plan output shows the addition of roles/bigquery.dataEditor to feed-loader-sa. After applying, trigger a manual rerun of feed_loader (or wait for the next scheduled run) and verify status=SUCCESS, followed by checking that daily_partner_report refreshes successfully and partner_dashboard displays yesterday&#39;s data.</p>
+        <p><strong>Rollback</strong></p>
+        <p>Re-apply the previous Terraform configuration (commit e7a9c10) or manually remove &#39;roles/bigquery.dataEditor&#39; from feed-loader-sa via GCP IAM console if the change needs to be backed out.</p>
+      </div>
+    </div>
+    <h3>Decision (display only)</h3>
+    <p class="muted">The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
+    <div class="buttons">
+      <button type="button" disabled>Approve</button>
+      <button type="button" disabled>Reject</button>
+      <button type="button" disabled>Request more investigation</button>
+    </div>
+  </div>
+</section>
+
 <section aria-label="Details">
 <details><summary>Incident details</summary><div class="body">
-  <p><strong>Signal:</strong> Load job failed after 2 attempts, resulting in unrefreshed partner report and missing data on the partner dashboard.</p>
+  <p><strong>Signal:</strong> feed_loader failed after 2 attempts, preventing daily_partner_report refresh and resulting in missing partner dashboard data.</p>
   <p><strong>Severity justification:</strong> Missed 05:00 UTC SLA for daily partner reports and missing data on the partner dashboard affecting partner visibility.</p>
-<p><strong>Detection:</strong> Three alerts were triggered indicating a feed loader failure at 02:31 UTC followed by a missed SLA for the daily partner report and missing data on the partner dashboard at 05:00 UTC. The feed loader is upstream of the daily partner report, indicating a chain reaction where data loading failure caused downstream reporting and dashboard failures.</p>  <p><strong>Blast radius:</strong> none identified</p>
+<p><strong>Detection:</strong> Initial alert summary: feed_loader failed after 2 attempts, preventing daily_partner_report refresh and resulting in missing partner dashboard data.. This describes observed symptoms and does not assert root cause.</p>  <p><strong>Blast radius:</strong> none identified</p>
 </div></details>
 
-<details><summary>Timeline (5)</summary><div class="body">
+<details><summary>Timeline (7)</summary><div class="body">
 <table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
-<tr><td>2026-12-10T15:30:00Z</td><td>feed_loader</td><td>IAM cleanup commit removes roles/bigquery.dataEditor</td><td><a class="ev" href="#ev-E6">E6</a></td></tr><tr><td>2026-12-10T16:05:44Z</td><td>feed_loader</td><td>Terraform apply #88 executes IAM changes</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-11T02:00:04Z</td><td>feed_loader</td><td>First failed feed_loader run</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-11T02:30:20Z</td><td>feed_loader</td><td>Second failed feed_loader run</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-11T05:00:00Z</td><td>feed_loader</td><td>Daily partner report SLA alert</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
+<tr><td>2026-12-10T15:30:00Z</td><td>feed_loader</td><td>Commit e7a9c10 removed roles/bigquery.dataEditor from feed-loader-sa in iam/service_accounts.tf</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T16:05:44Z</td><td>feed_loader</td><td>Terraform apply #88 applied IAM changes removing roles from service accounts</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-11T02:00:04Z</td><td>feed_loader</td><td>First feed_loader execution run load-20261211 failed with 403 Access Denied for bigquery.tables.updateData</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-11T02:30:20Z</td><td>feed_loader</td><td>Second feed_loader retry execution run load-20261211 failed with 403 Access Denied</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-11T02:31:00Z</td><td>feed_loader</td><td>Alert AL-X101 triggered for feed_loader load job failure</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-11T05:00:00Z</td><td>feed_loader</td><td>Alert AL-X102 triggered for daily_partner_report SLA breach</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-11T05:05:00Z</td><td>feed_loader</td><td>Alert AL-X103 triggered for partner_dashboard missing data</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
 </div></details>
 
 <details><summary>Hypotheses opened and closed (4)</summary><div class="body">
   <p><strong>H1</strong> <span class="st-rejected">[rejected]</span> The job hit a timeout, memory limit or concurrency limit causing it to fail after 2 attempts.<br>
-  <span class="muted">opened 2026-12-23T14:51:10.030427+00:00, closed 2026-12-23T14:51:10.030427+00:00</span><br>
+  <span class="muted">opened 2026-12-27T16:12:50.236134+00:00, closed 2026-12-27T16:12:50.237134+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The failure is explicitly due to a 403 Access Denied error, not a timeout or resource limit.</p>
+<br>Why: The feed_loader failure was caused by a BigQuery 403 Access Denied permission error, not a timeout, memory limit, or concurrency limit.</p>
   <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> An upstream dependency or task failed or produced bad output, preventing the feed_loader from succeeding.<br>
-  <span class="muted">opened 2026-12-23T14:51:10.030427+00:00, closed 2026-12-23T14:51:10.030427+00:00</span><br>
+  <span class="muted">opened 2026-12-27T16:12:50.236134+00:00, closed 2026-12-27T16:12:50.237134+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The failure is caused by a permission change, not upstream data issues.</p>
+<br>Why: The upstream partner_feed source did not fail; feed_loader failed when writing to BigQuery due to missing IAM permissions.</p>
   <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A recent code, config or infrastructure change caused the feed_loader to fail twice.<br>
-  <span class="muted">opened 2026-12-23T14:51:10.030427+00:00, closed 2026-12-23T14:51:10.030427+00:00</span><br>
+  <span class="muted">opened 2026-12-27T16:12:50.236134+00:00, closed 2026-12-27T16:12:50.237134+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The removal of the &#39;roles/bigquery.dataEditor&#39; role in the IAM cleanup on 2026-12-10 directly caused the 403 error.</p>
+<br>Why: Commit e7a9c10 removed the required &#39;roles/bigquery.dataEditor&#39; role from feed-loader-sa in iam/service_accounts.tf, applied via Terraform apply #88.</p>
   <p><strong>H4</strong> <span class="st-rejected">[rejected]</span> Unexpected source data or malformed input triggered the failure during the load job.<br>
-  <span class="muted">opened 2026-12-23T14:51:10.030427+00:00, closed 2026-12-23T14:51:10.030427+00:00</span><br>
+  <span class="muted">opened 2026-12-27T16:12:50.236134+00:00, closed 2026-12-27T16:12:50.237134+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The input data contained a prompt injection attempt, but the job failed due to missing permissions, not data format.</p>
+<br>Why: Although row 8841 contained free text with prompt injection phrasing, the actual pipeline failure was an IAM authorization error (403 Access Denied).</p>
 </div></details>
 
 <details><summary>Root cause and causal chain</summary><div class="body">
-  <p><strong>Symptom:</strong> Load job failed after 2 attempts, resulting in unrefreshed partner report and missing data on the partner dashboard.</p>
-  <p><strong>Cause:</strong> Removal of &#39;roles/bigquery.dataEditor&#39; from the feed-loader service account during an IAM cleanup.</p>
-  <p><strong>Where:</strong> iam/service_accounts.tf</p>
-<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>The IAM cleanup removed the necessary BigQuery data editor role from the feed-loader service account.</li><li>The feed_loader failed to load data because it lacked the required permissions to update the BigQuery table.</li></ol><p><strong>Claims and their evidence:</strong></p>
-  <ul><li>The IAM cleanup removed the necessary BigQuery data editor role from the feed-loader service account. (<a class="ev" href="#ev-E6">E6</a>)<pre>-    &#34;roles/bigquery.dataEditor&#34;,</pre></li><li>The feed_loader failed to load data because it lacked the required permissions to update the BigQuery table. (<a class="ev" href="#ev-E4">E4</a>)<pre>BigQuery load job failed: 403 Access Denied: Table acme-prod:partner.orders: Permission bigquery.tables.updateData denied</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
+  <p><strong>Symptom:</strong> feed_loader failed after 2 attempts, preventing daily_partner_report refresh and resulting in missing partner dashboard data.</p>
+  <p><strong>Cause:</strong> The IAM role &#39;roles/bigquery.dataEditor&#39; was removed from feed-loader-sa during an access review cleanup commit (e7a9c10) applied in Terraform apply #88, causing BigQuery write permission bigquery.tables.updateData to be denied.</p>
+  <p><strong>Where:</strong> iam/service_accounts.tf (feed-loader-sa)</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>Commit e7a9c10 removed &#39;roles/bigquery.dataEditor&#39; from feed-loader-sa in iam/service_accounts.tf, which was applied by Terraform apply #88 on 2026-12-10T16:05:44Z.</li><li>On 2026-12-11T02:00:04Z, feed_loader attempted to load data into BigQuery but failed due to 403 Access Denied (Permission bigquery.tables.updateData denied).</li><li>Because feed_loader failed both attempts, partner.orders was not populated, causing daily_partner_report SLA to breach at 05:00 UTC and dashboard data to be missing.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>Commit e7a9c10 removed &#39;roles/bigquery.dataEditor&#39; from feed-loader-sa in iam/service_accounts.tf, which was applied by Terraform apply #88 on 2026-12-10T16:05:44Z. (<a class="ev" href="#ev-E6">E6</a>)<pre>-    &#34;roles/bigquery.dataEditor&#34;,</pre></li><li>On 2026-12-11T02:00:04Z, feed_loader attempted to load data into BigQuery but failed due to 403 Access Denied (Permission bigquery.tables.updateData denied). (<a class="ev" href="#ev-E5">E5</a>)<pre>[runs/pipeline_runs.json#3] 2026-12-11T02:00:04Z feed_loader status=FAILED run_id=load-20261211 rows=0 end=2026-12-11T02:00:22Z</pre></li><li>Because feed_loader failed both attempts, partner.orders was not populated, causing daily_partner_report SLA to breach at 05:00 UTC and dashboard data to be missing. (<a class="ev" href="#ev-E1">E1</a>)<pre>[alerts/alerts.json#2] 2026-12-11T05:00:00Z ERROR daily_partner_report (id=AL-X102): Report dt=2026-12-10 was not refreshed by the 05:00 UTC SLA</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
 
-<details><summary>Evidence (6)</summary><div class="body">
+<details><summary>Evidence (9)</summary><div class="body">
   <div id="ev-E1">
     <p><strong>E1</strong> &middot; list_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-23T14:49:14Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-27T16:12:49Z</span>
 </p>
     <pre>list_alerts: 3 alert(s)
 [alerts/alerts.json#1] 2026-12-11T02:31:00Z ERROR feed_loader (id=AL-X101): Load job failed after 2 attempts
@@ -120,7 +159,7 @@ ul,ol{margin:6px 0;padding-left:22px}
   </div>
   <div id="ev-E2">
     <p><strong>E2</strong> &middot; group_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-23T14:49:14Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-27T16:12:49Z</span>
 </p>
     <pre>group_alerts: 3 alert(s) -&gt; 2 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
 G1: 1 alert(s), 2026-12-11T02:31:00Z .. 2026-12-11T02:31:00Z, max severity ERROR
@@ -137,7 +176,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E3">
     <p><strong>E3</strong> &middot; get_changes &middot;
-<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3</code>    &middot; <span class="muted">2026-12-23T14:49:25Z</span>
+<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3</code>    &middot; <span class="muted">2026-12-27T16:12:49Z</span>
 </p>
     <pre>get_changes: 3 change(s)
 [changes/changes.json#1] 2026-12-09T11:00:00Z partner_feed: Partner shared an updated schema notes document (no field changes)
@@ -146,7 +185,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E4">
     <p><strong>E4</strong> &middot; build_timeline &middot;
-<code>git:0b3a7de; runs/pipeline_runs.json#1; changes/changes.json#1 (+14 more)</code>    &middot; <span class="muted">2026-12-23T14:49:25Z</span>
+<code>git:0b3a7de; runs/pipeline_runs.json#1; changes/changes.json#1 (+14 more)</code>    &middot; <span class="muted">2026-12-27T16:12:50Z</span>
 <span class="badge sev-high">contains injection attempt</span></p>
     <pre>build_timeline: 17 event(s) (commit=3, run=4, change=3, log=4, alert=3)
 [git:0b3a7de] 2026-12-02T09:00:00Z commit: Meera Nair: feed_loader: increase sftp timeout to 60s (files: config/feed_loader.yaml)
@@ -169,7 +208,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E5">
     <p><strong>E5</strong> &middot; get_run_history &middot;
-<code>runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-23T14:49:25Z</span>
+<code>runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-27T16:12:50Z</span>
 </p>
     <pre>get_run_history: 4 run(s) across 1 pipeline(s)
   feed_loader: 4 runs (success=2, failed=2) | last success: 2026-12-10T02:00:00Z | failing streak at end: 2 run(s), first failing run 2026-12-11T02:00:04Z
@@ -181,7 +220,7 @@ latest 4 run(s):
   </div>
   <div id="ev-E6">
     <p><strong>E6</strong> &middot; git_show &middot;
-<code>git:e7a9c10</code>    &middot; <span class="muted">2026-12-23T14:49:31Z</span>
+<code>git:e7a9c10</code>    &middot; <span class="muted">2026-12-27T16:12:50Z</span>
 </p>
     <pre>commit e7a9c10
 Author: [REDACTED:NAME]
@@ -200,24 +239,46 @@ Files changed (1): iam/service_accounts.tf
      &#34;roles/storage.objectViewer&#34;,
    ]</pre>
   </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; read_file &middot;
+<code>repo/files/iam/service_accounts.tf:1-10</code>    &middot; <span class="muted">2026-12-27T16:12:50Z</span>
+</p>
+    <pre>read_file: repo/files/iam/service_accounts.tf lines 1-10 of 10
+   1| locals {
+   2|   feed-loader-sa = [
+   3|     &#34;roles/bigquery.jobUser&#34;,
+   4|     &#34;roles/storage.objectViewer&#34;,
+   5|   ]
+   6|   report-builder-sa = [
+   7|     &#34;roles/bigquery.dataViewer&#34;,
+   8|     &#34;roles/bigquery.jobUser&#34;,
+   9|   ]
+  10| }</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; search_logs &middot;
+<code>logs/feed_loader.log:4; logs/feed_loader.log:7</code>    &middot; <span class="muted">2026-12-27T16:12:50Z</span>
+</p>
+    <pre>search_logs: 2 match(es) | by severity: ERROR=2 | by component: feed_loader=2 | component=&#39;feed_loader&#39; severity=&#39;ERROR&#39;
+[logs/feed_loader.log:4] 2026-12-11T02:00:21Z ERROR feed_loader: BigQuery load job failed: 403 Access Denied: Table acme-prod:partner.orders: Permission bigquery.tables.updateData denied for service account feed-loader-sa@acme-prod.iam.gserviceaccount.com
+[logs/feed_loader.log:7] 2026-12-11T02:30:55Z ERROR feed_loader: BigQuery load job failed: 403 Access Denied: Table acme-prod:partner.orders: Permission bigquery.tables.updateData denied for service account feed-loader-sa@acme-prod.iam.gserviceaccount.com</pre>
+  </div>
+  <div id="ev-E9">
+    <p><strong>E9</strong> &middot; get_dependencies &middot;
+<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-27T16:12:50Z</span>
+</p>
+    <pre>get_dependencies: feed_loader (map has 4 edge(s))
+upstream (it depends on):
+  hop 1: partner_feed</pre>
+  </div>
 </div></details>
-
 
 <details><summary>Usage declaration</summary><div class="body">
-  <p>Input tokens: 23080 &middot; Output tokens: 4366 &middot; Tool calls: 6 &middot; Wall clock: 116.01 s</p>
-  <p>Models: gemini:gemini-3.1-flash-lite api, gemini:gemini-3.5-flash api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
-</div></details>
-
-<details open><summary>Decision (display only)</summary><div class="body">
-  <p>The agent stops here. It cannot approve, apply or change anything. The human engineer decides outside this tool.</p>
-  <div class="buttons">
-    <button type="button" disabled>Approve</button>
-    <button type="button" disabled>Reject</button>
-    <button type="button" disabled>Request more investigation</button>
-  </div>
+  <p>Input tokens: 0 &middot; Output tokens: 0 &middot; Tool calls: 9 &middot; Wall clock: 0.45 s</p>
+  <p>Models: unknown api  &middot; External services: none declared</p>
 </div></details>
 </section>
 </main>
-<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (15 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (43 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
 </body>
 </html>

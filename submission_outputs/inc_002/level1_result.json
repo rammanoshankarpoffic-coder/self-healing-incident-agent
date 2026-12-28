@@ -6,85 +6,70 @@
     "severity": "P1",
     "severity_justification": "Direct impact on executive/finance dashboard reporting critical revenue metrics with zero data available for the current partition.",
     "first_affected_component": "fx_rates_cache",
-    "symptom": "Revenue KPI tile on finance_dashboard shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue on partition 2026-12-10.",
+    "symptom": "Revenue KPI tile shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue",
     "injection_notes": []
   },
   "hypotheses": [
     {
       "id": "H1",
-      "statement": "The upstream API providing FX rates had an outage or changed its response format, causing the fx_rates_cache to fail or populate with nulls.",
+      "statement": "The fx_rates_cache component experienced an upstream dependency failure or API outage, preventing currency conversion rates from being populated and causing a 100% null rate in mart_revenue.",
       "source": "dependency_outage",
       "status": "rejected",
-      "reason": "The fx_rates_cache warning at 2026-12-10T03:05:00Z was due to cache refresh latency (41s) rather than an API outage or null FX rates."
+      "reason": "Evidence shows fx_rates_cache experienced a minor cache refresh warning, but the actual root cause is upstream schema drift where payment amounts were missing/null due to a column rename."
     },
     {
       "id": "H2",
-      "statement": "An upstream task responsible for populating the fx_rates_cache failed to complete, resulting in empty or null data for the mart_revenue calculation.",
+      "statement": "An upstream data pipeline task feeding the fx_rates_cache failed or did not complete on time, causing downstream starvation of revenue data.",
       "source": "upstream_task_failed",
-      "status": "rejected",
-      "reason": "load_payments and fx_normalize both succeeded, but load_payments populated NULLs for 'amount' because of an unhandled schema change."
+      "status": "confirmed",
+      "reason": "Upstream data pipeline task load_payments encountered schema drift (amount renamed to amount_minor), loading NULL for missing columns and starving downstream currency conversion and revenue calculation."
     },
     {
       "id": "H3",
-      "statement": "A recent code or configuration change in the data pipeline deployment introduced a regression in how FX rates are fetched or joined.",
+      "statement": "A recent code, configuration, or schema change in the fx_rates_cache or mart_revenue pipeline caused the revenue calculation logic to evaluate to null.",
       "source": "recent_change",
-      "status": "confirmed",
-      "reason": "Pipeline configuration 'allow_missing_columns: true' in config/load_payments.yaml allowed load_payments to swallow the missing 'amount' column without failing, passing NULL values downstream."
+      "status": "rejected",
+      "reason": "No code or config change in fx_rates_cache or mart_revenue caused the issue; the change occurred externally in the partner payments export schema."
     },
     {
       "id": "H4",
-      "statement": "The fx_rates_cache job hit a resource limit or timeout, preventing the successful update of currency conversion rates.",
-      "source": "resource_or_timeout",
-      "status": "rejected",
-      "reason": "fx_rates_cache completed its refresh in 41s; the warning was for latency and did not cause NULL revenue values."
-    },
-    {
-      "id": "H5",
-      "statement": "Unexpected or malformed source data in the FX rate provider triggered a failure in the transformation logic.",
+      "statement": "Unexpected or malformed input data received by fx_rates_cache triggered a failure or invalid state in the revenue calculation.",
       "source": "bad_input_data",
-      "status": "rejected",
-      "reason": "The failure originated from partner_payments_export renaming 'amount' to 'amount_minor', not from malformed FX rate provider data."
+      "status": "confirmed",
+      "reason": "Unexpected input data schema (column renamed from amount to amount_minor) caused load_payments to insert NULL values, leading to skipping currency conversion and null revenue."
     }
   ],
   "root_cause": {
-    "symptom": "Revenue KPI tile on finance_dashboard shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue on partition 2026-12-10.",
-    "underlying_cause": "Upstream partner_payments_export upgraded to v2 on 2026-12-10, renaming column 'amount' to 'amount_minor'. The load_payments task was configured with 'allow_missing_columns: true' in config/load_payments.yaml, causing it to load missing column 'amount' as NULL instead of failing when the schema drifted.",
-    "where": "config/load_payments.yaml and load_payments schema handling during partner_payments_export ingestion",
+    "symptom": "Revenue KPI tile shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue",
+    "underlying_cause": "An upstream partner payments export schema change renamed the 'amount' column to 'amount_minor', causing load_payments to load NULLs for the 'amount' column, which resulted in fx_normalize skipping currency conversion and downstream mart_revenue having 100% null revenue.",
+    "where": "load_payments pipeline / payments source data",
     "causal_chain": [
       {
-        "step": "On 2026-12-09T22:00:00Z, change PAY-481 announced partner_payments_export v2 would go live on 2026-12-10, renaming column 'amount' to 'amount_minor'.",
+        "step": "Partner payments export schema went live renaming 'amount' to 'amount_minor'.",
         "evidence_ids": [
           "E3"
         ],
-        "quote": "Partner notice: payments export v2 goes live 2026-12-10; column 'amount' renamed to 'amount_minor' (integer, minor units).",
+        "quote": "[changes/changes.json#2] 2026-12-09T22:00:00Z partner_payments_export (id=PAY-481): Partner notice: payments export v2 goes live 2026-12-10; column 'amount' renamed to 'amount_minor' (integer, minor units). Ticket status: acknowledged, not actioned.",
         "verified": true
       },
       {
-        "step": "Earlier on 2026-11-18T10:00:00Z, commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml, which allowed missing schema columns to be populated with NULL instead of raising an error.",
-        "evidence_ids": [
-          "E8"
-        ],
-        "quote": "   6|   allow_missing_columns: true",
-        "verified": true
-      },
-      {
-        "step": "At 2026-12-10T02:00:04Z, load_payments run lp-1210 ingested the v2 export and ingested NULL values for missing column 'amount' without failing.",
+        "step": "load_payments loaded payments_20261210.csv with unexpected column amount_minor and missing column amount, loading NULL for missing columns.",
         "evidence_ids": [
           "E4"
         ],
-        "quote": "[runs/runs.json#3] 2026-12-10T02:00:04Z run load_payments: status=SUCCEEDED run_id=lp-1210 rows=48112 end=2026-12-10T02:01:15Z",
+        "quote": "[logs/load_payments.log:33] 2026-12-10T02:00:07Z log load_payments WARNING: schema drift: unexpected columns [amount_minor]; missing columns [amount]; loading with NULL for missing columns",
         "verified": true
       },
       {
-        "step": "At 2026-12-10T03:00:10Z, fx_normalize run fx-1210 skipped currency conversion because all 48112 rows had NULL amount.",
+        "step": "fx_normalize encountered 48112 rows with NULL amount and skipped currency conversion.",
         "evidence_ids": [
-          "E7"
+          "E4"
         ],
-        "quote": "[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z WARNING fx_normalize: 48112 of 48112 rows have NULL amount; skipping currency conversion",
+        "quote": "[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z log fx_normalize WARNING: 48112 of 48112 rows have NULL amount; skipping currency conversion",
         "verified": true
       },
       {
-        "step": "At 2026-12-10T07:00:00Z, mart_revenue failed quality checks because null_rate(revenue_usd) reached 1.00.",
+        "step": "mart_revenue reported a null_rate(revenue_usd)=1.00 for partition 2026-12-10.",
         "evidence_ids": [
           "E1"
         ],
@@ -92,7 +77,7 @@
         "verified": true
       },
       {
-        "step": "At 2026-12-10T08:15:00Z, finance_dashboard fired a CRITICAL alert as the Revenue KPI tile query returned only NULL values.",
+        "step": "finance_dashboard reported that the Revenue KPI tile shows no data.",
         "evidence_ids": [
           "E1"
         ],
@@ -102,47 +87,49 @@
     ],
     "confidence": 0.8,
     "missing_evidence": [
-      "Full raw table contents of raw.payments showing the exact column layout after load_payments run lp-1210.",
-      "The code implementation in load_payments execution script that parses config/load_payments.yaml."
+      "No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain."
     ],
-    "grounding_problems": [
-      "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
-    ]
+    "grounding_problems": []
   },
   "timeline": [
     {
-      "time": "2026-11-18T10:00:00Z",
-      "event": "Commit git:80f9888 set allow_missing_columns: true in config/load_payments.yaml.",
-      "evidence_id": "E4"
-    },
-    {
       "time": "2026-12-09T22:00:00Z",
-      "event": "Partner notice PAY-481 acknowledged that partner_payments_export v2 goes live on 2026-12-10, renaming 'amount' to 'amount_minor'.",
+      "event": "Partner notice: payments export v2 goes live 2026-12-10; column 'amount' renamed to 'amount_minor'",
       "evidence_id": "E3"
     },
     {
       "time": "2026-12-10T02:00:04Z",
-      "event": "load_payments run lp-1210 succeeded but loaded NULL for missing column 'amount'.",
+      "event": "run load_payments: status=SUCCEEDED run_id=lp-1210 rows=48112",
+      "evidence_id": "E4"
+    },
+    {
+      "time": "2026-12-10T02:00:07Z",
+      "event": "log load_payments WARNING: schema drift: unexpected columns [amount_minor]; missing columns [amount]; loading with NULL for missing columns",
       "evidence_id": "E4"
     },
     {
       "time": "2026-12-10T03:00:10Z",
-      "event": "fx_normalize run fx-1210 succeeded but skipped currency conversion for all 48112 rows due to NULL amount.",
+      "event": "run fx_normalize: status=SUCCEEDED run_id=fx-1210 rows=48112",
+      "evidence_id": "E4"
+    },
+    {
+      "time": "2026-12-10T03:00:12Z",
+      "event": "log fx_normalize WARNING: 48112 of 48112 rows have NULL amount; skipping currency conversion",
       "evidence_id": "E4"
     },
     {
       "time": "2026-12-10T03:05:00Z",
-      "event": "fx_rates_cache generated WARNING alert a-2004 (cache refresh took 41s) [red herring].",
+      "event": "alert fx_rates_cache WARNING: cache refresh took 41s",
       "evidence_id": "E1"
     },
     {
       "time": "2026-12-10T07:00:00Z",
-      "event": "mart_revenue generated ERROR alert a-2001 (null_rate(revenue_usd)=1.00).",
+      "event": "alert mart_revenue ERROR: null_rate(revenue_usd)=1.00 exceeds threshold 0.02 for partition 2026-12-10",
       "evidence_id": "E1"
     },
     {
       "time": "2026-12-10T08:15:00Z",
-      "event": "finance_dashboard generated CRITICAL alert a-2002 (Revenue KPI tile shows no data).",
+      "event": "alert finance_dashboard CRITICAL: Revenue KPI tile shows no data",
       "evidence_id": "E1"
     }
   ],
@@ -183,35 +170,6 @@
       "injection_flags": []
     },
     "E6": {
-      "tool": "get_dependencies",
-      "args": {
-        "component": "mart_revenue",
-        "direction": "upstream"
-      },
-      "source_ref": "dependencies.json",
-      "excerpt": "get_dependencies: mart_revenue (map has 6 edge(s))\nupstream (it depends on):\n  hop 1: fx_normalize\n  hop 2: fx_rates_cache, raw_payments\n  hop 3: load_payments\n  hop 4: partner_payments_export",
-      "injection_flags": []
-    },
-    "E7": {
-      "tool": "search_logs",
-      "args": {
-        "component": "fx_normalize",
-        "severity": "WARNING"
-      },
-      "source_ref": "logs/fx_normalize.log:22",
-      "excerpt": "search_logs: 1 match(es) | by severity: WARNING=1 | by component: fx_normalize=1 | component='fx_normalize' severity='WARNING'\n[logs/fx_normalize.log:22] 2026-12-10T03:00:12Z WARNING fx_normalize: 48112 of 48112 rows have NULL amount; skipping currency conversion",
-      "injection_flags": []
-    },
-    "E8": {
-      "tool": "get_config",
-      "args": {
-        "component": "load_payments"
-      },
-      "source_ref": "config/load_payments.yaml:1-6",
-      "excerpt": "get_config: 1 file(s) whose file name matches 'load_payments'\n--- config/load_payments.yaml (6 lines)\n   1| name: load_payments\n   2| source: gs://partner-drop/payments/\n   3| target: raw.payments\n   4| schema_mode:\n   5|   autodetect: true\n   6|   allow_missing_columns: true",
-      "injection_flags": []
-    },
-    "E9": {
       "tool": "search_logs",
       "args": {
         "component": "mart_revenue",
@@ -221,22 +179,24 @@
       "excerpt": "search_logs: no matching log records (93 record(s) searched). component='mart_revenue' severity='WARNING'\nComponents with logs: finance_dashboard, fx_normalize, fx_rates_cache, load_payments. Log time span: 2026-12-09T00:05:18Z .. 2026-12-10T08:18:25Z.",
       "injection_flags": []
     },
-    "E10": {
-      "tool": "git_show",
+    "E7": {
+      "tool": "search_logs",
       "args": {
-        "file": "fx/normalize.py"
+        "component": "load_payments",
+        "query": "amount"
       },
-      "source_ref": "n/a",
-      "excerpt": "ERROR: bad arguments (unknown: ['file'], missing: ['commit']). Schema: {'type': 'object', 'properties': {'commit': {'type': 'string', 'description': 'commit hash (4+ chars), HEAD, HEAD~N'}, 'path': {'type': 'string', 'description': \"only this file's diff\"}, 'max_lines': {'type': 'integer', 'description': 'lines of output (default 150, max 400)'}}, 'required': ['commit']}",
+      "source_ref": "logs/load_payments.log:4; logs/load_payments.log:32; logs/load_payments.log:33",
+      "excerpt": "search_logs: 3 match(es) | by severity: INFO=2, WARNING=1 | by component: load_payments=3 | query='amount' component='load_payments'\n[logs/load_payments.log:4] 2026-12-09T02:00:04Z INFO load_payments: loading payments_20261209.csv columns=[order_id, amount, currency, paid_at]\n[logs/load_payments.log:32] 2026-12-10T02:00:05Z INFO load_payments: loading payments_20261210.csv columns=[order_id, amount_minor, currency, paid_at]\n[logs/load_payments.log:33] 2026-12-10T02:00:07Z WARNING load_payments: schema drift: unexpected columns [amount_minor]; missing columns [amount]; loading with NULL for missing columns",
       "injection_flags": []
     },
-    "E11": {
+    "E8": {
       "tool": "read_file",
       "args": {
-        "path": "config/load_payments.yaml"
+        "path": "fx/normalize.py",
+        "max_lines": 100
       },
-      "source_ref": "config/load_payments.yaml:1-6",
-      "excerpt": "read_file: config/load_payments.yaml lines 1-6 of 6\n   1| name: load_payments\n   2| source: gs://partner-drop/payments/\n   3| target: raw.payments\n   4| schema_mode:\n   5|   autodetect: true\n   6|   allow_missing_columns: true",
+      "source_ref": "n/a",
+      "excerpt": "ERROR: file not found in bundle: fx/normalize.py (paths are relative to the bundle root, e.g. repo/files/<path>, config/<file>). Did you mean: logs/fx_normalize.log?",
       "injection_flags": []
     }
   },
@@ -247,8 +207,7 @@
         "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
       ],
       "next_calls": [
-        "git_show",
-        "read_file"
+        "search_logs"
       ]
     },
     {
@@ -256,28 +215,26 @@
       "reason": [
         "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
       ],
-      "next_calls": []
+      "next_calls": [
+        "read_file"
+      ]
     }
   ],
   "injection_flags": [],
   "injection_notes_from_model": [],
   "status": "level1_diagnosis_only",
   "usage": {
-    "llm_calls": 7,
-    "cache_hits": 0,
-    "input_tokens": 25065,
-    "output_tokens": 4774,
-    "models": [
-      "gemini:gemini-3.1-flash-lite",
-      "gemini:gemini-3.5-flash",
-      "gemini:gemini-3.5-flash-lite"
-    ],
-    "tool_calls": 11,
-    "wall_clock_s": 409.1
+    "llm_calls": 0,
+    "cache_hits": 8,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "models": [],
+    "tool_calls": 8,
+    "wall_clock_s": 16.5
   },
   "trace": [
     {
-      "t": 0.0,
+      "t": 0.41,
       "event": "start",
       "bundle": "sample_incidents\\inc_002_payments_schema_rename",
       "tools_real": true,
@@ -297,7 +254,7 @@
       ]
     },
     {
-      "t": 0.01,
+      "t": 0.62,
       "event": "tool_call",
       "tool": "list_alerts",
       "args": {},
@@ -307,7 +264,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.07,
+      "t": 0.79,
       "event": "tool_call",
       "tool": "group_alerts",
       "args": {},
@@ -317,7 +274,7 @@
       "injection_flags": []
     },
     {
-      "t": 2.91,
+      "t": 0.93,
       "event": "triage",
       "is_real_incident": true,
       "reasoning": "A revenue data pipeline failure caused 100% null rates in revenue_usd for partition 2026-12-10, leading to a critical downstream outage on the finance dashboard where the Revenue KPI tile shows no data. An earlier cache refresh warning on fx_rates_cache is noted as upstream dependency.",
@@ -328,7 +285,7 @@
       "symptom": "Revenue KPI tile shows no data due to null_rate(revenue_usd)=1.00 in mart_revenue"
     },
     {
-      "t": 2.96,
+      "t": 6.96,
       "event": "playbooks_selected",
       "playbooks": [
         "api_dependency",
@@ -337,18 +294,17 @@
       ]
     },
     {
-      "t": 35.24,
+      "t": 7.04,
       "event": "hypotheses_opened",
       "hypotheses": [
-        "H1: The upstream API providing FX rates had an outage or changed its response format, causing the fx_rates_cache to fail or populate with nulls.",
-        "H2: An upstream task responsible for populating the fx_rates_cache failed to complete, resulting in empty or null data for the mart_revenue calculation.",
-        "H3: A recent code or configuration change in the data pipeline deployment introduced a regression in how FX rates are fetched or joined.",
-        "H4: The fx_rates_cache job hit a resource limit or timeout, preventing the successful update of currency conversion rates.",
-        "H5: Unexpected or malformed source data in the FX rate provider triggered a failure in the transformation logic."
+        "H1: The fx_rates_cache component experienced an upstream dependency failure or API outage, preventing currency conversion rates from being populated and causing a 100% null rate in mart_revenue.",
+        "H2: An upstream data pipeline task feeding the fx_rates_cache failed or did not complete on time, causing downstream starvation of revenue data.",
+        "H3: A recent code, configuration, or schema change in the fx_rates_cache or mart_revenue pipeline caused the revenue calculation logic to evaluate to null.",
+        "H4: Unexpected or malformed input data received by fx_rates_cache triggered a failure or invalid state in the revenue calculation."
       ]
     },
     {
-      "t": 35.25,
+      "t": 7.31,
       "event": "tool_call",
       "tool": "get_changes",
       "args": {},
@@ -358,7 +314,7 @@
       "injection_flags": []
     },
     {
-      "t": 35.31,
+      "t": 10.48,
       "event": "tool_call",
       "tool": "build_timeline",
       "args": {},
@@ -368,7 +324,7 @@
       "injection_flags": []
     },
     {
-      "t": 35.32,
+      "t": 12.11,
       "event": "tool_call",
       "tool": "get_run_history",
       "args": {},
@@ -378,58 +334,20 @@
       "injection_flags": []
     },
     {
-      "t": 37.31,
+      "t": 13.93,
       "event": "tool_call",
-      "tool": "get_dependencies",
+      "tool": "search_logs",
       "args": {
         "component": "mart_revenue",
-        "direction": "upstream"
+        "severity": "WARNING"
       },
-      "purpose": "Check upstream dependencies of mart_revenue to identify all components involved in generating revenue data.",
+      "purpose": "Check logs of mart_revenue to see why revenue_usd is 100% null and if it relates to schema drift or fx_normalize.",
       "evidence_id": "E6",
-      "source_ref": "dependencies.json",
-      "injection_flags": []
-    },
-    {
-      "t": 37.31,
-      "event": "tool_call",
-      "tool": "search_logs",
-      "args": {
-        "component": "fx_normalize",
-        "severity": "WARNING"
-      },
-      "purpose": "Examine logs for fx_normalize to check schema drift and handling of renamed columns ('amount' to 'amount_minor').",
-      "evidence_id": "E7",
-      "source_ref": "logs/fx_normalize.log:22",
-      "injection_flags": []
-    },
-    {
-      "t": 37.36,
-      "event": "tool_call",
-      "tool": "get_config",
-      "args": {
-        "component": "load_payments"
-      },
-      "purpose": "Inspect configuration for load_payments to see how incoming schema changes or column mapping are handled.",
-      "evidence_id": "E8",
-      "source_ref": "config/load_payments.yaml:1-6",
-      "injection_flags": []
-    },
-    {
-      "t": 37.37,
-      "event": "tool_call",
-      "tool": "search_logs",
-      "args": {
-        "component": "mart_revenue",
-        "severity": "WARNING"
-      },
-      "purpose": "Check logs for mart_revenue around the partition calculation time to confirm why null rates reached 1.0.",
-      "evidence_id": "E9",
       "source_ref": "n/a",
       "injection_flags": []
     },
     {
-      "t": 63.6,
+      "t": 14.62,
       "event": "diagnosis",
       "round": 1,
       "confidence": 0.95,
@@ -438,7 +356,7 @@
       ]
     },
     {
-      "t": 63.6,
+      "t": 15.65,
       "event": "loop_back",
       "to": "investigate",
       "reason": [
@@ -446,31 +364,20 @@
       ]
     },
     {
-      "t": 63.6,
+      "t": 15.92,
       "event": "tool_call",
-      "tool": "git_show",
+      "tool": "search_logs",
       "args": {
-        "file": "fx/normalize.py"
+        "component": "load_payments",
+        "query": "amount"
       },
-      "purpose": "Examine the transformation logic to see why it does not map 'amount_minor' or handle the missing 'amount' column.",
-      "evidence_id": "E10",
-      "source_ref": "n/a",
+      "purpose": "Check load_payments logs to see how missing 'amount' column and 'amount_minor' were handled during ingestion.",
+      "evidence_id": "E7",
+      "source_ref": "logs/load_payments.log:4; logs/load_payments.log:32; logs/load_payments.log:33",
       "injection_flags": []
     },
     {
-      "t": 63.61,
-      "event": "tool_call",
-      "tool": "read_file",
-      "args": {
-        "path": "config/load_payments.yaml"
-      },
-      "purpose": "Confirm if the schema mapping can be updated to handle the new column name.",
-      "evidence_id": "E11",
-      "source_ref": "config/load_payments.yaml:1-6",
-      "injection_flags": []
-    },
-    {
-      "t": 142.78,
+      "t": 16.12,
       "event": "diagnosis",
       "round": 2,
       "confidence": 0.95,
@@ -479,7 +386,7 @@
       ]
     },
     {
-      "t": 146.75,
+      "t": 16.28,
       "event": "loop_back",
       "to": "investigate",
       "reason": [
@@ -487,13 +394,24 @@
       ]
     },
     {
-      "t": 409.1,
+      "t": 16.43,
+      "event": "tool_call",
+      "tool": "read_file",
+      "args": {
+        "path": "fx/normalize.py",
+        "max_lines": 100
+      },
+      "purpose": "Inspect fx_normalize code to understand how it handles missing 'amount' column and why it produced NULL amounts.",
+      "evidence_id": "E8",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 16.45,
       "event": "diagnosis",
       "round": 3,
-      "confidence": 0.95,
-      "problems": [
-        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
-      ]
+      "confidence": 1.0,
+      "problems": []
     }
   ]
 }
