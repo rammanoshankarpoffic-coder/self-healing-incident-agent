@@ -15,71 +15,64 @@
       "statement": "The job hit a timeout, memory limit or concurrency limit.",
       "source": "resource_or_timeout",
       "status": "confirmed",
-      "reason": "The transform_job container exceeded its memory limit (512Mi) and was terminated with exit code 137 (OOMKilled) as shown in logs."
+      "reason": "The transform_job failed due to OOMKilled errors after a memory limit reduction."
     },
     {
       "id": "H2",
       "statement": "An upstream task or source did not complete, so downstream stages starved.",
       "source": "upstream_task_failed",
       "status": "rejected",
-      "reason": "Upstream tasks (raw_ingest) completed successfully prior to the transform job runs."
+      "reason": "Upstream raw_ingest runs were successful."
     },
     {
       "id": "H3",
       "statement": "A recent code, config or infrastructure change caused the failure.",
       "source": "recent_change",
       "status": "confirmed",
-      "reason": "A recent Terraform apply reduced the container memory limit from 4096Mi to 512Mi, while marketing launched a campaign with 3x normal order volume."
+      "reason": "Terraform change #1904 reduced memory limits from 4096Mi to 512Mi."
     },
     {
       "id": "H4",
       "statement": "Unexpected source data triggered the failure.",
       "source": "bad_input_data",
       "status": "open",
-      "reason": "Higher data volume from the marketing campaign contributed to increased memory usage, but specific input payload details are not fully logged."
+      "reason": "Increased data volume from the Winter Sale campaign likely contributed to the OOM condition."
     }
   ],
   "root_cause": {
     "symptom": "Transform job task failure leading to downstream sales data freshness SLA breach and dashboard staleness.",
-    "underlying_cause": "A cost-optimization Terraform change reduced the transform_job container memory limit from 4096Mi to 512Mi, which became insufficient when combined with increased data volume from the Winter Sale campaign.",
-    "where": "infra/transform_job.tf",
+    "underlying_cause": "The transform_job memory limit was reduced from 4096Mi to 512Mi, which is insufficient to handle the increased data volume from the Winter Sale campaign.",
+    "where": "transform_job container configuration",
     "causal_chain": [
       {
-        "step": "Container memory limit was reduced from 4096Mi to 512Mi via Terraform.",
+        "step": "The transform_job memory limit was reduced from 4096Mi to 512Mi via Terraform.",
         "evidence_ids": [
-          "E3"
+          "E3",
+          "E8"
         ],
         "quote": "[changes/changes.json#3] 2026-12-08T14:25:30Z transform_job: Terraform apply #1904: transform_job container memory_limit 4096Mi -> 512Mi (cost optimisation, PR #212 by [REDACTED:EMAIL])",
         "verified": true
       },
       {
-        "step": "Marketing launched a campaign expecting 3x normal order volume.",
-        "evidence_ids": [
-          "E3"
-        ],
-        "quote": "[changes/changes.json#4] 2026-12-09T00:00:00Z marketing: Winter Sale campaign launched; marketing expects roughly 3x normal order volume",
-        "verified": true
-      },
-      {
-        "step": "Transform job container was terminated due to out-of-memory (OOMKilled) error.",
+        "step": "The Winter Sale campaign increased data volume, causing memory usage to exceed the new 512Mi limit.",
         "evidence_ids": [
           "E4"
         ],
-        "quote": "[logs/transform_job.log:13] 2026-12-10T03:52:17Z log transform_job ERROR: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi",
+        "quote": "[logs/transform_job.log:16] 2026-12-10T04:41:55Z log transform_job WARNING: Memory usage 509Mi of 512Mi (99%)",
         "verified": true
       },
       {
-        "step": "Downstream sales_summary failed to refresh, causing an SLA breach and dashboard staleness.",
+        "step": "The transform_job container was terminated due to OOMKilled errors.",
         "evidence_ids": [
-          "E1"
+          "E4"
         ],
-        "quote": "[alerts/alerts.json#3] 2026-12-10T05:00:00Z ERROR sales_summary (id=AL-6103): Freshness SLA breach: sales_summary was not refreshed by 05:00 UTC (last update 2026-12-09T03:41:06Z)",
+        "quote": "[logs/transform_job.log:17] 2026-12-10T04:42:02Z log transform_job ERROR: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi",
         "verified": true
       }
     ],
     "confidence": 0.8,
     "missing_evidence": [
-      "Exact record count or input payload size for the 2026-12-10 transform run."
+      "Direct correlation between Winter Sale order volume and specific memory consumption metrics per task."
     ],
     "grounding_problems": [
       "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
@@ -88,22 +81,22 @@
   "timeline": [
     {
       "time": "2026-12-08T14:25:30Z",
-      "event": "Terraform apply reduced transform_job container memory limit to 512Mi.",
+      "event": "Terraform apply #1904 reduces transform_job memory limit to 512Mi",
       "evidence_id": "E3"
     },
     {
       "time": "2026-12-09T00:00:00Z",
-      "event": "Winter Sale campaign launched.",
+      "event": "Winter Sale campaign launched",
       "evidence_id": "E3"
     },
     {
-      "time": "2026-12-10T03:30:02Z",
-      "event": "transform_job run failed with exit code 137.",
+      "time": "2026-12-10T03:52:17Z",
+      "event": "transform_job fails with OOMKilled",
       "evidence_id": "E4"
     },
     {
       "time": "2026-12-10T05:00:00Z",
-      "event": "sales_summary freshness SLA breach alert fired.",
+      "event": "sales_summary freshness SLA breach",
       "evidence_id": "E1"
     }
   ],
@@ -162,13 +155,12 @@
       "injection_flags": []
     },
     "E8": {
-      "tool": "search_logs",
+      "tool": "git_show",
       "args": {
-        "component": "transform_job",
-        "query": "rows volume size"
+        "commit": "a1f3c92"
       },
-      "source_ref": "n/a",
-      "excerpt": "search_logs: no matching log records (26 record(s) searched). query='rows volume size' component='transform_job'\nComponents with logs: inventory_sync, orchestrator, raw_ingest, transform_job. Did you mean: transform_job? Log time span: 2026-12-08T03:30:02Z .. 2026-12-10T04:42:06Z.",
+      "source_ref": "git:a1f3c92",
+      "excerpt": "commit a1f3c92\nAuthor: [REDACTED:NAME]\nDate:   2026-12-08T13:58:00Z\n\n    cost: right-size transform_job memory (4096Mi -> 512Mi) based on 7-day average usage (PR #212)\n\nFiles changed (1): infra/transform_job.tf\n\n--- a/infra/transform_job.tf\n+++ b/infra/transform_job.tf\n@@ -12,7 +12,7 @@ resource \"google_cloud_run_v2_job\" \"transform_job\" {\n         resources {\n           limits = {\n             cpu    = \"2\"\n-            memory = \"4096Mi\"\n+            memory = \"512Mi\"\n           }\n         }",
       "injection_flags": []
     }
   },
@@ -176,10 +168,11 @@
     {
       "after_round": 1,
       "reason": [
-        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
       ],
       "next_calls": [
-        "read_file"
+        "read_file",
+        "git_show"
       ]
     },
     {
@@ -187,9 +180,7 @@
       "reason": [
         "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
       ],
-      "next_calls": [
-        "search_logs"
-      ]
+      "next_calls": []
     }
   ],
   "injection_flags": [],
@@ -202,11 +193,11 @@
     "output_tokens": 0,
     "models": [],
     "tool_calls": 8,
-    "wall_clock_s": 0.4
+    "wall_clock_s": 0.2
   },
   "trace": [
     {
-      "t": 0.04,
+      "t": 0.01,
       "event": "start",
       "bundle": "sample_incidents\\case_6a",
       "tools_real": true,
@@ -226,7 +217,7 @@
       ]
     },
     {
-      "t": 0.06,
+      "t": 0.02,
       "event": "tool_call",
       "tool": "list_alerts",
       "args": {},
@@ -236,7 +227,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.08,
+      "t": 0.03,
       "event": "tool_call",
       "tool": "group_alerts",
       "args": {},
@@ -246,7 +237,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.08,
+      "t": 0.03,
       "event": "triage",
       "is_real_incident": true,
       "reasoning": "Multiple alerts indicate a real data pipeline failure. Specifically, the transform_job failed after 2 attempts, leading to a Freshness SLA breach for sales_summary (not refreshed by 05:00 UTC) and downstream stale data in the sales_dashboard.",
@@ -257,7 +248,7 @@
       "symptom": "Transform job task failure leading to downstream sales data freshness SLA breach and dashboard staleness."
     },
     {
-      "t": 0.22,
+      "t": 0.09,
       "event": "playbooks_selected",
       "playbooks": [
         "pipeline_failure",
@@ -266,7 +257,7 @@
       ]
     },
     {
-      "t": 0.23,
+      "t": 0.09,
       "event": "hypotheses_opened",
       "hypotheses": [
         "H1: The job hit a timeout, memory limit or concurrency limit.",
@@ -276,7 +267,7 @@
       ]
     },
     {
-      "t": 0.25,
+      "t": 0.1,
       "event": "tool_call",
       "tool": "get_changes",
       "args": {},
@@ -286,7 +277,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.34,
+      "t": 0.13,
       "event": "tool_call",
       "tool": "build_timeline",
       "args": {},
@@ -296,7 +287,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.35,
+      "t": 0.14,
       "event": "tool_call",
       "tool": "get_run_history",
       "args": {},
@@ -306,7 +297,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.36,
+      "t": 0.15,
       "event": "tool_call",
       "tool": "get_dependencies",
       "args": {
@@ -318,36 +309,48 @@
       "injection_flags": []
     },
     {
-      "t": 0.38,
+      "t": 0.15,
       "event": "diagnosis",
       "round": 1,
-      "confidence": 0.95,
+      "confidence": 0.9,
       "problems": [
-        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
       ]
     },
     {
-      "t": 0.38,
+      "t": 0.16,
       "event": "loop_back",
       "to": "investigate",
       "reason": [
-        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.90)"
       ]
     },
     {
-      "t": 0.4,
+      "t": 0.17,
       "event": "tool_call",
       "tool": "read_file",
       "args": {
         "path": "infra/transform_job.tf"
       },
-      "purpose": "Verify the current Terraform configuration for the transform_job memory limit.",
+      "purpose": "Inspect the Terraform configuration file for transform_job resource limits and settings.",
       "evidence_id": "E7",
       "source_ref": "repo/files/infra/transform_job.tf:1-17",
       "injection_flags": []
     },
     {
-      "t": 0.41,
+      "t": 0.18,
+      "event": "tool_call",
+      "tool": "git_show",
+      "args": {
+        "commit": "a1f3c92"
+      },
+      "purpose": "Inspect commit diff for PR #212 that reduced transform_job memory.",
+      "evidence_id": "E8",
+      "source_ref": "git:a1f3c92",
+      "injection_flags": []
+    },
+    {
+      "t": 0.18,
       "event": "diagnosis",
       "round": 2,
       "confidence": 0.95,
@@ -356,7 +359,7 @@
       ]
     },
     {
-      "t": 0.42,
+      "t": 0.18,
       "event": "loop_back",
       "to": "investigate",
       "reason": [
@@ -364,20 +367,7 @@
       ]
     },
     {
-      "t": 0.43,
-      "event": "tool_call",
-      "tool": "search_logs",
-      "args": {
-        "component": "transform_job",
-        "query": "rows volume size"
-      },
-      "purpose": "Check input data size/volume in transform_job logs to see if unexpected large data volume contributed to the OOM error (confirming hypothesis H4)",
-      "evidence_id": "E8",
-      "source_ref": "n/a",
-      "injection_flags": []
-    },
-    {
-      "t": 0.44,
+      "t": 0.19,
       "event": "diagnosis",
       "round": 3,
       "confidence": 0.95,

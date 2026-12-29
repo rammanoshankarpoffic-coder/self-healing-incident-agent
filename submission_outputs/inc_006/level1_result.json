@@ -1,113 +1,112 @@
 {
   "incident": {
     "is_real_incident": true,
-    "reasoning": "Multiple alerts show active failures across the pipeline, including subscription backlog in orders_events_sub, freshness SLA breach in mart_realtime_orders, and critical tile update failures in ops_dashboard.",
+    "reasoning": "Multiple alerts indicate a pipeline backlog in orders_events_sub with oldest unacked message age exceeding 1800s and undelivered messages reaching 9800. This caused a freshness SLA breach in mart_realtime_orders and resulted in a CRITICAL outage on the ops_dashboard live orders tile.",
     "failure_domain": "data_pipeline",
-    "severity": "P1",
-    "severity_justification": "CRITICAL alert on ops_dashboard ('Live orders tile has not updated for 48 minutes') combined with downstream freshness breaches and subscription message accumulation directly impacts real-time business visibility and SLA adherence.",
-    "first_affected_component": "ops_dashboard",
-    "symptom": "Live orders tile has not updated for 48 minutes and orders_events_sub is accumulating unacked/undelivered messages.",
+    "severity": "P2",
+    "severity_justification": "Data freshness SLA breached for mart_realtime_orders and ops_dashboard live orders tile has been stale for 48 minutes, impacting real-time operational visibility.",
+    "first_affected_component": "orders_events_sub",
+    "symptom": "Elevated unacked message age and high undelivered message backlog on orders_events_sub subscription causing stale operational dashboard data.",
     "injection_notes": []
   },
   "hypotheses": [
     {
       "id": "H1",
-      "statement": "An upstream task or source did not complete, causing the downstream stages and live orders tile to starve.",
-      "source": "upstream_task_failed",
+      "statement": "The job hit a timeout, memory limit or concurrency limit, preventing orders_events_sub from processing messages.",
+      "source": "resource_or_timeout",
       "status": "rejected",
-      "reason": "Upstream compaction tasks succeeded and were not the cause; the pipeline stalled because messages failed validation in the consumer."
+      "reason": "Evidence shows the failure is due to a TypeError in the consumer handler rather than timeout, memory, or concurrency limits."
     },
     {
       "id": "H2",
-      "statement": "The job processing orders_events_sub hit a timeout, memory limit, or concurrency limit, halting message consumption.",
-      "source": "resource_or_timeout",
+      "statement": "An upstream task or source did not complete or is publishing faster than consumers can process, causing starvation and message backlog.",
+      "source": "upstream_task_failed",
       "status": "rejected",
-      "reason": "The job did not hit a timeout, memory limit, or concurrency limit; message consumption halted due to repeated processing errors (TypeError)."
+      "reason": "The backlog is caused by repeated message nacks due to a consumer code error rather than general upstream starvation or overload."
     },
     {
       "id": "H3",
-      "statement": "A recent code, configuration, or infrastructure change caused the consumer for orders_events_sub to fail.",
+      "statement": "A recent code, config or infrastructure change caused consumer slowdown or failure on orders_events_sub.",
       "source": "recent_change",
       "status": "confirmed",
-      "reason": "A recent code change in checkout_service introduced a change where order items can be None, causing the consumer to fail with a TypeError and nack messages indefinitely."
+      "reason": "A recent code change in checkout_service introduced a change where items can be None, causing the consumer to fail with a TypeError and repeatedly nack the message."
+    },
+    {
+      "id": "H4",
+      "statement": "A resource limit, permission, quota or external service problem occurred while processing orders events.",
+      "source": "resource_or_external",
+      "status": "rejected",
+      "reason": "There are no permission, quota, or external service problems; errors are purely application-level TypeErrors from malformed event payloads."
     }
   ],
   "root_cause": {
-    "symptom": "Live orders tile has not updated for 48 minutes and orders_events_sub is accumulating unacked/undelivered messages.",
-    "underlying_cause": "A code change in checkout_service allowed gift-card-only orders to have items set to None instead of a list, causing the order_events_consumer handler to raise a TypeError when iterating over items, resulting in continuous message nacks and consumer blockage.",
+    "symptom": "Elevated unacked message age and high undelivered message backlog on orders_events_sub subscription causing stale operational dashboard data.",
+    "underlying_cause": "A recent checkout service deployment introduced a change returning None for order items on gift-card-only orders, causing order_events_consumer to raise a TypeError and continuously nack the message without a dead-letter policy.",
     "where": "services/checkout/events/order_placed.py",
     "causal_chain": [
       {
-        "step": "A code change introduced a condition where order items can be None for certain orders.",
+        "step": "A commit changed order_placed.py to return None for items when order.items is empty.",
         "evidence_ids": [
           "E7"
         ],
-        "quote": "-        \"items\": [item_to_dict(i) for i in order.items],",
+        "quote": "+        \"items\": [item_to_dict(i) for i in order.items] if order.items else None,",
         "verified": true
       },
       {
-        "step": "The consumer handler attempts to iterate over event['items'], which evaluates to None and raises a TypeError.",
+        "step": "The order_events_consumer handler failed to iterate over None, raising a TypeError.",
         "evidence_ids": [
-          "E10",
           "E6"
         ],
-        "quote": "    for item in event[\"items\"]:",
+        "quote": "[logs/order_events_consumer.log:42-48] 2026-12-10T09:47:13Z ERROR order_events_consumer: handler failed message_id=m-8841207 delivery_attempt=1",
         "verified": true
       },
       {
-        "step": "The error causes the message handler to fail and nack the message repeatedly, causing unacked messages to accumulate.",
-        "evidence_ids": [
-          "E4",
-          "E6"
-        ],
-        "quote": "[logs/order_events_consumer.log:49] 2026-12-10T09:47:13Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 10s",
-        "verified": true
-      },
-      {
-        "step": "The downstream realtime orders table freshness SLA is breached and the ops dashboard tile stops updating.",
+        "step": "The consumer nacked the message, triggering repeated redelivery attempts and causing a backlog on orders_events_sub.",
         "evidence_ids": [
           "E1",
-          "E2"
+          "E4"
         ],
-        "quote": "[alerts/alerts.json#5] 2026-12-10T10:35:00Z CRITICAL ops_dashboard (id=a-6004): Live orders tile has not updated for 48 minutes",
+        "quote": "[logs/order_events_consumer.log:49] 2026-12-10T09:47:13Z log order_events_consumer WARNING: nack message_id=m-8841207; next delivery in 10s",
         "verified": true
       }
     ],
     "confidence": 0.8,
     "missing_evidence": [
-      "No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain."
+      "Exact content of repo/files/services/consumer/handlers/order_placed.py"
     ],
-    "grounding_problems": []
+    "grounding_problems": [
+      "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+    ]
   },
   "timeline": [
     {
       "time": "2026-12-09T14:50:00Z",
-      "event": "Commit for checkout: support gift-card-only orders modifying order_placed.py",
+      "event": "Commit for checkout service supporting gift-card-only orders",
       "evidence_id": "E7"
     },
     {
       "time": "2026-12-09T15:20:00Z",
-      "event": "Change deployed for checkout_service 2.31.0",
+      "event": "Deployed checkout_service 2.31.0",
       "evidence_id": "E3"
     },
     {
       "time": "2026-12-10T09:12:10Z",
-      "event": "Alert raised for ops_dashboard tile render slow",
+      "event": "ops_dashboard WARNING tile render slow",
       "evidence_id": "E1"
     },
     {
       "time": "2026-12-10T09:47:13Z",
-      "event": "First order_events_consumer error logged due to TypeError on message m-8841207",
+      "event": "order_events_consumer ERROR handler failed with TypeError",
       "evidence_id": "E4"
     },
     {
       "time": "2026-12-10T10:17:20Z",
-      "event": "Alert raised for orders_events_sub oldest unacked message age exceeding threshold",
+      "event": "orders_events_sub ERROR oldest_unacked_message_age exceeds threshold",
       "evidence_id": "E1"
     },
     {
       "time": "2026-12-10T10:35:00Z",
-      "event": "Critical alert raised that live orders tile has not updated for 48 minutes",
+      "event": "ops_dashboard CRITICAL live orders tile has not updated",
       "evidence_id": "E1"
     }
   ],
@@ -174,30 +173,50 @@
       "injection_flags": []
     },
     "E9": {
-      "tool": "read_file",
+      "tool": "search_logs",
       "args": {
-        "path": "services/consumer/handler.py"
+        "component": "orders_events_sub",
+        "severity": "WARNING"
       },
       "source_ref": "n/a",
-      "excerpt": "ERROR: file not found in bundle: services/consumer/handler.py (paths are relative to the bundle root, e.g. repo/files/<path>, config/<file>). Did you mean: repo/files/services/consumer/handlers/order_placed.py, metrics/pubsub_and_consumer.csv, config/order_events_consumer.yaml, changes/changes.json?",
+      "excerpt": "search_logs: no matching log records (176 record(s) searched). component='orders_events_sub' severity='WARNING'\nComponents with logs: checkout_service, ops_dashboard, order_events_consumer, warehouse_bq. Did you mean: order_events_consumer? Log time span: 2026-12-09T15:21:05Z .. 2026-12-10T10:57:43Z.",
       "injection_flags": []
     },
     "E10": {
       "tool": "read_file",
       "args": {
-        "path": "repo/files/services/consumer/handlers/order_placed.py"
+        "path": "services/consumer"
       },
-      "source_ref": "repo/files/services/consumer/handlers/order_placed.py:1-25",
-      "excerpt": "read_file: repo/files/services/consumer/handlers/order_placed.py lines 1-25 of 25\n   1| \"\"\"order_placed handler: writes one row per item to mart.realtime_orders.\"\"\"\n   2| import json\n   3| import logging\n   4| \n   5| from consumer.bq import insert_rows\n   6| \n   7| log = logging.getLogger(\"order_events_consumer\")\n   8| \n   9| \n  10| def parse(message_data: bytes) -> dict:\n  11|     return json.loads(message_data.decode(\"utf-8\"))\n  12| \n  13| \n  14| def handle(event: dict) -> None:\n  15|     \"\"\"Called once per delivered message. Any exception nacks the message.\"\"\"\n  16|     rows = []\n  17|     for item in event[\"items\"]:\n  18|         rows.append({\n  19|             \"order_id\": event[\"order_id\"],\n  20|             \"sku\": item[\"sku\"],\n  21|             \"qty\": item[\"qty\"],\n  22|             \"payment_method\": event[\"payment_method\"],\n  23|         })\n  24|     insert_rows(\"mart.realtime_orders\", rows)\n  25|     log.info(\"inserted %d rows for order %s\", len(rows), event[\"order_id\"])",
+      "source_ref": "repo/files/services/consumer",
+      "excerpt": "read_file: directory repo/files/services/consumer - 1 file(s)\n  repo/files/services/consumer/handlers/order_placed.py (786 bytes)",
       "injection_flags": []
     },
     "E11": {
-      "tool": "read_file",
+      "tool": "get_dependencies",
       "args": {
-        "path": "config/order_events_consumer.yaml"
+        "component": "orders_events_sub",
+        "direction": "both"
+      },
+      "source_ref": "dependencies.dot",
+      "excerpt": "get_dependencies: orders_events_sub (map has 6 edge(s))\nupstream (it depends on):\n  hop 1: checkout_service\ndownstream (depends on it):\n  hop 1: order_events_consumer\n  hop 2: warehouse_bq\n  hop 3: mart_realtime_orders\n  hop 4: ops_dashboard, orders_compaction",
+      "injection_flags": []
+    },
+    "E12": {
+      "tool": "get_config",
+      "args": {
+        "component": "order_events_consumer"
       },
       "source_ref": "config/order_events_consumer.yaml:1-7",
-      "excerpt": "read_file: config/order_events_consumer.yaml lines 1-7 of 7\n   1| service: order_events_consumer\n   2| handler: handlers.order_placed.handle\n   3| on_error: nack\n   4| cloud_run:\n   5|   min_instances: 2\n   6|   max_instances: 10\n   7|   cpu: 1",
+      "excerpt": "get_config: 1 file(s) whose file name matches 'order_events_consumer'\n--- config/order_events_consumer.yaml (7 lines)\n   1| service: order_events_consumer\n   2| handler: handlers.order_placed.handle\n   3| on_error: nack\n   4| cloud_run:\n   5|   min_instances: 2\n   6|   max_instances: 10\n   7|   cpu: 1",
+      "injection_flags": []
+    },
+    "E13": {
+      "tool": "search_past_incidents",
+      "args": {
+        "query": "TypeError NoneType items consumer"
+      },
+      "source_ref": "past_incidents/2025-09-poison-message.md; past_incidents/2025-03-autoscale-cap.json#1",
+      "excerpt": "search_past_incidents: 2 match(es) for ['consumer', 'items', 'nonetype', 'typeerror'], showing 2\n[past_incidents/2025-09-poison-message.md] 2025-09-16T00:00:00Z Consumer stuck on a malformed event (matched 1/4: consumer)\n    Root cause: a producer change sent a null list; the consumer raised on it and nacked forever. The subscription had no dead-letter policy and ordering was on, so one bad message blocked every later message.\n[past_incidents/2025-03-autoscale-cap.json#1] 2025-03-11T00:00:00Z Backlog because consumer max instances was too low (matched 1/4: consumer)\n    root cause: Cloud Run max_instances cap reached during a traffic spike (CPU saturated)\n    resolution: raised max_instances from 3 to 10",
       "injection_flags": []
     }
   },
@@ -207,9 +226,7 @@
       "reason": [
         "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
       ],
-      "next_calls": [
-        "read_file"
-      ]
+      "next_calls": []
     },
     {
       "after_round": 2,
@@ -218,7 +235,9 @@
       ],
       "next_calls": [
         "read_file",
-        "read_file"
+        "get_dependencies",
+        "get_config",
+        "search_past_incidents"
       ]
     }
   ],
@@ -226,13 +245,16 @@
   "injection_notes_from_model": [],
   "status": "level1_diagnosis_only",
   "usage": {
-    "llm_calls": 0,
-    "cache_hits": 7,
-    "input_tokens": 0,
-    "output_tokens": 0,
-    "models": [],
-    "tool_calls": 11,
-    "wall_clock_s": 0.9
+    "llm_calls": 8,
+    "cache_hits": 0,
+    "input_tokens": 43143,
+    "output_tokens": 4263,
+    "models": [
+      "gemini:gemini-3.5-flash",
+      "gemini:gemini-3.5-flash-lite"
+    ],
+    "tool_calls": 13,
+    "wall_clock_s": 379.7
   },
   "trace": [
     {
@@ -256,7 +278,7 @@
       ]
     },
     {
-      "t": 0.02,
+      "t": 0.01,
       "event": "tool_call",
       "tool": "list_alerts",
       "args": {},
@@ -266,7 +288,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.06,
+      "t": 0.02,
       "event": "tool_call",
       "tool": "group_alerts",
       "args": {},
@@ -276,18 +298,18 @@
       "injection_flags": []
     },
     {
-      "t": 0.18,
+      "t": 319.71,
       "event": "triage",
       "is_real_incident": true,
-      "reasoning": "Multiple alerts show active failures across the pipeline, including subscription backlog in orders_events_sub, freshness SLA breach in mart_realtime_orders, and critical tile update failures in ops_dashboard.",
+      "reasoning": "Multiple alerts indicate a pipeline backlog in orders_events_sub with oldest unacked message age exceeding 1800s and undelivered messages reaching 9800. This caused a freshness SLA breach in mart_realtime_orders and resulted in a CRITICAL outage on the ops_dashboard live orders tile.",
       "failure_domain": "data_pipeline",
-      "severity": "P1",
-      "severity_justification": "CRITICAL alert on ops_dashboard ('Live orders tile has not updated for 48 minutes') combined with downstream freshness breaches and subscription message accumulation directly impacts real-time business visibility and SLA adherence.",
-      "first_affected_component": "ops_dashboard",
-      "symptom": "Live orders tile has not updated for 48 minutes and orders_events_sub is accumulating unacked/undelivered messages."
+      "severity": "P2",
+      "severity_justification": "Data freshness SLA breached for mart_realtime_orders and ops_dashboard live orders tile has been stale for 48 minutes, impacting real-time operational visibility.",
+      "first_affected_component": "orders_events_sub",
+      "symptom": "Elevated unacked message age and high undelivered message backlog on orders_events_sub subscription causing stale operational dashboard data."
     },
     {
-      "t": 0.35,
+      "t": 319.76,
       "event": "playbooks_selected",
       "playbooks": [
         "pipeline_failure",
@@ -296,16 +318,17 @@
       ]
     },
     {
-      "t": 0.36,
+      "t": 327.71,
       "event": "hypotheses_opened",
       "hypotheses": [
-        "H1: An upstream task or source did not complete, causing the downstream stages and live orders tile to starve.",
-        "H2: The job processing orders_events_sub hit a timeout, memory limit, or concurrency limit, halting message consumption.",
-        "H3: A recent code, configuration, or infrastructure change caused the consumer for orders_events_sub to fail."
+        "H1: The job hit a timeout, memory limit or concurrency limit, preventing orders_events_sub from processing messages.",
+        "H2: An upstream task or source did not complete or is publishing faster than consumers can process, causing starvation and message backlog.",
+        "H3: A recent code, config or infrastructure change caused consumer slowdown or failure on orders_events_sub.",
+        "H4: A resource limit, permission, quota or external service problem occurred while processing orders events."
       ]
     },
     {
-      "t": 0.39,
+      "t": 327.72,
       "event": "tool_call",
       "tool": "get_changes",
       "args": {},
@@ -315,7 +338,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.46,
+      "t": 327.75,
       "event": "tool_call",
       "tool": "build_timeline",
       "args": {},
@@ -325,7 +348,7 @@
       "injection_flags": []
     },
     {
-      "t": 0.47,
+      "t": 327.76,
       "event": "tool_call",
       "tool": "get_run_history",
       "args": {},
@@ -335,32 +358,32 @@
       "injection_flags": []
     },
     {
-      "t": 0.56,
+      "t": 330.65,
       "event": "tool_call",
       "tool": "search_logs",
       "args": {
         "component": "order_events_consumer",
         "severity": "ERROR"
       },
-      "purpose": "Examine the error logs in order_events_consumer to see why message handling is failing (TypeError: 'NoneType' object is not iterable).",
+      "purpose": "Examine the TypeError exceptions occurring in order_events_consumer during gift-card-only order processing.",
       "evidence_id": "E6",
       "source_ref": "logs/order_events_consumer.log:42-48; logs/order_events_consumer.log:50-56; logs/order_events_consumer.log:58-64 (+10 more)",
       "injection_flags": []
     },
     {
-      "t": 0.59,
+      "t": 330.66,
       "event": "tool_call",
       "tool": "git_show",
       "args": {
         "commit": "4301be7"
       },
-      "purpose": "Inspect the recent commit for checkout service supporting gift-card-only orders, which might be sending events with missing items causing the consumer TypeError.",
+      "purpose": "Inspect the recent code changes in checkout service regarding gift-card-only orders that caused NoneType is not iterable.",
       "evidence_id": "E7",
       "source_ref": "git:4301be7",
       "injection_flags": []
     },
     {
-      "t": 0.61,
+      "t": 330.66,
       "event": "tool_call",
       "tool": "get_dependencies",
       "args": {},
@@ -370,7 +393,20 @@
       "injection_flags": []
     },
     {
-      "t": 0.64,
+      "t": 330.67,
+      "event": "tool_call",
+      "tool": "search_logs",
+      "args": {
+        "component": "orders_events_sub",
+        "severity": "WARNING"
+      },
+      "purpose": "Check retry/nack behavior and unacked message logs for orders_events_sub subscription.",
+      "evidence_id": "E9",
+      "source_ref": "n/a",
+      "injection_flags": []
+    },
+    {
+      "t": 339.45,
       "event": "diagnosis",
       "round": 1,
       "confidence": 0.95,
@@ -379,7 +415,7 @@
       ]
     },
     {
-      "t": 0.66,
+      "t": 342.83,
       "event": "loop_back",
       "to": "investigate",
       "reason": [
@@ -387,19 +423,7 @@
       ]
     },
     {
-      "t": 0.75,
-      "event": "tool_call",
-      "tool": "read_file",
-      "args": {
-        "path": "services/consumer/handler.py"
-      },
-      "purpose": "Examine the consumer code to understand how it handles the 'items' field and why it fails when 'items' is None.",
-      "evidence_id": "E9",
-      "source_ref": "n/a",
-      "injection_flags": []
-    },
-    {
-      "t": 0.76,
+      "t": 350.2,
       "event": "diagnosis",
       "round": 2,
       "confidence": 0.95,
@@ -408,7 +432,7 @@
       ]
     },
     {
-      "t": 0.78,
+      "t": 372.76,
       "event": "loop_back",
       "to": "investigate",
       "reason": [
@@ -416,35 +440,62 @@
       ]
     },
     {
-      "t": 0.82,
+      "t": 372.76,
       "event": "tool_call",
       "tool": "read_file",
       "args": {
-        "path": "repo/files/services/consumer/handlers/order_placed.py"
+        "path": "services/consumer"
       },
-      "purpose": "Verify consumer handler logic for order_placed events.",
+      "purpose": "List files in services/consumer directory to locate the event handler code.",
       "evidence_id": "E10",
-      "source_ref": "repo/files/services/consumer/handlers/order_placed.py:1-25",
+      "source_ref": "repo/files/services/consumer",
       "injection_flags": []
     },
     {
-      "t": 0.88,
+      "t": 372.77,
       "event": "tool_call",
-      "tool": "read_file",
+      "tool": "get_dependencies",
       "args": {
-        "path": "config/order_events_consumer.yaml"
+        "component": "orders_events_sub",
+        "direction": "both"
       },
-      "purpose": "Check consumer schema validation configuration to see why unvalidated payloads were permitted.",
+      "purpose": "Find upstream publishers and downstream consumers linked to orders_events_sub.",
       "evidence_id": "E11",
+      "source_ref": "dependencies.dot",
+      "injection_flags": []
+    },
+    {
+      "t": 372.78,
+      "event": "tool_call",
+      "tool": "get_config",
+      "args": {
+        "component": "order_events_consumer"
+      },
+      "purpose": "Inspect configuration settings for order_events_consumer.",
+      "evidence_id": "E12",
       "source_ref": "config/order_events_consumer.yaml:1-7",
       "injection_flags": []
     },
     {
-      "t": 0.91,
+      "t": 372.79,
+      "event": "tool_call",
+      "tool": "search_past_incidents",
+      "args": {
+        "query": "TypeError NoneType items consumer"
+      },
+      "purpose": "Search past incident reports for similar consumer failure patterns.",
+      "evidence_id": "E13",
+      "source_ref": "past_incidents/2025-09-poison-message.md; past_incidents/2025-03-autoscale-cap.json#1",
+      "injection_flags": []
+    },
+    {
+      "t": 379.7,
       "event": "diagnosis",
       "round": 3,
-      "confidence": 1.0,
-      "problems": []
+      "confidence": 0.95,
+      "problems": [
+        "OVERCONFIDENT: missing_evidence is listed, so confidence must be <= 0.8 (got 0.95)"
+      ]
     }
   ]
 }

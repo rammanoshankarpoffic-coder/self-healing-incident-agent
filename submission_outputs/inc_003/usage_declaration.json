@@ -1,17 +1,24 @@
 {
   "models": [
     {
-      "name": "unknown",
+      "name": "gemini:gemini-3.5-flash",
+      "version": "api",
+      "calls": "1",
+      "input_tokens": "33597",
+      "output_tokens": "6219"
+    },
+    {
+      "name": "gemini:gemini-3.5-flash-lite",
       "version": "api",
       "calls": "1",
       "input_tokens": "0",
       "output_tokens": "0"
     }
   ],
-  "input_tokens": 0,
-  "output_tokens": 0,
-  "tool_calls": 7,
-  "wall_clock_seconds": 1.36,
+  "input_tokens": 33597,
+  "output_tokens": 6219,
+  "tool_calls": 11,
+  "wall_clock_seconds": 141.11,
   "external_services": [],
   "seed": 42
 }

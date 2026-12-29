@@ -40,8 +40,8 @@ ul,ol{margin:6px 0;padding-left:22px}
 <body>
 <header>
   <h1>Reasoning trace: inc_006_queue_backlog_poison_message</h1>
-  <p class="muted">40 events. Secrets and personal data are masked. <a href="report.html">Back to report</a></p>
-  <p><span class="badge">event: 40</span> </p>
+  <p class="muted">63 events. Secrets and personal data are masked. <a href="report.html">Back to report</a></p>
+  <p><span class="badge">event: 62</span> <span class="badge">recommendation: 1</span> </p>
 </header>
 <main>
 <details><summary>#1 &middot; event <span class="muted">2026-12-27T11:56:28.953963+00:00</span></summary><div class="body"><pre>{
@@ -465,6 +465,251 @@ ul,ol{margin:6px 0;padding-left:22px}
   &#34;round&#34;: 3,
   &#34;confidence&#34;: 1.0,
   &#34;problems&#34;: []
+}</pre></div></details>
+<details><summary>#41 &middot; event <span class="muted">2026-12-28T16:19:59.287771+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.01,
+  &#34;event&#34;: &#34;start&#34;,
+  &#34;bundle&#34;: &#34;sample_incidents\\inc_006_queue_backlog_poison_message&#34;,
+  &#34;tools_real&#34;: true,
+  &#34;tools&#34;: [
+    &#34;build_timeline&#34;,
+    &#34;get_changes&#34;,
+    &#34;get_config&#34;,
+    &#34;get_dependencies&#34;,
+    &#34;get_run_history&#34;,
+    &#34;git_log&#34;,
+    &#34;git_show&#34;,
+    &#34;group_alerts&#34;,
+    &#34;list_alerts&#34;,
+    &#34;read_file&#34;,
+    &#34;search_logs&#34;,
+    &#34;search_past_incidents&#34;
+  ]
+}</pre></div></details>
+<details><summary>#42 &middot; event &middot; list_alerts <span class="muted">2026-12-28T16:19:59.293771+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.01,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;list_alerts&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;collect and group alerts&#34;,
+  &#34;evidence_id&#34;: &#34;E1&#34;,
+  &#34;source_ref&#34;: &#34;alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+2 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#43 &middot; event &middot; group_alerts <span class="muted">2026-12-28T16:19:59.300772+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.02,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;group_alerts&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;collect and group alerts&#34;,
+  &#34;evidence_id&#34;: &#34;E2&#34;,
+  &#34;source_ref&#34;: &#34;alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+2 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#44 &middot; event <span class="muted">2026-12-28T16:25:18.995253+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 319.71,
+  &#34;event&#34;: &#34;triage&#34;,
+  &#34;is_real_incident&#34;: true,
+  &#34;reasoning&#34;: &#34;Multiple alerts indicate a pipeline backlog in orders_events_sub with oldest unacked message age exceeding 1800s and undelivered messages reaching 9800. This caused a freshness SLA breach in mart_realtime_orders and resulted in a CRITICAL outage on the ops_dashboard live orders tile.&#34;,
+  &#34;failure_domain&#34;: &#34;data_pipeline&#34;,
+  &#34;severity&#34;: &#34;P2&#34;,
+  &#34;severity_justification&#34;: &#34;Data freshness SLA breached for mart_realtime_orders and ops_dashboard live orders tile has been stale for 48 minutes, impacting real-time operational visibility.&#34;,
+  &#34;first_affected_component&#34;: &#34;orders_events_sub&#34;,
+  &#34;symptom&#34;: &#34;Elevated unacked message age and high undelivered message backlog on orders_events_sub subscription causing stale operational dashboard data.&#34;
+}</pre></div></details>
+<details><summary>#45 &middot; event <span class="muted">2026-12-28T16:25:19.041521+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 319.76,
+  &#34;event&#34;: &#34;playbooks_selected&#34;,
+  &#34;playbooks&#34;: [
+    &#34;pipeline_failure&#34;,
+    &#34;api_dependency&#34;,
+    &#34;generic&#34;
+  ]
+}</pre></div></details>
+<details><summary>#46 &middot; event <span class="muted">2026-12-28T16:25:26.988541+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 327.71,
+  &#34;event&#34;: &#34;hypotheses_opened&#34;,
+  &#34;hypotheses&#34;: [
+    &#34;H1: The job hit a timeout, memory limit or concurrency limit, preventing orders_events_sub from processing messages.&#34;,
+    &#34;H2: An upstream task or source did not complete or is publishing faster than consumers can process, causing starvation and message backlog.&#34;,
+    &#34;H3: A recent code, config or infrastructure change caused consumer slowdown or failure on orders_events_sub.&#34;,
+    &#34;H4: A resource limit, permission, quota or external service problem occurred while processing orders events.&#34;
+  ]
+}</pre></div></details>
+<details><summary>#47 &middot; event &middot; get_changes <span class="muted">2026-12-28T16:25:26.995543+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 327.72,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_changes&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E3&#34;,
+  &#34;source_ref&#34;: &#34;changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+1 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#48 &middot; event &middot; build_timeline <span class="muted">2026-12-28T16:25:27.032547+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 327.75,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;build_timeline&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E4&#34;,
+  &#34;source_ref&#34;: &#34;git:c50d4bb; changes/changes.json#1; git:b4e8130 (+44 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#49 &middot; event &middot; get_run_history <span class="muted">2026-12-28T16:25:27.035547+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 327.76,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_run_history&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E5&#34;,
+  &#34;source_ref&#34;: &#34;runs/runs.json#1; runs/runs.json#2; runs/runs.json#3 (+2 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#50 &middot; event &middot; search_logs <span class="muted">2026-12-28T16:25:29.930537+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 330.65,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;search_logs&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;order_events_consumer&#34;,
+    &#34;severity&#34;: &#34;ERROR&#34;
+  },
+  &#34;purpose&#34;: &#34;Examine the TypeError exceptions occurring in order_events_consumer during gift-card-only order processing.&#34;,
+  &#34;evidence_id&#34;: &#34;E6&#34;,
+  &#34;source_ref&#34;: &#34;logs/order_events_consumer.log:42-48; logs/order_events_consumer.log:50-56; logs/order_events_consumer.log:58-64 (+10 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#51 &middot; event &middot; git_show <span class="muted">2026-12-28T16:25:29.937537+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 330.66,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;git_show&#34;,
+  &#34;args&#34;: {
+    &#34;commit&#34;: &#34;4301be7&#34;
+  },
+  &#34;purpose&#34;: &#34;Inspect the recent code changes in checkout service regarding gift-card-only orders that caused NoneType is not iterable.&#34;,
+  &#34;evidence_id&#34;: &#34;E7&#34;,
+  &#34;source_ref&#34;: &#34;git:4301be7&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#52 &middot; event &middot; get_dependencies <span class="muted">2026-12-28T16:25:29.939537+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 330.66,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_dependencies&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;&#34;,
+  &#34;evidence_id&#34;: &#34;E8&#34;,
+  &#34;source_ref&#34;: &#34;n/a&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#53 &middot; event &middot; search_logs <span class="muted">2026-12-28T16:25:29.945539+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 330.67,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;search_logs&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;orders_events_sub&#34;,
+    &#34;severity&#34;: &#34;WARNING&#34;
+  },
+  &#34;purpose&#34;: &#34;Check retry/nack behavior and unacked message logs for orders_events_sub subscription.&#34;,
+  &#34;evidence_id&#34;: &#34;E9&#34;,
+  &#34;source_ref&#34;: &#34;n/a&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#54 &middot; event <span class="muted">2026-12-28T16:25:38.733722+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 339.45,
+  &#34;event&#34;: &#34;diagnosis&#34;,
+  &#34;round&#34;: 1,
+  &#34;confidence&#34;: 0.95,
+  &#34;problems&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#55 &middot; event <span class="muted">2026-12-28T16:25:42.108245+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 342.83,
+  &#34;event&#34;: &#34;loop_back&#34;,
+  &#34;to&#34;: &#34;investigate&#34;,
+  &#34;reason&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#56 &middot; event <span class="muted">2026-12-28T16:25:49.481513+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 350.2,
+  &#34;event&#34;: &#34;diagnosis&#34;,
+  &#34;round&#34;: 2,
+  &#34;confidence&#34;: 0.95,
+  &#34;problems&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#57 &middot; event <span class="muted">2026-12-28T16:26:12.035713+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 372.76,
+  &#34;event&#34;: &#34;loop_back&#34;,
+  &#34;to&#34;: &#34;investigate&#34;,
+  &#34;reason&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#58 &middot; event &middot; read_file <span class="muted">2026-12-28T16:26:12.045002+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 372.76,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;read_file&#34;,
+  &#34;args&#34;: {
+    &#34;path&#34;: &#34;services/consumer&#34;
+  },
+  &#34;purpose&#34;: &#34;List files in services/consumer directory to locate the event handler code.&#34;,
+  &#34;evidence_id&#34;: &#34;E10&#34;,
+  &#34;source_ref&#34;: &#34;repo/files/services/consumer&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#59 &middot; event &middot; get_dependencies <span class="muted">2026-12-28T16:26:12.050097+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 372.77,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_dependencies&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;orders_events_sub&#34;,
+    &#34;direction&#34;: &#34;both&#34;
+  },
+  &#34;purpose&#34;: &#34;Find upstream publishers and downstream consumers linked to orders_events_sub.&#34;,
+  &#34;evidence_id&#34;: &#34;E11&#34;,
+  &#34;source_ref&#34;: &#34;dependencies.dot&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#60 &middot; event &middot; get_config <span class="muted">2026-12-28T16:26:12.060113+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 372.78,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_config&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;order_events_consumer&#34;
+  },
+  &#34;purpose&#34;: &#34;Inspect configuration settings for order_events_consumer.&#34;,
+  &#34;evidence_id&#34;: &#34;E12&#34;,
+  &#34;source_ref&#34;: &#34;config/order_events_consumer.yaml:1-7&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#61 &middot; event &middot; search_past_incidents <span class="muted">2026-12-28T16:26:12.069109+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 372.79,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;search_past_incidents&#34;,
+  &#34;args&#34;: {
+    &#34;query&#34;: &#34;TypeError NoneType items consumer&#34;
+  },
+  &#34;purpose&#34;: &#34;Search past incident reports for similar consumer failure patterns.&#34;,
+  &#34;evidence_id&#34;: &#34;E13&#34;,
+  &#34;source_ref&#34;: &#34;past_incidents/2025-09-poison-message.md; past_incidents/2025-03-autoscale-cap.json#1&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#62 &middot; event <span class="muted">2026-12-28T16:26:18.975961+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 379.7,
+  &#34;event&#34;: &#34;diagnosis&#34;,
+  &#34;round&#34;: 3,
+  &#34;confidence&#34;: 0.95,
+  &#34;problems&#34;: [
+    &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
+  ]
+}</pre></div></details>
+<details><summary>#63 &middot; recommendation <span class="muted">2026-12-28T16:26:45.392367+00:00</span></summary><div class="body"><pre>{
+  &#34;action_type&#34;: &#34;code_change&#34;,
+  &#34;target&#34;: &#34;services/checkout/events/order_placed.py&#34;,
+  &#34;applied_status&#34;: &#34;NOT APPLIED&#34;
 }</pre></div></details>
 </main>
 </body>

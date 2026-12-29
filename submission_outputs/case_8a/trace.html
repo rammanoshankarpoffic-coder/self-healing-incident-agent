@@ -40,8 +40,8 @@ ul,ol{margin:6px 0;padding-left:22px}
 <body>
 <header>
   <h1>Reasoning trace: case_8a</h1>
-  <p class="muted">60 events. Secrets and personal data are masked. <a href="report.html">Back to report</a></p>
-  <p><span class="badge">event: 60</span> </p>
+  <p class="muted">75 events. Secrets and personal data are masked. <a href="report.html">Back to report</a></p>
+  <p><span class="badge">event: 74</span> <span class="badge">recommendation: 1</span> </p>
 </header>
 <main>
 <details><summary>#1 &middot; event <span class="muted">2026-12-23T14:43:33.890762+00:00</span></summary><div class="body"><pre>{
@@ -708,6 +708,166 @@ ul,ol{margin:6px 0;padding-left:22px}
   &#34;problems&#34;: [
     &#34;OVERCONFIDENT: missing_evidence is listed, so confidence must be &lt;= 0.8 (got 0.95)&#34;
   ]
+}</pre></div></details>
+<details><summary>#61 &middot; event <span class="muted">2026-12-28T16:47:59.354721+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.01,
+  &#34;event&#34;: &#34;start&#34;,
+  &#34;bundle&#34;: &#34;sample_incidents\\case_8a&#34;,
+  &#34;tools_real&#34;: true,
+  &#34;tools&#34;: [
+    &#34;build_timeline&#34;,
+    &#34;get_changes&#34;,
+    &#34;get_config&#34;,
+    &#34;get_dependencies&#34;,
+    &#34;get_run_history&#34;,
+    &#34;git_log&#34;,
+    &#34;git_show&#34;,
+    &#34;group_alerts&#34;,
+    &#34;list_alerts&#34;,
+    &#34;read_file&#34;,
+    &#34;search_logs&#34;,
+    &#34;search_past_incidents&#34;
+  ]
+}</pre></div></details>
+<details><summary>#62 &middot; event &middot; list_alerts <span class="muted">2026-12-28T16:47:59.361718+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.01,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;list_alerts&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;collect and group alerts&#34;,
+  &#34;evidence_id&#34;: &#34;E1&#34;,
+  &#34;source_ref&#34;: &#34;alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#63 &middot; event &middot; group_alerts <span class="muted">2026-12-28T16:47:59.371257+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 0.02,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;group_alerts&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;collect and group alerts&#34;,
+  &#34;evidence_id&#34;: &#34;E2&#34;,
+  &#34;source_ref&#34;: &#34;alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#64 &middot; event <span class="muted">2026-12-28T16:49:06.472038+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 67.12,
+  &#34;event&#34;: &#34;triage&#34;,
+  &#34;is_real_incident&#34;: true,
+  &#34;reasoning&#34;: &#34;APAC region revenue for 2026-12-15 unexpectedly dropped to 0 USD compared to a 7-day average of 1,920,400 USD. This data drop propagated downstream to exec_dashboard, causing the total revenue tile to drop by 31%.&#34;,
+  &#34;failure_domain&#34;: &#34;data_pipeline&#34;,
+  &#34;severity&#34;: &#34;P2&#34;,
+  &#34;severity_justification&#34;: &#34;Significant financial reporting anomaly missing ~$1.92M in APAC revenue, causing a 31% drop in executive dashboard metrics and impacting key decision-making reports.&#34;,
+  &#34;first_affected_component&#34;: &#34;revenue_daily&#34;,
+  &#34;symptom&#34;: &#34;APAC region revenue reported as 0 USD on 2026-12-15, causing a 31% drop on the executive dashboard total revenue tile.&#34;
+}</pre></div></details>
+<details><summary>#65 &middot; event <span class="muted">2026-12-28T16:49:06.521618+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 67.17,
+  &#34;event&#34;: &#34;playbooks_selected&#34;,
+  &#34;playbooks&#34;: [
+    &#34;pipeline_failure&#34;,
+    &#34;api_dependency&#34;,
+    &#34;generic&#34;
+  ]
+}</pre></div></details>
+<details><summary>#66 &middot; event <span class="muted">2026-12-28T16:49:08.713940+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 69.37,
+  &#34;event&#34;: &#34;hypotheses_opened&#34;,
+  &#34;hypotheses&#34;: [
+    &#34;H1: An upstream task or source did not complete or failed for the APAC region on 2026-12-15, causing revenue_daily to report 0 USD.&#34;,
+    &#34;H2: An upstream dependency or data source produced bad output or missing data specifically for the APAC region.&#34;,
+    &#34;H3: A recent code, configuration, or schema change affected the processing or filtering of APAC region revenue data.&#34;
+  ]
+}</pre></div></details>
+<details><summary>#67 &middot; event &middot; get_changes <span class="muted">2026-12-28T16:49:08.721778+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 69.37,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_changes&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E3&#34;,
+  &#34;source_ref&#34;: &#34;changes/changes.json#1; changes/changes.json#2; changes/changes.json#3&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#68 &middot; event &middot; build_timeline <span class="muted">2026-12-28T16:49:08.747286+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 69.4,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;build_timeline&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E4&#34;,
+  &#34;source_ref&#34;: &#34;git:5a77e10; git:91c0b3d; git:0d2f6a8 (+18 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#69 &middot; event &middot; get_run_history <span class="muted">2026-12-28T16:49:08.751277+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 69.4,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_run_history&#34;,
+  &#34;args&#34;: {},
+  &#34;purpose&#34;: &#34;baseline: collect history before choosing specific calls&#34;,
+  &#34;evidence_id&#34;: &#34;E5&#34;,
+  &#34;source_ref&#34;: &#34;runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#70 &middot; event &middot; read_file <span class="muted">2026-12-28T16:49:55.421474+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 116.08,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;read_file&#34;,
+  &#34;args&#34;: {
+    &#34;path&#34;: &#34;config/apac_orders_ingest.yaml&#34;
+  },
+  &#34;purpose&#34;: &#34;Inspect configuration for APAC orders ingest date parsing format.&#34;,
+  &#34;evidence_id&#34;: &#34;E6&#34;,
+  &#34;source_ref&#34;: &#34;config/apac_orders_ingest.yaml:1-9&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#71 &middot; event &middot; read_file <span class="muted">2026-12-28T16:49:55.430486+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 116.08,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;read_file&#34;,
+  &#34;args&#34;: {
+    &#34;path&#34;: &#34;ingest/parsers.py&#34;
+  },
+  &#34;purpose&#34;: &#34;Examine order date parsing logic and quarantine routing.&#34;,
+  &#34;evidence_id&#34;: &#34;E7&#34;,
+  &#34;source_ref&#34;: &#34;repo/files/ingest/parsers.py:1-6&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#72 &middot; event &middot; get_dependencies <span class="muted">2026-12-28T16:49:55.433488+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 116.09,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;get_dependencies&#34;,
+  &#34;args&#34;: {
+    &#34;component&#34;: &#34;apac_orders_ingest&#34;,
+    &#34;direction&#34;: &#34;both&#34;
+  },
+  &#34;purpose&#34;: &#34;Verify pipeline data flow between apac_orders_ingest and revenue_daily.&#34;,
+  &#34;evidence_id&#34;: &#34;E8&#34;,
+  &#34;source_ref&#34;: &#34;dependencies.yaml&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#73 &middot; event &middot; search_past_incidents <span class="muted">2026-12-28T16:49:55.443286+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 116.1,
+  &#34;event&#34;: &#34;tool_call&#34;,
+  &#34;tool&#34;: &#34;search_past_incidents&#34;,
+  &#34;args&#34;: {
+    &#34;query&#34;: &#34;date format locale regional settings&#34;
+  },
+  &#34;purpose&#34;: &#34;Check past incidents for previous occurrences of date format or locale setting changes.&#34;,
+  &#34;evidence_id&#34;: &#34;E9&#34;,
+  &#34;source_ref&#34;: &#34;past_incidents/PI-2026-03.md&#34;,
+  &#34;injection_flags&#34;: []
+}</pre></div></details>
+<details><summary>#74 &middot; event <span class="muted">2026-12-28T16:50:04.034935+00:00</span></summary><div class="body"><pre>{
+  &#34;t&#34;: 124.69,
+  &#34;event&#34;: &#34;diagnosis&#34;,
+  &#34;round&#34;: 1,
+  &#34;confidence&#34;: 0.99,
+  &#34;problems&#34;: []
+}</pre></div></details>
+<details><summary>#75 &middot; recommendation <span class="muted">2026-12-28T16:50:15.821997+00:00</span></summary><div class="body"><pre>{
+  &#34;action_type&#34;: &#34;configuration_change&#34;,
+  &#34;target&#34;: &#34;config/apac_orders_ingest.yaml&#34;,
+  &#34;applied_status&#34;: &#34;NOT APPLIED&#34;
 }</pre></div></details>
 </main>
 </body>

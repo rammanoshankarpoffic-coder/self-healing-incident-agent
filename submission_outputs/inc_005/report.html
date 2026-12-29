@@ -46,21 +46,21 @@ ul,ol{margin:6px 0;padding-left:22px}
   <div class="top">
     <h1>Incident inc_005_service_account_403</h1>
     <span class="badge status">PENDING HUMAN DECISION</span>
-    <span class="badge sev-critical">Severity: critical</span>
+    <span class="badge sev-high">Severity: high</span>
   </div>
-  <p class="muted">Domain: data_pipeline &middot; generated 27 Dec 2026, 14:07 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+  <p class="muted">Domain: data_pipeline &middot; generated 28 Dec 2026, 16:19 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
 </header>
 <main>
 <section aria-label="Summary">
   <div class="grid">
     <div class="card">
       <h2>What broke</h2>
-      <p class="big">Data pipeline job exited with code 1 after retries, causing freshness SLA breaches and missing data on downstream dashboards.</p>
-      <p class="muted">First affected component: ingest_events<br>Where: ingest_events component / iam.tf / config/ingest_events.yaml</p>
+      <p class="big">job exited with code 1 after retries</p>
+      <p class="muted">First affected component: ingest_events<br>Where: config/ingest_events.yaml and iam.tf</p>
     </div>
     <div class="card">
       <h2>Why</h2>
-<p class="big">Service account rotation (SEC-212) updated ingest_events to run as sa-ingest-v2, but the IAM configuration in iam.tf did not grant the new service account access to the GCS storage objects, resulting in 403 Forbidden errors.</p>    </div>
+<p class="big">Service account rotation in commit 5dc886a updated ingest_events to use sa-ingest-v2, but the new service account was not granted storage.objects.get access to the partner-drop bucket, resulting in 403 Forbidden errors.</p>    </div>
     <div class="card">
       <h2>What to change</h2>
       <p class="big">permission_change: iam.tf</p>
@@ -80,21 +80,21 @@ ul,ol{margin:6px 0;padding-left:22px}
     <p class="big">permission_change: iam.tf</p>
     <p class="muted">Advice only. The agent has not changed any code, configuration, permission or infrastructure.</p>
     <h3>Proposed change</h3>
-    <pre>PROPOSED (NOT APPLIED): Grant the new service account `sa-ingest-v2@analytics-prod.iam.gserviceaccount.com` appropriate storage object reader permissions on the GCS bucket/objects containing partner drop events (partner-drop/events/), mirroring the permissions previously held by `sa-ingest`.
-CONTAINMENT (also proposed, NOT APPLIED): Implement pre-flight IAM permission checks and fail-fast assertions in the ingest pipeline startup sequence to catch 403 errors and unauthorized states before attempting large data processing runs.</pre>
+    <pre>PROPOSED (NOT APPLIED): Grant the new service account `sa-ingest-v2@analytics-prod.iam.gserviceaccount.com` storage.objects.get access on the `partner-drop` bucket in Terraform (updating iam.tf or bucket IAM policies to mirror the permissions of the old `sa-ingest` service account).
+CONTAINMENT (also proposed, NOT APPLIED): Implement a pipeline check or integration test in CI/CD that validates service account bucket permissions before deployment, alongside alerting on consecutive ingestion failures.</pre>
     <div class="cols">
       <div>
         <h3>Risks and impact</h3>
         <p><strong>Risks</strong></p>
-        <ul><li>Granting overly broad storage permissions if the IAM role is assigned at the bucket root instead of the specific object prefix.</li><li>Potential configuration drift or syntax errors in Terraform if resource declarations are improperly formatted.</li></ul>
+        <ul><li>Granting overly broad permissions to the bucket if the IAM role is scoped incorrectly.</li><li>Potential terraform apply drift or state locking issues during deployment.</li></ul>
         <p><strong>Impacted components</strong></p>
 <p><span class="chip">ingest_events</span><span class="chip">sessionize</span><span class="chip">mart_engagement</span><span class="chip">product_dashboard</span></p>      </div>
       <div>
         <h3>Validation and rollback</h3>
         <p><strong>Validation approach</strong></p>
-        <p>Run `terraform plan` and `terraform apply` to verify permissions are correctly updated. Then manually trigger or wait for the `ingest_events` pipeline run and verify that it completes successfully without 403 Forbidden errors, followed by checking that downstream pipelines (`sessionize`, `mart_engagement`) successfully ingest the partition.</p>
+        <p>Verify IAM bindings via terraform plan and cloud console, then manually trigger or wait for the next run of `ingest_events` to ensure it successfully reads from the `partner-drop` bucket and exits with status success.</p>
         <p><strong>Rollback</strong></p>
-        <p>Revert the IAM configuration in `iam.tf` to remove the permissions granted to `sa-ingest-v2` and apply the changes if an incorrect scope was granted.</p>
+        <p>Revert the IAM policy or terraform change to remove `storage.objects.get` access for `sa-ingest-v2@analytics-prod.iam.gserviceaccount.com` from the `partner-drop` bucket.</p>
       </div>
     </div>
     <h3>Decision (display only)</h3>
@@ -109,42 +109,46 @@ CONTAINMENT (also proposed, NOT APPLIED): Implement pre-flight IAM permission ch
 
 <section aria-label="Details">
 <details><summary>Incident details</summary><div class="body">
-  <p><strong>Signal:</strong> Data pipeline job exited with code 1 after retries, causing freshness SLA breaches and missing data on downstream dashboards.</p>
-  <p><strong>Severity justification:</strong> Critical business impact affecting key product dashboards (Engagement overview) with missing data for yesterday, violating freshness SLAs and impacting executive/user visibility.</p>
-<p><strong>Detection:</strong> Initial alert summary: Data pipeline job exited with code 1 after retries, causing freshness SLA breaches and missing data on downstream dashboards.. This describes observed symptoms and does not assert root cause.</p>  <p><strong>Blast radius:</strong> none identified</p>
+  <p><strong>Signal:</strong> job exited with code 1 after retries</p>
+  <p><strong>Severity justification:</strong> Freshness SLA breach on mart_engagement and CRITICAL missing data alert on the product dashboard affecting downstream visibility.</p>
+<p><strong>Detection:</strong> Initial alert summary: job exited with code 1 after retries. This describes observed symptoms and does not assert root cause.</p>  <p><strong>Blast radius:</strong> none identified</p>
 </div></details>
 
-<details><summary>Timeline (9)</summary><div class="body">
+<details><summary>Timeline (7)</summary><div class="body">
 <table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
-<tr><td>2026-12-07T14:30:00Z</td><td>ingest_events</td><td>net-ops: move statsd to new subnet commit</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-07T15:00:00Z</td><td>ingest_events</td><td>change metrics_agent: moved statsd host to new subnet</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T01:00:02Z</td><td>ingest_events</td><td>run ingest_events: status=success run_id=ie-1209 rows=2204110</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T19:40:00Z</td><td>ingest_events</td><td>sec-team: SEC-212: rotate ingest service account commit</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T20:05:00Z</td><td>ingest_events</td><td>change ingest_events: rotate ingest service account to sa-ingest-v2</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T01:00:02Z</td><td>ingest_events</td><td>run ingest_events ERROR: status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T01:12:00Z</td><td>ingest_events</td><td>alert ingest_events ERROR: job exited with code 1 after retries</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T06:00:00Z</td><td>ingest_events</td><td>alert mart_engagement ERROR: freshness SLA breach, no new partition for 2026-12-09</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T06:20:00Z</td><td>ingest_events</td><td>alert product_dashboard CRITICAL: No data for yesterday on Engagement overview</td><td><a class="ev" href="#ev-E4">E4</a></td></tr></table>
+<tr><td>2026-12-07T14:30:00Z</td><td>ingest_events</td><td>commit: net-ops: move statsd to new subnet</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-07T15:00:00Z</td><td>ingest_events</td><td>change metrics_agent: moved statsd host to new subnet</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T01:00:02Z</td><td>ingest_events</td><td>run ingest_events: status=success run_id=ie-1209 rows=2204110</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T19:40:00Z</td><td>ingest_events</td><td>commit: sec-team: SEC-212: rotate ingest service account to sa-ingest-v2</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-09T20:05:00Z</td><td>ingest_events</td><td>change ingest_events: rotate ingest service account; ingest_events now runs as sa-ingest-v2</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T01:00:02Z</td><td>ingest_events</td><td>run ingest_events ERROR: status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T01:12:00Z</td><td>ingest_events</td><td>alert ingest_events ERROR: job exited with code 1 after retries</td><td><a class="ev" href="#ev-E4">E4</a></td></tr></table>
 </div></details>
 
-<details><summary>Hypotheses opened and closed (3)</summary><div class="body">
-  <p><strong>H1</strong> <span class="st-rejected">[rejected]</span> Unexpected source data or an anomaly in the ingest_events component triggered the job failure.<br>
-  <span class="muted">opened 2026-12-27T14:07:04.022511+00:00, closed 2026-12-27T14:07:04.022511+00:00</span><br>
+<details><summary>Hypotheses opened and closed (4)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-confirmed">[confirmed]</span> A recent code, config or infrastructure change caused the ingest_events job failure.<br>
+  <span class="muted">opened 2026-12-28T16:19:57.424157+00:00, closed 2026-12-28T16:19:57.424157+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The input data itself was present, but the service account lacked access permission.</p>
-  <p><strong>H2</strong> <span class="st-confirmed">[confirmed]</span> A recent code, configuration, or infrastructure change caused the ingest_events job to exit with code 1.<br>
-  <span class="muted">opened 2026-12-27T14:07:04.022511+00:00, closed 2026-12-27T14:07:04.022511+00:00</span><br>
+<br>Why: A recent change (SEC-212) updated the ingest_events service account to sa-ingest-v2, which lacked proper storage permissions.</p>
+  <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> An upstream dependency failed or produced bad output causing ingest_events to exit with code 1.<br>
+  <span class="muted">opened 2026-12-28T16:19:57.424157+00:00, closed 2026-12-28T16:19:57.424157+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: A service account rotation change (SEC-212) updated ingest_events to use sa-ingest-v2, which lacked GCS object get permissions in IAM.</p>
-  <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A resource limit, quota, or permission issue caused the job to fail after retries.<br>
-  <span class="muted">opened 2026-12-27T14:07:04.022511+00:00, closed 2026-12-27T14:07:04.022511+00:00</span><br>
+<br>Why: The upstream bucket partner-drop existed and contained the file, but the service account lacked permissions.</p>
+  <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A resource limit, permission, quota or external service problem occurred during job execution.<br>
+  <span class="muted">opened 2026-12-28T16:19:57.424157+00:00, closed 2026-12-28T16:19:57.424157+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: A permission issue (403 Forbidden due to incomplete IAM configuration for the new service account) caused the job to fail after retries.</p>
+<br>Why: A permission failure (403 Forbidden) occurred during job execution due to insufficient IAM access on the GCS object.</p>
+  <p><strong>H4</strong> <span class="st-rejected">[rejected]</span> Unexpected source data or an anomaly triggered the failure in the ingest_events component.<br>
+  <span class="muted">opened 2026-12-28T16:19:57.424157+00:00, closed 2026-12-28T16:19:57.424157+00:00</span><br>
+  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
+<br>Why: The failure was caused by insufficient service account permissions rather than unexpected source data anomalies.</p>
 </div></details>
 
 <details><summary>Root cause and causal chain</summary><div class="body">
-  <p><strong>Symptom:</strong> Data pipeline job exited with code 1 after retries, causing freshness SLA breaches and missing data on downstream dashboards.</p>
-  <p><strong>Cause:</strong> Service account rotation (SEC-212) updated ingest_events to run as sa-ingest-v2, but the IAM configuration in iam.tf did not grant the new service account access to the GCS storage objects, resulting in 403 Forbidden errors.</p>
-  <p><strong>Where:</strong> ingest_events component / iam.tf / config/ingest_events.yaml</p>
-<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>A service account rotation change was committed and applied, updating ingest_events to use sa-ingest-v2.</li><li>The new service account sa-ingest-v2 lacked the necessary IAM permissions to read from the GCS bucket, causing 403 Forbidden errors during the job run.</li><li>After retries, the ingest_events job exited with code 1, which subsequently triggered freshness SLA breaches and missing dashboard data.</li></ol><p><strong>Claims and their evidence:</strong></p>
-  <ul><li>A service account rotation change was committed and applied, updating ingest_events to use sa-ingest-v2. (<a class="ev" href="#ev-E6">E6</a>)<pre>-service_account: sa-ingest@analytics-prod.iam.gserviceaccount.com</pre></li><li>The new service account sa-ingest-v2 lacked the necessary IAM permissions to read from the GCS bucket, causing 403 Forbidden errors during the job run. (<a class="ev" href="#ev-E4">E4</a>)<pre>[runs/runs.json#2] 2026-12-10T01:00:02Z run ingest_events ERROR: status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz</pre></li><li>After retries, the ingest_events job exited with code 1, which subsequently triggered freshness SLA breaches and missing dashboard data. (<a class="ev" href="#ev-E1">E1</a>)<pre>[alerts/alerts.yaml#1] 2026-12-10T01:12:00Z ERROR ingest_events (id=a-5001): job exited with code 1 after retries</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
+  <p><strong>Symptom:</strong> job exited with code 1 after retries</p>
+  <p><strong>Cause:</strong> Service account rotation in commit 5dc886a updated ingest_events to use sa-ingest-v2, but the new service account was not granted storage.objects.get access to the partner-drop bucket, resulting in 403 Forbidden errors.</p>
+  <p><strong>Where:</strong> config/ingest_events.yaml and iam.tf</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>A commit rotated the ingest service account to sa-ingest-v2 and updated iam.tf and ingest_events.yaml.</li><li>The ingest_events job ran using the new service account sa-ingest-v2.</li><li>The job failed with a 403 Forbidden error because sa-ingest-v2 did not have storage.objects.get access.</li><li>After retries, the job gave up and exited with code 1.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>A commit rotated the ingest service account to sa-ingest-v2 and updated iam.tf and ingest_events.yaml. (<a class="ev" href="#ev-E6">E6</a>)<pre>-service_account: sa-ingest@analytics-prod.iam.gserviceaccount.com</pre></li><li>The ingest_events job ran using the new service account sa-ingest-v2. (<a class="ev" href="#ev-E4">E4</a>)<pre>[runs/runs.json#2] 2026-12-10T01:00:02Z run ingest_events ERROR: status=failed run_id=ie-1210 | 403 Forbidden reading partner-drop/events/2026-12-09.jsonl.gz</pre></li><li>The job failed with a 403 Forbidden error because sa-ingest-v2 did not have storage.objects.get access. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/ingest_events.log:31] 2026-12-10T01:00:05Z log ingest_events WARNING: 403 Forbidden: sa-ingest-v2@analytics-prod.iam.gserviceaccount.com does not have storage.objects.get access to the Google Cloud Storage object. partner-drop/ev…</pre></li><li>After retries, the job gave up and exited with code 1. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/ingest_events.log:34] 2026-12-10T01:12:05Z log ingest_events ERROR: giving up reading gs://partner-drop/events/2026-12-09.jsonl.gz; exit code 1</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
 
-<details><summary>Evidence (8)</summary><div class="body">
+<details><summary>Evidence (9)</summary><div class="body">
   <div id="ev-E1">
     <p><strong>E1</strong> &middot; list_alerts &middot;
-<code>alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+<code>alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)</code>    &middot; <span class="muted">2026-12-28T16:12:52Z</span>
 </p>
     <pre>list_alerts: 4 alert(s)
 [alerts/alerts.yaml#1] 2026-12-10T01:12:00Z ERROR ingest_events (id=a-5001): job exited with code 1 after retries
@@ -154,7 +158,7 @@ CONTAINMENT (also proposed, NOT APPLIED): Implement pre-flight IAM permission ch
   </div>
   <div id="ev-E2">
     <p><strong>E2</strong> &middot; group_alerts &middot;
-<code>alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+<code>alerts/alerts.yaml#1; alerts/alerts.yaml#2; alerts/alerts.yaml#3 (+1 more)</code>    &middot; <span class="muted">2026-12-28T16:12:52Z</span>
 </p>
     <pre>group_alerts: 4 alert(s) -&gt; 3 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
 G1: 1 alert(s), 2026-12-10T01:12:00Z .. 2026-12-10T01:12:00Z, max severity ERROR
@@ -175,7 +179,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E3">
     <p><strong>E3</strong> &middot; get_changes &middot;
-<code>changes/changes.yaml#1; changes/changes.yaml#2</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+<code>changes/changes.yaml#1; changes/changes.yaml#2</code>    &middot; <span class="muted">2026-12-28T16:14:01Z</span>
 </p>
     <pre>get_changes: 2 change(s)
 [changes/changes.yaml#1] 2026-12-07T15:00:00Z metrics_agent (id=NET-77): moved statsd host to new subnet
@@ -183,7 +187,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E4">
     <p><strong>E4</strong> &middot; build_timeline &middot;
-<code>git:141f52d; changes/changes.yaml#1; runs/runs.json#1 (+15 more)</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+<code>git:141f52d; changes/changes.yaml#1; runs/runs.json#1 (+15 more)</code>    &middot; <span class="muted">2026-12-28T16:14:01Z</span>
 </p>
     <pre>build_timeline: 18 event(s) (commit=2, change=2, run=3, log=7, alert=4)
 [git:141f52d] 2026-12-07T14:30:00Z commit: net-ops: move statsd to new subnet (files: network.tfvars)
@@ -207,7 +211,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E5">
     <p><strong>E5</strong> &middot; get_run_history &middot;
-<code>runs/runs.json#1; runs/runs.json#2; runs/runs.json#3</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+<code>runs/runs.json#1; runs/runs.json#2; runs/runs.json#3</code>    &middot; <span class="muted">2026-12-28T16:14:01Z</span>
 </p>
     <pre>get_run_history: 3 run(s) across 2 pipeline(s)
   ingest_events: 2 runs (success=1, failed=1) | last success: 2026-12-09T01:00:02Z | failing streak at end: 1 run(s), first failing run 2026-12-10T01:00:02Z
@@ -219,7 +223,7 @@ latest 3 run(s):
   </div>
   <div id="ev-E6">
     <p><strong>E6</strong> &middot; git_show &middot;
-<code>git:5dc886a</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+<code>git:5dc886a</code>    &middot; <span class="muted">2026-12-28T16:19:14Z</span>
 </p>
     <pre>commit 5dc886aaa85c24ed04fa24dc8b26a826397f8020
 Author: sec-team
@@ -241,7 +245,7 @@ Files changed (2): iam.tf, ingest_events.yaml
   </div>
   <div id="ev-E7">
     <p><strong>E7</strong> &middot; get_config &middot;
-<code>config/ingest_events.yaml:1-7</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+<code>config/ingest_events.yaml:1-7</code>    &middot; <span class="muted">2026-12-28T16:19:14Z</span>
 </p>
     <pre>get_config: 1 file(s) whose file name matches &#39;ingest_events&#39;
 --- config/ingest_events.yaml (7 lines)
@@ -254,20 +258,30 @@ Files changed (2): iam.tf, ingest_events.yaml
    7| api_token: &#34;[REDACTED:SECRET]&#34;</pre>
   </div>
   <div id="ev-E8">
-    <p><strong>E8</strong> &middot; search_logs &middot;
-<code>logs/ingest_events.log:34</code>    &middot; <span class="muted">2026-12-27T14:07:03Z</span>
+    <p><strong>E8</strong> &middot; get_dependencies &middot;
+<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-28T16:19:14Z</span>
 </p>
-    <pre>search_logs: 1 match(es) | by severity: ERROR=1 | by component: ingest_events=1 | component=&#39;ingest_events&#39; severity=&#39;ERROR&#39;
-[logs/ingest_events.log:34] 2026-12-10T01:12:05Z ERROR ingest_events: giving up reading gs://partner-drop/events/2026-12-09.jsonl.gz; exit code 1</pre>
+    <pre>get_dependencies: ingest_events (map has 4 edge(s))
+upstream (it depends on):
+  hop 1: partner_drop_bucket</pre>
+  </div>
+  <div id="ev-E9">
+    <p><strong>E9</strong> &middot; search_past_incidents &middot;
+<code>past_incidents/2025-05-permission-denied.md</code>    &middot; <span class="muted">2026-12-28T16:19:14Z</span>
+</p>
+    <pre>search_past_incidents: 1 match(es) for [&#39;403&#39;, &#39;account&#39;, &#39;forbidden&#39;, &#39;get&#39;, &#39;objects&#39;, &#39;service&#39;, &#39;storage&#39;], showing 1
+[past_incidents/2025-05-permission-denied.md] 2025-05-30T00:00:00Z Ingestion 403 after IAM cleanup (matched 4/7: 403, account, service, storage)
+    Root cause: an IAM cleanup removed the bucket-level role from the ingestion service account.
+    Resolution: re-granted roles/storage.objectViewer on the bucket and added an IAM drift check.</pre>
   </div>
 </div></details>
 
 <details><summary>Usage declaration</summary><div class="body">
-  <p>Input tokens: 0 &middot; Output tokens: 0 &middot; Tool calls: 8 &middot; Wall clock: 0.84 s</p>
-  <p>Models: unknown api  &middot; External services: none declared</p>
+  <p>Input tokens: 18177 &middot; Output tokens: 3354 &middot; Tool calls: 9 &middot; Wall clock: 425.05 s</p>
+  <p>Models: gemini:gemini-3.1-flash-lite api, gemini:gemini-3.5-flash api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
 </div></details>
 </section>
 </main>
-<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (30 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (48 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
 </body>
 </html>

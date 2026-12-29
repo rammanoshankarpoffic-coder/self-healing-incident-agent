@@ -48,7 +48,7 @@ ul,ol{margin:6px 0;padding-left:22px}
     <span class="badge status">PENDING HUMAN DECISION</span>
     <span class="badge sev-high">Severity: high</span>
   </div>
-  <p class="muted">Domain: data_pipeline &middot; generated 27 Dec 2026, 16:12 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+  <p class="muted">Domain: data_pipeline &middot; generated 29 Dec 2026, 04:00 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
 </header>
 <main>
 <section aria-label="Summary">
@@ -56,11 +56,11 @@ ul,ol{margin:6px 0;padding-left:22px}
     <div class="card">
       <h2>What broke</h2>
       <p class="big">Transform job task failure leading to downstream sales data freshness SLA breach and dashboard staleness.</p>
-      <p class="muted">First affected component: transform_job<br>Where: infra/transform_job.tf</p>
+      <p class="muted">First affected component: transform_job<br>Where: transform_job container configuration</p>
     </div>
     <div class="card">
       <h2>Why</h2>
-<p class="big">A cost-optimization Terraform change reduced the transform_job container memory limit from 4096Mi to 512Mi, which became insufficient when combined with increased data volume from the Winter Sale campaign.</p>    </div>
+<p class="big">The transform_job memory limit was reduced from 4096Mi to 512Mi, which is insufficient to handle the increased data volume from the Winter Sale campaign.</p>    </div>
     <div class="card">
       <h2>What to change</h2>
       <p class="big">infrastructure_change: infra/transform_job.tf</p>
@@ -70,7 +70,7 @@ ul,ol{margin:6px 0;padding-left:22px}
       <h2>Confidence</h2>
       <p class="big">80% (high)</p>
       <div class="bar"><span style="width:80%"></span></div>
-<p class="muted">Still missing: Exact record count or input payload size for the 2026-12-10 transform run.</p>    </div>
+<p class="muted">Still missing: Direct correlation between Winter Sale order volume and specific memory consumption metrics per task.</p>    </div>
   </div>
 </section>
 
@@ -80,21 +80,21 @@ ul,ol{margin:6px 0;padding-left:22px}
     <p class="big">infrastructure_change: infra/transform_job.tf</p>
     <p class="muted">Advice only. The agent has not changed any code, configuration, permission or infrastructure.</p>
     <h3>Proposed change</h3>
-    <pre>PROPOSED (NOT APPLIED): Revert the cost-optimization change in infra/transform_job.tf by increasing the container memory_limit back from 512Mi to 4096Mi (or higher, e.g., 8192Mi to accommodate the Winter Sale campaign traffic surge).
-CONTAINMENT (also proposed, NOT APPLIED): Implement robust container memory usage monitoring with alerts set at 80% threshold and establish automatic fail-fast/quarantine mechanisms for high-volume payloads.</pre>
+    <pre>PROPOSED (NOT APPLIED): Revert the container memory limit for transform_job from 512Mi back to 4096Mi in infra/transform_job.tf by updating resource &#34;google_cloud_run_v2_job&#34; &#34;transform_job&#34;: memory = &#34;4096Mi&#34;.
+CONTAINMENT (also proposed, NOT APPLIED): Establish container memory utilization alerts and dynamic resource allocation thresholds that scale with seasonal traffic spikes such as the Winter Sale campaign, preventing out-of-memory task failures from silently blocking downstream dashboard refreshes.</pre>
     <div class="cols">
       <div>
         <h3>Risks and impact</h3>
         <p><strong>Risks</strong></p>
-        <ul><li>Increased cloud infrastructure costs due to higher memory allocation.</li><li>Potential scheduling delays or node resource contention if the cluster does not have sufficient free capacity for the larger container size.</li></ul>
+        <ul><li>Increased cloud infrastructure costs due to higher memory allocation during off-peak periods.</li><li>Potential brief service interruption or redeployment delay while applying the Terraform configuration change.</li></ul>
         <p><strong>Impacted components</strong></p>
 <p><span class="chip">transform_job</span><span class="chip">sales_summary</span><span class="chip">sales_dashboard</span></p>      </div>
       <div>
         <h3>Validation and rollback</h3>
         <p><strong>Validation approach</strong></p>
-        <p>Apply the Terraform change, manually trigger a rerun of the transform_job pipeline, and verify that the run completes with status SUCCESS. Check downstream sales_summary refresh and ensure sales_dashboard data freshness is restored.</p>
+        <p>Verify the Terraform apply completes successfully, manually trigger a rerun of transform_job, and check that the run status succeeds. Validate that downstream pipelines refresh successfully and resolve the sales_summary freshness SLA breach and sales_dashboard staleness.</p>
         <p><strong>Rollback</strong></p>
-        <p>Revert the Terraform configuration change back to 512Mi memory_limit and apply Terraform.</p>
+        <p>Modify infra/transform_job.tf to set memory back to 512Mi and apply the Terraform configuration.</p>
       </div>
     </div>
     <h3>Decision (display only)</h3>
@@ -116,39 +116,39 @@ CONTAINMENT (also proposed, NOT APPLIED): Implement robust container memory usag
 
 <details><summary>Timeline (4)</summary><div class="body">
 <table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
-<tr><td>2026-12-08T14:25:30Z</td><td>transform_job</td><td>Terraform apply reduced transform_job container memory limit to 512Mi.</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-09T00:00:00Z</td><td>transform_job</td><td>Winter Sale campaign launched.</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-10T03:30:02Z</td><td>transform_job</td><td>transform_job run failed with exit code 137.</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T05:00:00Z</td><td>transform_job</td><td>sales_summary freshness SLA breach alert fired.</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
+<tr><td>2026-12-08T14:25:30Z</td><td>transform_job</td><td>Terraform apply #1904 reduces transform_job memory limit to 512Mi</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-09T00:00:00Z</td><td>transform_job</td><td>Winter Sale campaign launched</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-10T03:52:17Z</td><td>transform_job</td><td>transform_job fails with OOMKilled</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T05:00:00Z</td><td>transform_job</td><td>sales_summary freshness SLA breach</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
 </div></details>
 
 <details><summary>Hypotheses opened and closed (4)</summary><div class="body">
   <p><strong>H1</strong> <span class="st-confirmed">[confirmed]</span> The job hit a timeout, memory limit or concurrency limit.<br>
-  <span class="muted">opened 2026-12-27T16:12:38.152105+00:00, closed 2026-12-27T16:12:38.152105+00:00</span><br>
+  <span class="muted">opened 2026-12-29T04:00:17.695055+00:00, closed 2026-12-29T04:00:17.695055+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The transform_job container exceeded its memory limit (512Mi) and was terminated with exit code 137 (OOMKilled) as shown in logs.</p>
+<br>Why: The transform_job failed due to OOMKilled errors after a memory limit reduction.</p>
   <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> An upstream task or source did not complete, so downstream stages starved.<br>
-  <span class="muted">opened 2026-12-27T16:12:38.152105+00:00, closed 2026-12-27T16:12:38.152105+00:00</span><br>
+  <span class="muted">opened 2026-12-29T04:00:17.695055+00:00, closed 2026-12-29T04:00:17.695055+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: Upstream tasks (raw_ingest) completed successfully prior to the transform job runs.</p>
+<br>Why: Upstream raw_ingest runs were successful.</p>
   <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A recent code, config or infrastructure change caused the failure.<br>
-  <span class="muted">opened 2026-12-27T16:12:38.152105+00:00, closed 2026-12-27T16:12:38.152105+00:00</span><br>
+  <span class="muted">opened 2026-12-29T04:00:17.695055+00:00, closed 2026-12-29T04:00:17.695055+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: A recent Terraform apply reduced the container memory limit from 4096Mi to 512Mi, while marketing launched a campaign with 3x normal order volume.</p>
+<br>Why: Terraform change #1904 reduced memory limits from 4096Mi to 512Mi.</p>
   <p><strong>H4</strong> <span class="st-open">[open]</span> Unexpected source data triggered the failure.<br>
-  <span class="muted">opened 2026-12-27T16:12:38.152105+00:00</span><br>
+  <span class="muted">opened 2026-12-29T04:00:17.695055+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: Higher data volume from the marketing campaign contributed to increased memory usage, but specific input payload details are not fully logged.</p>
+<br>Why: Increased data volume from the Winter Sale campaign likely contributed to the OOM condition.</p>
 </div></details>
 
 <details><summary>Root cause and causal chain</summary><div class="body">
   <p><strong>Symptom:</strong> Transform job task failure leading to downstream sales data freshness SLA breach and dashboard staleness.</p>
-  <p><strong>Cause:</strong> A cost-optimization Terraform change reduced the transform_job container memory limit from 4096Mi to 512Mi, which became insufficient when combined with increased data volume from the Winter Sale campaign.</p>
-  <p><strong>Where:</strong> infra/transform_job.tf</p>
-<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>Container memory limit was reduced from 4096Mi to 512Mi via Terraform.</li><li>Marketing launched a campaign expecting 3x normal order volume.</li><li>Transform job container was terminated due to out-of-memory (OOMKilled) error.</li><li>Downstream sales_summary failed to refresh, causing an SLA breach and dashboard staleness.</li></ol><p><strong>Claims and their evidence:</strong></p>
-  <ul><li>Container memory limit was reduced from 4096Mi to 512Mi via Terraform. (<a class="ev" href="#ev-E3">E3</a>)<pre>[changes/changes.json#3] 2026-12-08T14:25:30Z transform_job: Terraform apply #1904: transform_job container memory_limit 4096Mi -&gt; 512Mi (cost optimisation, PR #212 by [REDACTED:EMAIL])</pre></li><li>Marketing launched a campaign expecting 3x normal order volume. (<a class="ev" href="#ev-E3">E3</a>)<pre>[changes/changes.json#4] 2026-12-09T00:00:00Z marketing: Winter Sale campaign launched; marketing expects roughly 3x normal order volume</pre></li><li>Transform job container was terminated due to out-of-memory (OOMKilled) error. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/transform_job.log:13] 2026-12-10T03:52:17Z log transform_job ERROR: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi</pre></li><li>Downstream sales_summary failed to refresh, causing an SLA breach and dashboard staleness. (<a class="ev" href="#ev-E1">E1</a>)<pre>[alerts/alerts.json#3] 2026-12-10T05:00:00Z ERROR sales_summary (id=AL-6103): Freshness SLA breach: sales_summary was not refreshed by 05:00 UTC (last update 2026-12-09T03:41:06Z)</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>Exact record count or input payload size for the 2026-12-10 transform run.</li></ul></div></details>
+  <p><strong>Cause:</strong> The transform_job memory limit was reduced from 4096Mi to 512Mi, which is insufficient to handle the increased data volume from the Winter Sale campaign.</p>
+  <p><strong>Where:</strong> transform_job container configuration</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>The transform_job memory limit was reduced from 4096Mi to 512Mi via Terraform.</li><li>The Winter Sale campaign increased data volume, causing memory usage to exceed the new 512Mi limit.</li><li>The transform_job container was terminated due to OOMKilled errors.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>The transform_job memory limit was reduced from 4096Mi to 512Mi via Terraform. (<a class="ev" href="#ev-E3">E3</a> <a class="ev" href="#ev-E8">E8</a>)<pre>[changes/changes.json#3] 2026-12-08T14:25:30Z transform_job: Terraform apply #1904: transform_job container memory_limit 4096Mi -&gt; 512Mi (cost optimisation, PR #212 by [REDACTED:EMAIL])</pre></li><li>The Winter Sale campaign increased data volume, causing memory usage to exceed the new 512Mi limit. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/transform_job.log:16] 2026-12-10T04:41:55Z log transform_job WARNING: Memory usage 509Mi of 512Mi (99%)</pre></li><li>The transform_job container was terminated due to OOMKilled errors. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/transform_job.log:17] 2026-12-10T04:42:02Z log transform_job ERROR: Container terminated: OOMKilled exit_code=137 memory_limit=512Mi</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>Direct correlation between Winter Sale order volume and specific memory consumption metrics per task.</li></ul></div></details>
 
 <details><summary>Evidence (8)</summary><div class="body">
   <div id="ev-E1">
     <p><strong>E1</strong> &middot; list_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-27T16:12:37Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
     <pre>list_alerts: 4 alert(s)
 [alerts/alerts.json#1] 2026-12-10T02:05:00Z WARNING inventory_sync (id=AL-6101): Sync latency above 120s for 10 minutes
@@ -158,7 +158,7 @@ CONTAINMENT (also proposed, NOT APPLIED): Implement robust container memory usag
   </div>
   <div id="ev-E2">
     <p><strong>E2</strong> &middot; group_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-27T16:12:37Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
     <pre>group_alerts: 4 alert(s) -&gt; 2 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
 G1: 1 alert(s), 2026-12-10T02:05:00Z .. 2026-12-10T02:05:00Z, max severity WARNING
@@ -174,7 +174,7 @@ G2: 3 alert(s), 2026-12-10T04:42:10Z .. 2026-12-10T05:05:00Z, max severity ERROR
   </div>
   <div id="ev-E3">
     <p><strong>E3</strong> &middot; get_changes &middot;
-<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-27T16:12:37Z</span>
+<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
     <pre>get_changes: 5 change(s)
 [changes/changes.json#1] 2026-12-05T10:15:00Z orchestrator: Airflow patch upgrade 2.9.1 -&gt; 2.9.2
@@ -185,7 +185,7 @@ G2: 3 alert(s), 2026-12-10T04:42:10Z .. 2026-12-10T05:05:00Z, max severity ERROR
   </div>
   <div id="ev-E4">
     <p><strong>E4</strong> &middot; build_timeline &middot;
-<code>git:0f1d2b3; changes/changes.json#1; git:c47a0e8 (+27 more)</code>    &middot; <span class="muted">2026-12-27T16:12:38Z</span>
+<code>git:0f1d2b3; changes/changes.json#1; git:c47a0e8 (+27 more)</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
     <pre>build_timeline: 30 event(s) (commit=4, change=5, run=8, log=9, alert=4)
 [git:0f1d2b3] 2026-12-04T11:00:00Z commit: Karthik Rao: raw_ingest: bump retry count to 5 (files: ingest/raw_ingest.yaml)
@@ -221,7 +221,7 @@ G2: 3 alert(s), 2026-12-10T04:42:10Z .. 2026-12-10T05:05:00Z, max severity ERROR
   </div>
   <div id="ev-E5">
     <p><strong>E5</strong> &middot; get_run_history &middot;
-<code>runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+5 more)</code>    &middot; <span class="muted">2026-12-27T16:12:38Z</span>
+<code>runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+5 more)</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
     <pre>get_run_history: 8 run(s) across 3 pipeline(s)
   raw_ingest: 3 runs (success=3, failed=0) | last success: 2026-12-10T02:30:00Z
@@ -239,7 +239,7 @@ latest 8 run(s):
   </div>
   <div id="ev-E6">
     <p><strong>E6</strong> &middot; get_dependencies &middot;
-<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-27T16:12:38Z</span>
+<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
     <pre>get_dependencies: transform_job (map has 4 edge(s))
 upstream (it depends on):
@@ -248,7 +248,7 @@ upstream (it depends on):
   </div>
   <div id="ev-E7">
     <p><strong>E7</strong> &middot; read_file &middot;
-<code>repo/files/infra/transform_job.tf:1-17</code>    &middot; <span class="muted">2026-12-27T16:12:38Z</span>
+<code>repo/files/infra/transform_job.tf:1-17</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
     <pre>read_file: repo/files/infra/transform_job.tf lines 1-17 of 17
    1| resource &#34;google_cloud_run_v2_job&#34; &#34;transform_job&#34; {
@@ -270,20 +270,36 @@ upstream (it depends on):
   17| }</pre>
   </div>
   <div id="ev-E8">
-    <p><strong>E8</strong> &middot; search_logs &middot;
-<code>n/a</code>    &middot; <span class="muted">2026-12-27T16:12:38Z</span>
+    <p><strong>E8</strong> &middot; git_show &middot;
+<code>git:a1f3c92</code>    &middot; <span class="muted">2026-12-29T04:00:05Z</span>
 </p>
-    <pre>search_logs: no matching log records (26 record(s) searched). query=&#39;rows volume size&#39; component=&#39;transform_job&#39;
-Components with logs: inventory_sync, orchestrator, raw_ingest, transform_job. Did you mean: transform_job? Log time span: 2026-12-08T03:30:02Z .. 2026-12-10T04:42:06Z.</pre>
+    <pre>commit a1f3c92
+Author: [REDACTED:NAME]
+Date:   2026-12-08T13:58:00Z
+
+    cost: right-size transform_job memory (4096Mi -&gt; 512Mi) based on 7-day average usage (PR #212)
+
+Files changed (1): infra/transform_job.tf
+
+--- a/infra/transform_job.tf
++++ b/infra/transform_job.tf
+@@ -12,7 +12,7 @@ resource &#34;google_cloud_run_v2_job&#34; &#34;transform_job&#34; {
+         resources {
+           limits = {
+             cpu    = &#34;2&#34;
+-            memory = &#34;4096Mi&#34;
++            memory = &#34;512Mi&#34;
+           }
+         }</pre>
   </div>
 </div></details>
 
 <details><summary>Usage declaration</summary><div class="body">
-  <p>Input tokens: 0 &middot; Output tokens: 0 &middot; Tool calls: 8 &middot; Wall clock: 0.47 s</p>
-  <p>Models: unknown api  &middot; External services: none declared</p>
+  <p>Input tokens: 3396 &middot; Output tokens: 308 &middot; Tool calls: 8 &middot; Wall clock: 12.47 s</p>
+  <p>Models: gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
 </div></details>
 </section>
 </main>
-<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (51 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (36 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
 </body>
 </html>

@@ -48,19 +48,19 @@ ul,ol{margin:6px 0;padding-left:22px}
     <span class="badge status">PENDING HUMAN DECISION</span>
     <span class="badge sev-high">Severity: high</span>
   </div>
-  <p class="muted">Domain: data_pipeline &middot; generated 27 Dec 2026, 16:12 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+  <p class="muted">Domain: data_pipeline &middot; generated 28 Dec 2026, 16:50 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
 </header>
 <main>
 <section aria-label="Summary">
   <div class="grid">
     <div class="card">
       <h2>What broke</h2>
-      <p class="big">Late EMEA export file arrival followed by a zero-revenue anomaly in APAC and a 31% drop in total daily revenue.</p>
-      <p class="muted">First affected component: emea_orders_ingest<br>Where: apac_orders_ingest</p>
+      <p class="big">APAC region revenue reported as 0 USD on 2026-12-15, causing a 31% drop on executive dashboard total revenue tile.</p>
+      <p class="muted">First affected component: revenue_daily<br>Where: apac_orders_ingest / apac_erp_export</p>
     </div>
     <div class="card">
       <h2>Why</h2>
-<p class="big">The APAC ERP vendor changed the date format in the source CSV (to DD/MM/YYYY), which conflicted with the hardcoded &#39;%m/%d/%Y&#39; format in the ingestion configuration, leading to 99.87% of rows being rejected.</p>    </div>
+<p class="big">Vendor change CHG-4471 updated APAC ERP regional settings to locale en-IN, changing the export date format from %m/%d/%Y to %d/%m/%Y. This caused apac_orders_ingest to reject 99.87% of rows as date parsing failures, routing them to quarantine and leaving orders_staging empty for revenue_daily.</p>    </div>
     <div class="card">
       <h2>What to change</h2>
       <p class="big">configuration_change: config/apac_orders_ingest.yaml</p>
@@ -70,7 +70,7 @@ ul,ol{margin:6px 0;padding-left:22px}
       <h2>Confidence</h2>
       <p class="big">80% (high)</p>
       <div class="bar"><span style="width:80%"></span></div>
-<p class="muted">Still missing: Verification of the exact date format change in the source file content (the file is external).</p>    </div>
+<p class="muted">Still missing: No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</p>    </div>
   </div>
 </section>
 
@@ -80,21 +80,21 @@ ul,ol{margin:6px 0;padding-left:22px}
     <p class="big">configuration_change: config/apac_orders_ingest.yaml</p>
     <p class="muted">Advice only. The agent has not changed any code, configuration, permission or infrastructure.</p>
     <h3>Proposed change</h3>
-    <pre>PROPOSED (NOT APPLIED): Update the hardcoded date format in the ingestion configuration for APAC orders from &#39;%m/%d/%Y&#39; to &#39;%d/%m/%Y&#39; to match the new ERP vendor export settings (locale en-IN).
-CONTAINMENT (also proposed, NOT APPLIED): Implement strict schema validation and a fail-fast mechanism (or alert on high row-rejection rates, e.g., &gt;1% rejections) to prevent silent data loss or ingestion of heavily corrupted rows into staging and downstream reporting.</pre>
+    <pre>PROPOSED (NOT APPLIED): Update date_format in config/apac_orders_ingest.yaml from &#34;%m/%d/%Y&#34; to &#34;%d/%m/%Y&#34; to align with the new vendor locale en-IN export format resulting from CHG-4471.
+CONTAINMENT (also proposed, NOT APPLIED): Lower max_reject_ratio from 1.0 to a stricter threshold (e.g., 0.05) in config/apac_orders_ingest.yaml so that pipelines fail fast on date parsing mismatches rather than silently ingesting only a fraction of rows and leaving downstream tables empty.</pre>
     <div class="cols">
       <div>
         <h3>Risks and impact</h3>
         <p><strong>Risks</strong></p>
-        <ul><li>If the ERP vendor&#39;s date format changes again or is inconsistent across regions, further parsing failures may occur.</li><li>Updating the configuration without reprocessing quarantined records will leave historical rows from the incident uncounted until a backfill is run.</li></ul>
+        <ul><li>If the vendor ERP export format reverts or is inconsistent across partitions, updating the config globally will cause subsequent ingestion runs to fail on older date formats.</li><li>Data already routed to the quarantine table for 2026-12-15 will not be automatically reprocessed without a manual rerun or replay procedure.</li></ul>
         <p><strong>Impacted components</strong></p>
 <p><span class="chip">apac_orders_ingest</span><span class="chip">orders_staging</span><span class="chip">revenue_daily</span><span class="chip">exec_dashboard</span></p>      </div>
       <div>
         <h3>Validation and rollback</h3>
         <p><strong>Validation approach</strong></p>
-        <p>Verify the configuration file syntax, trigger a backfill/rerun of the apac_orders_ingest pipeline for the affected partition, check logs to confirm 0 row rejections, and verify that downstream revenue_daily and exec_dashboard reflect the correct revenue numbers.</p>
+        <p>Before making the change, verify quarantine row counts for apac_orders_ingest on 2026-12-15. After updating the configuration, re-run apac_orders_ingest for 2026-12-15, verify that ingested row counts match expected volumes (~50k-60k instead of 61 rows), trigger a rerun of revenue_daily, and confirm that the revenue anomaly alert resolves and the executive dashboard total revenue tile recovers.</p>
         <p><strong>Rollback</strong></p>
-        <p>Revert the configuration change in config/apac_orders_ingest.yaml back to &#39;%m/%d/%Y&#39; and restart the ingestion service if issues arise.</p>
+        <p>Revert the date_format setting in config/apac_orders_ingest.yaml back to &#34;%m/%d/%Y&#34; if the vendor export format changes back or if ingestion errors persist.</p>
       </div>
     </div>
     <h3>Decision (display only)</h3>
@@ -109,46 +109,42 @@ CONTAINMENT (also proposed, NOT APPLIED): Implement strict schema validation and
 
 <section aria-label="Details">
 <details><summary>Incident details</summary><div class="body">
-  <p><strong>Signal:</strong> Late EMEA export file arrival followed by a zero-revenue anomaly in APAC and a 31% drop in total daily revenue.</p>
-  <p><strong>Severity justification:</strong> Significant downstream impact on executive reporting and daily revenue calculations (APAC revenue dropped to 0 against a 7-day average of ~1.92M USD, leading to a 31% drop on the executive dashboard).</p>
-<p><strong>Detection:</strong> Initial alert summary: Late EMEA export file arrival followed by a zero-revenue anomaly in APAC and a 31% drop in total daily revenue.. This describes observed symptoms and does not assert root cause.</p>  <p><strong>Blast radius:</strong> none identified</p>
+  <p><strong>Signal:</strong> APAC region revenue reported as 0 USD on 2026-12-15, causing a 31% drop on executive dashboard total revenue tile.</p>
+  <p><strong>Severity justification:</strong> Significant financial reporting anomaly missing ~$1.92M in APAC revenue, causing a 31% drop in executive dashboard metrics and impacting key decision-making reports.</p>
+<p><strong>Detection:</strong> Initial alert summary: APAC region revenue reported as 0 USD on 2026-12-15, causing a 31% drop on executive dashboard total revenue tile.. This describes observed symptoms and does not assert root cause.</p>  <p><strong>Blast radius:</strong> none identified</p>
 </div></details>
 
-<details><summary>Timeline (5)</summary><div class="body">
+<details><summary>Timeline (7)</summary><div class="body">
 <table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
-<tr><td>2026-12-14T21:05:00Z</td><td>emea_orders_ingest</td><td>APAC ERP vendor change completed</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-15T02:10:04Z</td><td>emea_orders_ingest</td><td>apac_orders_ingest rejects rows due to date format mismatch</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-15T04:00:00Z</td><td>emea_orders_ingest</td><td>EMEA export file arrives late</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-15T06:00:40Z</td><td>emea_orders_ingest</td><td>revenue_daily detects zero rows for APAC</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-15T06:15:00Z</td><td>emea_orders_ingest</td><td>Executive dashboard reports 31% revenue drop</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
+<tr><td>2026-10-02T09:00:00Z</td><td>revenue_daily</td><td>apac_orders_ingest configured with explicit date format %m/%d/%Y</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-14T21:05:00Z</td><td>revenue_daily</td><td>Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN)</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-15T02:10:00Z</td><td>revenue_daily</td><td>apac_orders_ingest run status=SUCCESS but rejected 48,211 of 48,272 rows due to date format mismatch</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-15T04:00:00Z</td><td>revenue_daily</td><td>emea_orders_ingest late file alert (Red herring: unrelated EMEA delay)</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-15T06:00:03Z</td><td>revenue_daily</td><td>revenue_daily run status=SUCCESS, 0 rows in orders_staging for APAC</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-15T06:10:00Z</td><td>revenue_daily</td><td>Revenue anomaly alert: region=APAC revenue_usd=0</td><td><a class="ev" href="#ev-E1">E1</a></td></tr><tr><td>2026-12-15T06:15:00Z</td><td>revenue_daily</td><td>exec_dashboard alert: Total revenue tile is down 31%</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
 </div></details>
 
-<details><summary>Hypotheses opened and closed (4)</summary><div class="body">
-  <p><strong>H1</strong> <span class="st-rejected">[rejected]</span> An upstream task or source did not complete or was delayed, causing the emea_orders_ingest to arrive late and starve downstream APAC pipelines.<br>
-  <span class="muted">opened 2026-12-27T16:12:44.568332+00:00, closed 2026-12-27T16:12:44.568332+00:00</span><br>
+<details><summary>Hypotheses opened and closed (3)</summary><div class="body">
+  <p><strong>H1</strong> <span class="st-open">[open]</span> An upstream task or source did not complete or failed for the APAC region on 2026-12-15, causing revenue_daily to report 0 USD.<br>
+  <span class="muted">opened 2026-12-28T16:50:15.823383+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The EMEA delay was a separate event; the APAC zero-revenue anomaly was caused by a data format mismatch in the APAC pipeline.</p>
-  <p><strong>H2</strong> <span class="st-confirmed">[confirmed]</span> The source delivered abnormal data or the upstream extract logic changed what it delivers, leading to zero-revenue anomalies and late file arrival.<br>
-  <span class="muted">opened 2026-12-27T16:12:44.568332+00:00, closed 2026-12-27T16:12:44.568332+00:00</span><br>
+<br>Why: APAC orders ingest succeeded, but rejected 99.87% of rows because the incoming date format changed from %m/%d/%Y to %d/%m/%Y due to vendor regional settings update.</p>
+  <p><strong>H2</strong> <span class="st-confirmed">[confirmed]</span> An upstream dependency or data source produced bad output or missing data specifically for the APAC region.<br>
+  <span class="muted">opened 2026-12-28T16:50:15.823383+00:00, closed 2026-12-28T16:50:15.823383+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The APAC ERP vendor change altered the date format in the source file, causing the ingestion logic to reject almost all rows.</p>
-  <p><strong>H3</strong> <span class="st-rejected">[rejected]</span> The ingestion job hit a resource limit, timeout, or concurrency constraint causing delays in processing the EMEA export file.<br>
-  <span class="muted">opened 2026-12-27T16:12:44.568332+00:00, closed 2026-12-27T16:12:44.568332+00:00</span><br>
+<br>Why: Upstream vendor change CHG-4471 updated APAC ERP regional settings (locale en-IN), causing incoming export dates to use day-first format (%d/%m/%Y) instead of the parser&#39;s expected %m/%d/%Y.</p>
+  <p><strong>H3</strong> <span class="st-confirmed">[confirmed]</span> A recent code, configuration, or schema change affected the processing or filtering of APAC region revenue data.<br>
+  <span class="muted">opened 2026-12-28T16:50:15.823383+00:00, closed 2026-12-28T16:50:15.823383+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The EMEA delay was a minor latency issue and did not cause the APAC revenue anomaly.</p>
-  <p><strong>H4</strong> <span class="st-confirmed">[confirmed]</span> A recent code, configuration, or infrastructure change caused the emea_orders_ingest failure and subsequent downstream revenue drop.<br>
-  <span class="muted">opened 2026-12-27T16:12:44.568332+00:00, closed 2026-12-27T16:12:44.568332+00:00</span><br>
-  Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: The APAC ERP vendor change (CHG-4471) introduced a date format change that broke the ingestion pipeline.</p>
+<br>Why: Configuration max_reject_ratio: 1.0 in apac_orders_ingest.yaml allowed the pipeline to succeed while rejecting 48,211 out of 48,272 rows and landing them in quarantine instead of failing the job.</p>
 </div></details>
 
 <details><summary>Root cause and causal chain</summary><div class="body">
-  <p><strong>Symptom:</strong> Late EMEA export file arrival followed by a zero-revenue anomaly in APAC and a 31% drop in total daily revenue.</p>
-  <p><strong>Cause:</strong> The APAC ERP vendor changed the date format in the source CSV (to DD/MM/YYYY), which conflicted with the hardcoded &#39;%m/%d/%Y&#39; format in the ingestion configuration, leading to 99.87% of rows being rejected.</p>
-  <p><strong>Where:</strong> apac_orders_ingest</p>
-<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>The APAC ERP vendor updated regional settings, changing the exported date format.</li><li>The ingestion pipeline failed to parse the new date format, rejecting nearly all rows.</li><li>The downstream revenue pipeline processed zero rows for APAC, causing the revenue anomaly.</li></ol><p><strong>Claims and their evidence:</strong></p>
-  <ul><li>The APAC ERP vendor updated regional settings, changing the exported date format. (<a class="ev" href="#ev-E3">E3</a>)<pre>[changes/changes.json#3] 2026-12-14T21:05:00Z apac_erp_export: Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN).</pre></li><li>The ingestion pipeline failed to parse the new date format, rejecting nearly all rows. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/apac_orders_ingest.log:5] 2026-12-15T02:10:04Z log apac_orders_ingest WARNING: Row 1: order_date &#39;15/12/2026&#39; does not match format %m/%d/%Y; routed to quarantine.orders_apac</pre></li><li>The downstream revenue pipeline processed zero rows for APAC, causing the revenue anomaly. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/revenue_daily.log:2] 2026-12-15T06:00:40Z log revenue_daily WARNING: region=APAC dt=2026-12-15: 0 rows in orders_staging</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>Verification of the exact date format change in the source file content (the file is external).</li></ul></div></details>
+  <p><strong>Symptom:</strong> APAC region revenue reported as 0 USD on 2026-12-15, causing a 31% drop on executive dashboard total revenue tile.</p>
+  <p><strong>Cause:</strong> Vendor change CHG-4471 updated APAC ERP regional settings to locale en-IN, changing the export date format from %m/%d/%Y to %d/%m/%Y. This caused apac_orders_ingest to reject 99.87% of rows as date parsing failures, routing them to quarantine and leaving orders_staging empty for revenue_daily.</p>
+  <p><strong>Where:</strong> apac_orders_ingest / apac_erp_export</p>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>Vendor change CHG-4471 updated APAC ERP regional settings to locale en-IN.</li><li>apac_orders_ingest ran with date_format configured as %m/%d/%Y, causing incoming rows with date &#39;15/12/2026&#39; to fail parsing.</li><li>The ingestion job rejected 48,211 of 48,272 rows (99.87%), loading only 61 rows.</li><li>The config max_reject_ratio: 1.0 allowed the job to complete with status SUCCESS despite rejecting almost all rows.</li><li>revenue_daily found 0 rows in orders_staging for APAC on 2026-12-15 and reported 0 USD revenue.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>Vendor change CHG-4471 updated APAC ERP regional settings to locale en-IN. (<a class="ev" href="#ev-E3">E3</a>)<pre>[changes/changes.json#3] 2026-12-14T21:05:00Z apac_erp_export: Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN). Requested by [REDACTED:EMAIL]. No schema change.</pre></li><li>apac_orders_ingest ran with date_format configured as %m/%d/%Y, causing incoming rows with date &#39;15/12/2026&#39; to fail parsing. (<a class="ev" href="#ev-E4">E4</a> <a class="ev" href="#ev-E6">E6</a>)<pre>[logs/apac_orders_ingest.log:5] 2026-12-15T02:10:04Z log apac_orders_ingest WARNING: Row 1: order_date &#39;15/12/2026&#39; does not match format %m/%d/%Y; routed to quarantine.orders_apac</pre></li><li>The ingestion job rejected 48,211 of 48,272 rows (99.87%), loading only 61 rows. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/apac_orders_ingest.log:8] 2026-12-15T02:11:20Z log apac_orders_ingest WARNING: Rejected 48,211 of 48,272 rows (99.87%); 61 rows loaded</pre></li><li>The config max_reject_ratio: 1.0 allowed the job to complete with status SUCCESS despite rejecting almost all rows. (<a class="ev" href="#ev-E4">E4</a> <a class="ev" href="#ev-E6">E6</a>)<pre>[runs/pipeline_runs.json#3] 2026-12-15T02:10:00Z run apac_orders_ingest: status=SUCCESS run_id=apac-20261215 rows=61 end=2026-12-15T02:11:22Z</pre></li><li>revenue_daily found 0 rows in orders_staging for APAC on 2026-12-15 and reported 0 USD revenue. (<a class="ev" href="#ev-E4">E4</a>)<pre>[logs/revenue_daily.log:2] 2026-12-15T06:00:40Z log revenue_daily WARNING: region=APAC dt=2026-12-15: 0 rows in orders_staging</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
 
-<details><summary>Evidence (10)</summary><div class="body">
+<details><summary>Evidence (9)</summary><div class="body">
   <div id="ev-E1">
     <p><strong>E1</strong> &middot; list_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-27T16:12:43Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-28T16:47:59Z</span>
 </p>
     <pre>list_alerts: 3 alert(s)
 [alerts/alerts.json#1] 2026-12-15T04:00:00Z WARNING emea_orders_ingest (id=AL-8101): Late file: EMEA export arrived 40 minutes after the expected time
@@ -157,7 +153,7 @@ CONTAINMENT (also proposed, NOT APPLIED): Implement strict schema validation and
   </div>
   <div id="ev-E2">
     <p><strong>E2</strong> &middot; group_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-27T16:12:43Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3</code>    &middot; <span class="muted">2026-12-28T16:47:59Z</span>
 </p>
     <pre>group_alerts: 3 alert(s) -&gt; 2 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
 G1: 1 alert(s), 2026-12-15T04:00:00Z .. 2026-12-15T04:00:00Z, max severity WARNING
@@ -174,7 +170,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E3">
     <p><strong>E3</strong> &middot; get_changes &middot;
-<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
+<code>changes/changes.json#1; changes/changes.json#2; changes/changes.json#3</code>    &middot; <span class="muted">2026-12-28T16:49:08Z</span>
 </p>
     <pre>get_changes: 3 change(s)
 [changes/changes.json#1] 2026-12-13T11:00:00Z exec_dashboard: exec_dashboard v7: add region filter
@@ -183,7 +179,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E4">
     <p><strong>E4</strong> &middot; build_timeline &middot;
-<code>git:5a77e10; git:91c0b3d; git:0d2f6a8 (+18 more)</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
+<code>git:5a77e10; git:91c0b3d; git:0d2f6a8 (+18 more)</code>    &middot; <span class="muted">2026-12-28T16:49:08Z</span>
 </p>
     <pre>build_timeline: 21 event(s) (commit=3, run=5, change=3, log=7, alert=3)
 [git:5a77e10] 2026-10-02T09:00:00Z commit: Sanjay Iyer: ingest: make date_format explicit per source (apac: %m/%d/%Y, emea: %d.%m.%Y) (files: ingest/parsers.py, config/apac_orders_ingest.yaml)
@@ -210,7 +206,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E5">
     <p><strong>E5</strong> &middot; get_run_history &middot;
-<code>runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
+<code>runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)</code>    &middot; <span class="muted">2026-12-28T16:49:08Z</span>
 </p>
     <pre>get_run_history: 5 run(s) across 3 pipeline(s)
   apac_orders_ingest: 3 runs (success=3, failed=0) | last success: 2026-12-15T02:10:00Z
@@ -224,44 +220,8 @@ latest 5 run(s):
 [runs/pipeline_runs.json#5] 2026-12-15T06:00:03Z revenue_daily status=SUCCESS run_id=rev-20261215 end=2026-12-15T06:00:41Z</pre>
   </div>
   <div id="ev-E6">
-    <p><strong>E6</strong> &middot; search_logs &middot;
-<code>logs/apac_orders_ingest.log:4; logs/apac_orders_ingest.log:5; logs/apac_orders_ingest.log:6 (+4 more)</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
-</p>
-    <pre>search_logs: 7 match(es) | by severity: WARNING=5, INFO=2 | by component: apac_orders_ingest=7 | component=&#39;apac_orders_ingest&#39; time_range=&#39;2026-12-15T02:00:00Z/2026-12-15T02:15:00Z&#39;
-[logs/apac_orders_ingest.log:4] 2026-12-15T02:10:03Z INFO apac_orders_ingest: Picked up gs://acme-landing/apac/orders_apac_20261215.csv (48,272 rows)
-[logs/apac_orders_ingest.log:5] 2026-12-15T02:10:04Z WARNING apac_orders_ingest: Row 1: order_date &#39;15/12/2026&#39; does not match format %m/%d/%Y; routed to quarantine.orders_apac
-[logs/apac_orders_ingest.log:6] 2026-12-15T02:10:04Z WARNING apac_orders_ingest: Row 2: order_date &#39;15/12/2026&#39; does not match format %m/%d/%Y; routed to quarantine.orders_apac
-[logs/apac_orders_ingest.log:7] 2026-12-15T02:10:04Z WARNING apac_orders_ingest: Row 3: order_date &#39;14/12/2026&#39; does not match format %m/%d/%Y; routed to quarantine.orders_apac
-[logs/apac_orders_ingest.log:8] 2026-12-15T02:11:20Z WARNING apac_orders_ingest: Rejected 48,211 of 48,272 rows (99.87%); 61 rows loaded
-[logs/apac_orders_ingest.log:9] 2026-12-15T02:11:21Z WARNING apac_orders_ingest: partition_check: 61 loaded rows landed in unexpected partitions (dt=2026-11-12, dt=2026-11-11, dt=2026-11-09) outside the load window
-[logs/apac_orders_ingest.log:10] 2026-12-15T02:11:22Z INFO apac_orders_ingest: ingest finished status=SUCCESS (reject ratio 0.9987 &lt;= max_reject_ratio 1.0)</pre>
-  </div>
-  <div id="ev-E7">
-    <p><strong>E7</strong> &middot; get_changes &middot;
-<code>changes/changes.json#2; changes/changes.json#3</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
-</p>
-    <pre>get_changes: 2 change(s) | since=&#39;2026-12-14T00:00:00Z&#39; until=&#39;2026-12-15T23:59:59Z&#39;
-[changes/changes.json#2] 2026-12-14T08:30:00Z emea_orders_ingest: emea_orders_ingest retry delay changed from 60s to 120s
-[changes/changes.json#3] 2026-12-14T21:05:00Z apac_erp_export: Vendor change CHG-4471 completed: APAC ERP regional settings update (locale en-IN). Requested by [REDACTED:EMAIL]. No schema change.</pre>
-  </div>
-  <div id="ev-E8">
-    <p><strong>E8</strong> &middot; git_log &middot;
-<code>n/a</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
-</p>
-    <pre>git_log: no commits match (source: commits file). since=&#39;2026-12-14T00:00:00Z&#39;</pre>
-  </div>
-  <div id="ev-E9">
-    <p><strong>E9</strong> &middot; get_dependencies &middot;
-<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
-</p>
-    <pre>get_dependencies: revenue_daily (map has 5 edge(s))
-upstream (it depends on):
-  hop 1: orders_staging
-  hop 2: apac_orders_ingest, emea_orders_ingest</pre>
-  </div>
-  <div id="ev-E10">
-    <p><strong>E10</strong> &middot; read_file &middot;
-<code>config/apac_orders_ingest.yaml:1-9</code>    &middot; <span class="muted">2026-12-27T16:12:44Z</span>
+    <p><strong>E6</strong> &middot; read_file &middot;
+<code>config/apac_orders_ingest.yaml:1-9</code>    &middot; <span class="muted">2026-12-28T16:49:55Z</span>
 </p>
     <pre>read_file: config/apac_orders_ingest.yaml lines 1-9 of 9
    1| apac_orders_ingest:
@@ -274,14 +234,46 @@ upstream (it depends on):
    8|     user: acme_pull
    9|     password: [REDACTED:SECRET]</pre>
   </div>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; read_file &middot;
+<code>repo/files/ingest/parsers.py:1-6</code>    &middot; <span class="muted">2026-12-28T16:49:55Z</span>
+</p>
+    <pre>read_file: repo/files/ingest/parsers.py lines 1-6 of 6
+   1| from datetime import datetime
+   2|
+   3|
+   4| def parse_order_date(value, fmt):
+   5|     # strict: raises ValueError when the value does not match the configured format
+   6|     return datetime.strptime(value.strip(), fmt).date()</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; get_dependencies &middot;
+<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-28T16:49:55Z</span>
+</p>
+    <pre>get_dependencies: apac_orders_ingest (map has 5 edge(s))
+upstream (it depends on):
+  hop 1: apac_erp_export
+downstream (depends on it):
+  hop 1: orders_staging
+  hop 2: revenue_daily
+  hop 3: exec_dashboard</pre>
+  </div>
+  <div id="ev-E9">
+    <p><strong>E9</strong> &middot; search_past_incidents &middot;
+<code>past_incidents/PI-2026-03.md</code>    &middot; <span class="muted">2026-12-28T16:49:55Z</span>
+</p>
+    <pre>search_past_incidents: 1 match(es) for [&#39;date&#39;, &#39;format&#39;, &#39;locale&#39;, &#39;regional&#39;, &#39;settings&#39;], showing 1
+[past_incidents/PI-2026-03.md] date unknown PI-2026-03: EMEA prices rejected (matched 1/5: date)
+    Resolution: updated the parser and re-ran the landing file.</pre>
+  </div>
 </div></details>
 
 <details><summary>Usage declaration</summary><div class="body">
-  <p>Input tokens: 0 &middot; Output tokens: 0 &middot; Tool calls: 10 &middot; Wall clock: 0.67 s</p>
-  <p>Models: unknown api  &middot; External services: none declared</p>
+  <p>Input tokens: 15320 &middot; Output tokens: 2770 &middot; Tool calls: 9 &middot; Wall clock: 136.47 s</p>
+  <p>Models: gemini:gemini-3.5-flash api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
 </div></details>
 </section>
 </main>
-<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (60 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (75 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
 </body>
 </html>

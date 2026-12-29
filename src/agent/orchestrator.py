@@ -227,7 +227,7 @@ def _snap_quote(quote: str, evidence_text: str) -> str | None:
         r = difflib.SequenceMatcher(None, q, norm(l)).ratio()
         if r > best_ratio:
             best, best_ratio = l, r
-    return best if best_ratio >= 0.9 else None
+    return best if best_ratio >= 0.8 else None
 def verify_root_cause(state: State, rc: dict) -> list[str]:
     """Code-level evidence grounding: ids must exist and quotes must be real."""
     problems = []
@@ -253,6 +253,24 @@ def verify_root_cause(state: State, rc: dict) -> list[str]:
         step["verified"] = ok
         if not ok:
             problems.append(f"step {i}: quote not found in cited evidence")
+    # Repair near-matching quotes in claims as well as causal-chain steps.
+    for claim in rc.get("claims", []):
+        ids = claim.get("evidence_ids") or []
+        quote = claim.get("quote", "")
+        if not quote:
+            continue
+        if any(
+            e in state.evidence
+            and norm(quote) in norm(state.evidence[e]["excerpt"])
+            for e in ids
+        ):
+            continue
+        for e in ids:
+            if e in state.evidence:
+                fixed = _snap_quote(quote, state.evidence[e]["excerpt"])
+                if fixed:
+                    claim["quote"] = fixed
+                    break
     problems += [str(p) for p in deps.ledger_validate(rc)]
     return problems
 

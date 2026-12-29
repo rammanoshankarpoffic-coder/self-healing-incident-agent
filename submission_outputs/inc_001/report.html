@@ -46,21 +46,21 @@ ul,ol{margin:6px 0;padding-left:22px}
   <div class="top">
     <h1>Incident inc_001_extract_schedule_shift</h1>
     <span class="badge status">PENDING HUMAN DECISION</span>
-    <span class="badge sev-critical">Severity: critical</span>
+    <span class="badge sev-high">Severity: high</span>
   </div>
-  <p class="muted">Domain: data_pipeline &middot; generated 27 Dec 2026, 14:06 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
+  <p class="muted">Domain: data_pipeline &middot; generated 28 Dec 2026, 15:54 UTC &middot; The agent is read-only: nothing described here has been applied.</p>
 </header>
 <main>
 <section aria-label="Summary">
   <div class="grid">
     <div class="card">
       <h2>What broke</h2>
-      <p class="big">Daily sales partition 2026-12-09 contains 0 rows causing downstream dashboard SLA breach and blank Sales Overview pages.</p>
-      <p class="muted">First affected component: inventory_sync<br>Where: schedules.yaml</p>
+      <p class="big">row_count check failed: 0 rows for partition 2026-12-09</p>
+      <p class="muted">First affected component: mart_daily_sales<br>Where: schedules.yaml</p>
     </div>
     <div class="card">
       <h2>Why</h2>
-<p class="big">A schedule change staggered extract_orders to 03:30 UTC, but transform_sales runs at 02:00 UTC, causing transform_sales to run before extract_orders and read an empty raw partition.</p>    </div>
+<p class="big">A recent schedule change staggered extract_orders to run at 03:30 UTC while transform_sales runs at 02:00 UTC, causing transform_sales to process raw.orders with 0 rows.</p>    </div>
     <div class="card">
       <h2>What to change</h2>
       <p class="big">configuration_change: schedules.yaml</p>
@@ -80,21 +80,21 @@ ul,ol{margin:6px 0;padding-left:22px}
     <p class="big">configuration_change: schedules.yaml</p>
     <p class="muted">Advice only. The agent has not changed any code, configuration, permission or infrastructure.</p>
     <h3>Proposed change</h3>
-    <pre>PROPOSED (NOT APPLIED): Revert or adjust the cron schedule for extract_orders back to run before transform_sales (e.g., cron: &#34;0 1 * * *&#34;), or adjust transform_sales to run after extract_orders completes.
-CONTAINMENT (also proposed, NOT APPLIED): Enable row_count_guard in config/transform_sales.yaml (currently disabled) to fail-fast if partition row count is zero, preventing downstream dashboard SLA breaches and blank pages.</pre>
+    <pre>PROPOSED (NOT APPLIED): Revert or adjust the schedule in schedules.yaml so that extract_orders runs before transform_sales (e.g., change extract_orders cron back to &#34;0 1 * * *&#34; or schedule transform_sales to run after extract_orders finishes at 03:30 UTC).
+CONTAINMENT (also proposed, NOT APPLIED): Implement strict upstream dependency guards or fail-fast data contracts in transform_sales so that the job fails immediately with a loud alert if raw.orders has 0 rows for the partition, preventing downstream propagation of empty data.</pre>
     <div class="cols">
       <div>
         <h3>Risks and impact</h3>
         <p><strong>Risks</strong></p>
-        <ul><li>Reverting the schedule change may reintroduce source database load peaks that the stager intended to mitigate.</li><li>Incorrect cron syntax or misaligned dependencies could cause further pipeline delays or cascading failures.</li></ul>
+        <ul><li>Reverting the schedule change may increase source database load during the 01:00 UTC peak window, which was the original reason for staggering the jobs.</li><li>Incorrect cron syntax or misaligned dependencies could cause overlapping execution or further pipeline delays if not carefully coordinated.</li></ul>
         <p><strong>Impacted components</strong></p>
 <p><span class="chip">extract_orders</span><span class="chip">transform_sales</span><span class="chip">raw_orders</span><span class="chip">mart_daily_sales</span><span class="chip">dashboard_sales</span></p>      </div>
       <div>
         <h3>Validation and rollback</h3>
         <p><strong>Validation approach</strong></p>
-        <p>Verify the cron schedule in schedules.yaml aligns correctly with transform_sales timing. Trigger a manual rerun of extract_orders followed by transform_sales for partition 2026-12-09, and check that mart.daily_sales populates with &gt; 50,000 rows and the dashboard loads correctly.</p>
+        <p>Before applying, verify current cron configurations in schedules.yaml. After applying, trigger a manual run of extract_orders followed by transform_sales, and verify that mart_daily_sales successfully processes &gt;50000 rows for the target partition without row_count check failures.</p>
         <p><strong>Rollback</strong></p>
-        <p>Revert the schedules.yaml change back to the staggered schedule (extract_orders cron: &#34;30 3 * * *&#34;) using git revert or checking out the previous version.</p>
+        <p>Revert the changes in schedules.yaml back to the previous staggered state (cron: &#34;30 3 * * *&#34;) using git revert or manual edit if needed.</p>
       </div>
     </div>
     <h3>Decision (display only)</h3>
@@ -109,46 +109,46 @@ CONTAINMENT (also proposed, NOT APPLIED): Enable row_count_guard in config/trans
 
 <section aria-label="Details">
 <details><summary>Incident details</summary><div class="body">
-  <p><strong>Signal:</strong> Daily sales partition 2026-12-09 contains 0 rows causing downstream dashboard SLA breach and blank Sales Overview pages.</p>
-  <p><strong>Severity justification:</strong> CRITICAL SLA breach for dashboard_sales, complete data drop (0 rows) for daily sales partition affecting revenue tiles, and user-facing blank pages on the Sales Overview.</p>
-<p><strong>Detection:</strong> Initial alert summary: Daily sales partition 2026-12-09 contains 0 rows causing downstream dashboard SLA breach and blank Sales Overview pages.. This describes observed symptoms and does not assert root cause.</p>  <p><strong>Blast radius:</strong> none identified</p>
+  <p><strong>Signal:</strong> row_count check failed: 0 rows for partition 2026-12-09</p>
+  <p><strong>Severity justification:</strong> The 06:00 SLA for the daily revenue dashboard was breached due to missing data for partition 2026-12-09, impacting business visibility and causing user reports.</p>
+<p><strong>Detection:</strong> Initial alert summary: row_count check failed: 0 rows for partition 2026-12-09. This describes observed symptoms and does not assert root cause.</p>  <p><strong>Blast radius:</strong> none identified</p>
 </div></details>
 
-<details><summary>Timeline (4)</summary><div class="body">
+<details><summary>Timeline (5)</summary><div class="body">
 <table><tr><th>Time</th><th>Component</th><th>Event</th><th>Evidence</th></tr>
-<tr><td>2026-12-09T16:55:00Z</td><td>inventory_sync</td><td>Commit dbea045 staggers extract_orders cron to 3:30 UTC</td><td><a class="ev" href="#ev-E10">E10</a></td></tr><tr><td>2026-12-10T02:00:03Z</td><td>inventory_sync</td><td>transform_sales runs and processes 0 rows because extract_orders has not run yet</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T03:30:02Z</td><td>inventory_sync</td><td>extract_orders runs and populates raw.orders partition for 2026-12-09</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T05:30:00Z</td><td>inventory_sync</td><td>mart_daily_sales row_count check fails with 0 rows for partition 2026-12-09</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
+<tr><td>2026-12-09T16:55:00Z</td><td>mart_daily_sales</td><td>Commit dbea045: stagger nightly extract jobs to reduce source DB load</td><td><a class="ev" href="#ev-E6">E6</a></td></tr><tr><td>2026-12-09T17:42:00Z</td><td>mart_daily_sales</td><td>Change scheduler: Deploy platform-schedules: stagger nightly extract jobs</td><td><a class="ev" href="#ev-E3">E3</a></td></tr><tr><td>2026-12-10T02:00:03Z</td><td>mart_daily_sales</td><td>run transform_sales: status=success rows=0</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T03:30:02Z</td><td>mart_daily_sales</td><td>run extract_orders: status=success rows=184220</td><td><a class="ev" href="#ev-E4">E4</a></td></tr><tr><td>2026-12-10T05:30:00Z</td><td>mart_daily_sales</td><td>Alert mart_daily_sales: row_count check failed: 0 rows for partition 2026-12-09</td><td><a class="ev" href="#ev-E1">E1</a></td></tr></table>
 </div></details>
 
 <details><summary>Hypotheses opened and closed (4)</summary><div class="body">
-  <p><strong>H1</strong> <span class="st-confirmed">[confirmed]</span> An upstream dependency failed or produced bad output, resulting in 0 rows for the daily sales partition.<br>
-  <span class="muted">opened 2026-12-27T14:06:10.126950+00:00, closed 2026-12-27T14:06:10.126950+00:00</span><br>
+  <p><strong>H1</strong> <span class="st-confirmed">[confirmed]</span> An upstream task or source did not complete, so downstream stages starved, resulting in 0 rows for partition 2026-12-09 in mart_daily_sales.<br>
+  <span class="muted">opened 2026-12-28T15:54:46.987379+00:00, closed 2026-12-28T15:54:46.987379+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: An upstream job schedule change caused extract_orders to run later than transform_sales, producing 0 rows for the daily sales partition.</p>
-  <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> A recent code, config or infrastructure change caused the inventory_sync component to fail or drop data.<br>
-  <span class="muted">opened 2026-12-27T14:06:10.126950+00:00, closed 2026-12-27T14:06:10.126950+00:00</span><br>
+<br>Why: An upstream job schedule change caused transform_sales to run before extract_orders, resulting in 0 rows.</p>
+  <p><strong>H2</strong> <span class="st-rejected">[rejected]</span> An upstream dependency failed or produced bad output preventing data from reaching mart_daily_sales.<br>
+  <span class="muted">opened 2026-12-28T15:54:46.987379+00:00, closed 2026-12-28T15:54:46.987379+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: Changes to inventory_sync are unrelated red herrings since the failure originated in extract_orders and transform_sales timing.</p>
-  <p><strong>H3</strong> <span class="st-rejected">[rejected]</span> The upstream API had an outage or changed its response, preventing data ingestion.<br>
-  <span class="muted">opened 2026-12-27T14:06:10.126950+00:00, closed 2026-12-27T14:06:10.126950+00:00</span><br>
+<br>Why: No upstream dependency failed or produced bad output; extract_orders completed successfully later in the day.</p>
+  <p><strong>H3</strong> <span class="st-rejected">[rejected]</span> The job hit a timeout, memory limit or concurrency limit, causing it to fail before writing partition 2026-12-09.<br>
+  <span class="muted">opened 2026-12-28T15:54:46.987379+00:00, closed 2026-12-28T15:54:46.987379+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: No upstream API outage occurred; extract_orders completed successfully once run.</p>
-  <p><strong>H4</strong> <span class="st-rejected">[rejected]</span> A recent edit to the query or model introduced a logic error causing empty partition output.<br>
-  <span class="muted">opened 2026-12-27T14:06:10.126950+00:00, closed 2026-12-27T14:06:10.126950+00:00</span><br>
+<br>Why: Jobs completed successfully without timeouts or memory limits, they just executed out of order.</p>
+  <p><strong>H4</strong> <span class="st-confirmed">[confirmed]</span> A recent code, config or infrastructure change caused the pipeline to skip or fail the 2026-12-09 partition build.<br>
+  <span class="muted">opened 2026-12-28T15:54:46.987379+00:00, closed 2026-12-28T15:54:46.987379+00:00</span><br>
   Supporting: <span class="muted">none</span> &middot; Refuting: <span class="muted">none</span>
-<br>Why: No query or model logic error was introduced; transform_sales simply ran before raw data was extracted.</p>
+<br>Why: A recent schedule change (commit dbea045) changed the cron time for extract_orders.</p>
 </div></details>
 
 <details><summary>Root cause and causal chain</summary><div class="body">
-  <p><strong>Symptom:</strong> Daily sales partition 2026-12-09 contains 0 rows causing downstream dashboard SLA breach and blank Sales Overview pages.</p>
-  <p><strong>Cause:</strong> A schedule change staggered extract_orders to 03:30 UTC, but transform_sales runs at 02:00 UTC, causing transform_sales to run before extract_orders and read an empty raw partition.</p>
+  <p><strong>Symptom:</strong> row_count check failed: 0 rows for partition 2026-12-09</p>
+  <p><strong>Cause:</strong> A recent schedule change staggered extract_orders to run at 03:30 UTC while transform_sales runs at 02:00 UTC, causing transform_sales to process raw.orders with 0 rows.</p>
   <p><strong>Where:</strong> schedules.yaml</p>
-<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>The extract_orders cron schedule was changed from 01:00 UTC to 03:30 UTC.</li><li>transform_sales ran at 02:00:03Z before extract_orders ran, finding 0 rows in raw.orders.</li><li>extract_orders subsequently ran successfully at 03:30:02Z, loading rows after transform_sales already completed.</li><li>Validation guard row_count_guard was disabled in transform_sales config, letting the empty partition pass without failing the run.</li></ol><p><strong>Claims and their evidence:</strong></p>
-  <ul><li>The extract_orders cron schedule was changed from 01:00 UTC to 03:30 UTC. (<a class="ev" href="#ev-E10">E10</a>)<pre>+    cron: &#34;30 3 * * *&#34;</pre></li><li>transform_sales ran at 02:00:03Z before extract_orders ran, finding 0 rows in raw.orders. (<a class="ev" href="#ev-E4">E4</a>)<pre>[runs/runs.csv:23] 2026-12-10T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-10 rows=0 end=2026-12-10 02:00:12</pre></li><li>extract_orders subsequently ran successfully at 03:30:02Z, loading rows after transform_sales already completed. (<a class="ev" href="#ev-E4">E4</a>)<pre>[runs/runs.csv:24] 2026-12-10T03:30:02Z run extract_orders: status=success run_id=ex-2026-12-10 rows=184220 end=2026-12-10 03:41:19</pre></li><li>Validation guard row_count_guard was disabled in transform_sales config, letting the empty partition pass without failing the run. (<a class="ev" href="#ev-E11">E11</a>)<pre>   5| row_count_guard: disabled</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
+<p><strong>Causal chain (cause to symptom):</strong></p><ol><li>Priya.n committed a change to stagger nightly extract jobs.</li><li>The schedule for extract_orders was changed from 01:00 to 03:30 UTC.</li><li>transform_sales ran at 02:00 UTC before extract_orders completed at 03:30 UTC.</li><li>transform_sales logged a warning about 0 rows and wrote 0 rows to mart.daily_sales.</li></ol><p><strong>Claims and their evidence:</strong></p>
+  <ul><li>Priya.n committed a change to stagger nightly extract jobs. (<a class="ev" href="#ev-E6">E6</a>)<pre>Author: priya.n</pre></li><li>The schedule for extract_orders was changed from 01:00 to 03:30 UTC. (<a class="ev" href="#ev-E6">E6</a>)<pre>+    cron: &#34;30 3 * * *&#34;</pre></li><li>transform_sales ran at 02:00 UTC before extract_orders completed at 03:30 UTC. (<a class="ev" href="#ev-E4">E4</a>)<pre>[runs/runs.csv:23] 2026-12-10T02:00:03Z run transform_sales: status=success run_id=tr-2026-12-10 rows=0 end=2026-12-10 02:00:12</pre></li><li>transform_sales logged a warning about 0 rows and wrote 0 rows to mart.daily_sales. (<a class="ev" href="#ev-E9">E9</a>)<pre>[logs/transform_sales.log:32] 2026-12-10T02:00:09Z WARNING transform_sales: input partition raw.orders$20261209 has 0 rows (expected &gt;= 50000); continuing</pre></li></ul><p><strong>Missing evidence:</strong></p><ul><li>No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain.</li></ul></div></details>
 
 <details><summary>Evidence (11)</summary><div class="body">
   <div id="ev-E1">
     <p><strong>E1</strong> &middot; list_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-27T14:06:07Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-28T15:50:16Z</span>
 </p>
     <pre>list_alerts: 4 alert(s)
 [alerts/alerts.json#1] 2026-12-10T04:12:00Z WARNING inventory_sync (id=a-1004): slow query detected (4.8s) on stock_levels
@@ -158,7 +158,7 @@ CONTAINMENT (also proposed, NOT APPLIED): Enable row_count_guard in config/trans
   </div>
   <div id="ev-E2">
     <p><strong>E2</strong> &middot; group_alerts &middot;
-<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-27T14:06:07Z</span>
+<code>alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3 (+1 more)</code>    &middot; <span class="muted">2026-12-28T15:50:16Z</span>
 </p>
     <pre>group_alerts: 4 alert(s) -&gt; 2 group(s) (window=30min, dependency-linked up to 90min, similarity&gt;=0.5)
 G1: 1 alert(s), 2026-12-10T04:12:00Z .. 2026-12-10T04:12:00Z, max severity WARNING
@@ -176,7 +176,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E3">
     <p><strong>E3</strong> &middot; get_changes &middot;
-<code>changes/changes.jsonl:1; changes/changes.jsonl:2; changes/changes.jsonl:3</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
+<code>changes/changes.jsonl:1; changes/changes.jsonl:2; changes/changes.jsonl:3</code>    &middot; <span class="muted">2026-12-28T15:50:46Z</span>
 </p>
     <pre>get_changes: 3 change(s)
 [changes/changes.jsonl:1] 2026-12-08T10:00:00Z inventory_sync: inventory_sync batch size 500 -&gt; 1000
@@ -185,7 +185,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E4">
     <p><strong>E4</strong> &middot; build_timeline &middot;
-<code>git:7668571; runs/runs.csv:2; runs/runs.csv:3 (+34 more)</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
+<code>git:7668571; runs/runs.csv:2; runs/runs.csv:3 (+34 more)</code>    &middot; <span class="muted">2026-12-28T15:50:46Z</span>
 </p>
     <pre>build_timeline: 37 event(s) (commit=3, run=24, change=3, log=3, alert=4)
 [git:7668571] 2026-12-01T09:00:00Z commit: ravi.k: inventory_sync: add retry on timeout (files: jobs/inventory_sync.py)
@@ -222,7 +222,7 @@ dependency hints between groups:
   </div>
   <div id="ev-E5">
     <p><strong>E5</strong> &middot; get_run_history &middot;
-<code>runs/runs.csv:11; runs/runs.csv:12; runs/runs.csv:13 (+12 more)</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
+<code>runs/runs.csv:11; runs/runs.csv:12; runs/runs.csv:13 (+12 more)</code>    &middot; <span class="muted">2026-12-28T15:50:46Z</span>
 </p>
     <pre>get_run_history: 24 run(s) across 3 pipeline(s)
   extract_orders: 8 runs (success=8, failed=0) | last success: 2026-12-10T03:30:02Z
@@ -246,59 +246,8 @@ latest 15 run(s) of 24:
 [runs/runs.csv:25] 2026-12-10T04:00:02Z inventory_sync status=success run_id=inv-2026-12-10 rows=18211 end=2026-12-10 04:12:30</pre>
   </div>
   <div id="ev-E6">
-    <p><strong>E6</strong> &middot; get_dependencies &middot;
-<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
-</p>
-    <pre>get_dependencies: extract_orders (map has 6 edge(s))
-upstream (it depends on):
-  hop 1: orders_db</pre>
-  </div>
-  <div id="ev-E7">
-    <p><strong>E7</strong> &middot; search_logs &middot;
-<code>logs/extract_orders.log:27; logs/extract_orders.log:28; logs/extract_orders.log:29 (+17 more)</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
-</p>
-    <pre>search_logs: 46 match(es), showing the most recent 20 | by severity: INFO=46 | by component: extract_orders=46 | component=&#39;extract_orders&#39; time_range=&#39;2026-12-09T00:00:00Z/2026-12-10T05:00:00Z&#39;
-[logs/extract_orders.log:27] 2026-12-09T18:09:43Z INFO extract_orders: processed batch 878321 rows=1988
-[logs/extract_orders.log:28] 2026-12-09T18:43:23Z INFO extract_orders: config reloaded revision=7b52f9
-[logs/extract_orders.log:29] 2026-12-09T19:26:13Z INFO extract_orders: gc pause 47ms
-[logs/extract_orders.log:30] 2026-12-09T20:20:13Z INFO extract_orders: gc pause 499ms
-[logs/extract_orders.log:31] 2026-12-09T22:01:16Z INFO extract_orders: checkpoint saved id=201ce1
-[logs/extract_orders.log:32] 2026-12-09T22:02:14Z INFO extract_orders: checkpoint saved id=9a8505
-[logs/extract_orders.log:33] 2026-12-09T22:04:13Z INFO extract_orders: connection pool healthy active=6136
-[logs/extract_orders.log:34] 2026-12-09T22:21:35Z INFO extract_orders: heartbeat ok latency=888ms
-[logs/extract_orders.log:35] 2026-12-09T23:13:20Z INFO extract_orders: config reloaded revision=3d308a
-[logs/extract_orders.log:36] 2026-12-09T23:36:15Z INFO extract_orders: heartbeat ok latency=646ms
-[logs/extract_orders.log:37] 2026-12-09T23:38:09Z INFO extract_orders: config reloaded revision=6fa13d
-[logs/extract_orders.log:38] 2026-12-10T00:49:37Z INFO extract_orders: gc pause 192ms
-[logs/extract_orders.log:39] 2026-12-10T01:09:32Z INFO extract_orders: connection pool healthy active=37
-[logs/extract_orders.log:40] 2026-12-10T01:18:40Z INFO extract_orders: connection pool healthy active=2057
-[logs/extract_orders.log:41] 2026-12-10T01:22:26Z INFO extract_orders: processed batch 6df088 rows=8247
-[logs/extract_orders.log:42] 2026-12-10T01:23:14Z INFO extract_orders: metrics flushed in 24ms
-[logs/extract_orders.log:43] 2026-12-10T01:43:45Z INFO extract_orders: metrics flushed in 916ms
-[logs/extract_orders.log:44] 2026-12-10T03:30:02Z INFO extract_orders: starting extract for business_date=2026-12-09 source=orders_db
-[logs/extract_orders.log:45] 2026-12-10T03:41:18Z INFO extract_orders: loaded 184220 rows into raw.orders partition=2026-12-09
-[logs/extract_orders.log:46] 2026-12-10T03:41:19Z INFO extract_orders: run complete status=success</pre>
-  </div>
-  <div id="ev-E8">
-    <p><strong>E8</strong> &middot; git_log &middot;
-<code>n/a</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
-</p>
-    <pre>git_log: no commits match (source: commits file). path=&#39;jobs/extract_orders.py&#39; since=&#39;2026-12-01T00:00:00Z&#39;</pre>
-  </div>
-  <div id="ev-E9">
-    <p><strong>E9</strong> &middot; get_config &middot;
-<code>config/extract_orders.yaml:1-4</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
-</p>
-    <pre>get_config: 1 file(s) whose file name matches &#39;extract_orders&#39;
---- config/extract_orders.yaml (4 lines)
-   1| name: extract_orders
-   2| source: orders_db
-   3| target: raw.orders
-   4| batch_rows: 50000</pre>
-  </div>
-  <div id="ev-E10">
-    <p><strong>E10</strong> &middot; git_show &middot;
-<code>git:dbea045</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
+    <p><strong>E6</strong> &middot; git_show &middot;
+<code>git:dbea045</code>    &middot; <span class="muted">2026-12-28T15:52:56Z</span>
 </p>
     <pre>commit dbea04555a2250f8f1acf700e7f4516a369d2e45
 Author: priya.n
@@ -315,27 +264,82 @@ Files changed (1): schedules.yaml
 +    cron: &#34;30 3 * * *&#34;
      owner: data-platform</pre>
   </div>
-  <div id="ev-E11">
-    <p><strong>E11</strong> &middot; get_config &middot;
-<code>config/transform_sales.yaml:1-6</code>    &middot; <span class="muted">2026-12-27T14:06:08Z</span>
+  <div id="ev-E7">
+    <p><strong>E7</strong> &middot; get_dependencies &middot;
+<code>dependencies.yaml</code>    &middot; <span class="muted">2026-12-28T15:52:56Z</span>
 </p>
-    <pre>get_config: 1 file(s) whose file name matches &#39;transform_sales&#39;
---- config/transform_sales.yaml (6 lines)
-   1| name: transform_sales
-   2| input_table: raw.orders
-   3| partition: business_date = run_date - 1
-   4| output_table: mart.daily_sales
-   5| row_count_guard: disabled
-   6| retries: 2</pre>
+    <pre>get_dependencies: mart_daily_sales (map has 6 edge(s))
+upstream (it depends on):
+  hop 1: transform_sales
+  hop 2: raw_orders
+  hop 3: extract_orders
+  hop 4: orders_db</pre>
+  </div>
+  <div id="ev-E8">
+    <p><strong>E8</strong> &middot; search_logs &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-28T15:52:56Z</span>
+</p>
+    <pre>search_logs: no matching log records (147 record(s) searched). component=&#39;mart_daily_sales&#39;
+Components with logs: dashboard_sales, extract_orders, inventory_sync, scheduler, transform_sales. Did you mean: transform_sales, dashboard_sales? Log time span: 2026-12-07T01:00:00Z .. 2026-12-10T06:01:23Z.</pre>
+  </div>
+  <div id="ev-E9">
+    <p><strong>E9</strong> &middot; search_logs &middot;
+<code>logs/transform_sales.log:19; logs/transform_sales.log:20; logs/transform_sales.log:21 (+17 more)</code>    &middot; <span class="muted">2026-12-28T15:52:56Z</span>
+</p>
+    <pre>search_logs: 38 match(es), showing the most recent 20 | by severity: INFO=37, WARNING=1 | by component: transform_sales=38 | component=&#39;transform_sales&#39;
+[logs/transform_sales.log:19] 2026-12-09T13:21:30Z INFO transform_sales: connection pool healthy active=6847
+[logs/transform_sales.log:20] 2026-12-09T14:04:56Z INFO transform_sales: checkpoint saved id=55f9db
+[logs/transform_sales.log:21] 2026-12-09T14:12:12Z INFO transform_sales: processed batch dabb20 rows=7837
+[logs/transform_sales.log:22] 2026-12-09T14:36:35Z INFO transform_sales: gc pause 761ms
+[logs/transform_sales.log:23] 2026-12-09T15:15:38Z INFO transform_sales: config reloaded revision=071001
+[logs/transform_sales.log:24] 2026-12-09T16:47:31Z INFO transform_sales: gc pause 526ms
+[logs/transform_sales.log:25] 2026-12-09T17:00:23Z INFO transform_sales: checkpoint saved id=452163
+[logs/transform_sales.log:26] 2026-12-09T19:55:49Z INFO transform_sales: checkpoint saved id=5a5d31
+[logs/transform_sales.log:27] 2026-12-09T21:33:16Z INFO transform_sales: config reloaded revision=0a7025
+[logs/transform_sales.log:28] 2026-12-09T21:46:51Z INFO transform_sales: checkpoint saved id=9567f5
+[logs/transform_sales.log:29] 2026-12-09T21:50:13Z INFO transform_sales: metrics flushed in 865ms
+[logs/transform_sales.log:30] 2026-12-09T23:56:33Z INFO transform_sales: gc pause 489ms
+[logs/transform_sales.log:31] 2026-12-10T02:00:03Z INFO transform_sales: starting transform business_date=2026-12-09
+[logs/transform_sales.log:32] 2026-12-10T02:00:09Z WARNING transform_sales: input partition raw.orders$20261209 has 0 rows (expected &gt;= 50000); continuing
+[logs/transform_sales.log:33] 2026-12-10T02:00:12Z INFO transform_sales: wrote 0 rows to mart.daily_sales partition=2026-12-09
+[logs/transform_sales.log:34] 2026-12-10T02:00:12Z INFO transform_sales: run complete status=success
+[logs/transform_sales.log:35] 2026-12-10T02:43:46Z INFO transform_sales: connection pool healthy active=1228
+[logs/transform_sales.log:36] 2026-12-10T02:53:28Z INFO transform_sales: checkpoint saved id=325119
+[logs/transform_sales.log:37] 2026-12-10T02:59:01Z INFO transform_sales: connection pool healthy active=6300
+[logs/transform_sales.log:38] 2026-12-10T03:48:27Z INFO transform_sales: heartbeat ok latency=111ms</pre>
+  </div>
+  <div id="ev-E10">
+    <p><strong>E10</strong> &middot; read_file &middot;
+<code>config/schedules.yaml:1-12</code>    &middot; <span class="muted">2026-12-28T15:54:36Z</span>
+</p>
+    <pre>read_file: config/schedules.yaml lines 1-12 of 12
+   1| # Nightly schedules, cron in UTC
+   2| jobs:
+   3|   extract_orders:
+   4|     cron: &#34;30 3 * * *&#34;
+   5|     owner: data-platform
+   6|   transform_sales:
+   7|     cron: &#34;0 2 * * *&#34;
+   8|     owner: analytics-eng
+   9|     depends_on: []
+  10|   inventory_sync:
+  11|     cron: &#34;0 4 * * *&#34;
+  12|     owner: supply-chain</pre>
+  </div>
+  <div id="ev-E11">
+    <p><strong>E11</strong> &middot; read_file &middot;
+<code>n/a</code>    &middot; <span class="muted">2026-12-28T15:54:36Z</span>
+</p>
+    <pre>ERROR: file not found in bundle: jobs/transform_sales.py (paths are relative to the bundle root, e.g. repo/files/&lt;path&gt;, config/&lt;file&gt;). Did you mean: logs/transform_sales.log, config/transform_sales.yaml, logs/dashboard_sales.log, logs/extract_orders.log, config/extract_orders.yaml?</pre>
   </div>
 </div></details>
 
 <details><summary>Usage declaration</summary><div class="body">
-  <p>Input tokens: 0 &middot; Output tokens: 0 &middot; Tool calls: 11 &middot; Wall clock: 2.2 s</p>
-  <p>Models: unknown api  &middot; External services: none declared</p>
+  <p>Input tokens: 27872 &middot; Output tokens: 4422 &middot; Tool calls: 11 &middot; Wall clock: 270.72 s</p>
+  <p>Models: gemini:gemini-3.5-flash api, gemini:gemini-3.5-flash-lite api  &middot; External services: none declared</p>
 </div></details>
 </section>
 </main>
-<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (36 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
+<footer class="muted">Reasoning trace: <a href="trace.html">trace.html</a> (19 events) &middot; <a href="trace.jsonl">trace.jsonl</a> &middot; <a href="package.json">package.json</a></footer>
 </body>
 </html>

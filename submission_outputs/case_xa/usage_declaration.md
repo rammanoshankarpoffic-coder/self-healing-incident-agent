@@ -2,11 +2,12 @@
 
 | Model | Version | Calls | Input tokens | Output tokens |
 |---|---|---|---|---|
-| unknown | api | 1 | 0 | 0 |
+| gemini:gemini-3.1-flash-lite | api | 1 | 20717 | 4882 |
+| gemini:gemini-3.5-flash-lite | api | 1 | 0 | 0 |
 
-- Total input tokens: 0
-- Total output tokens: 0
-- Tool calls: 9 (all read-only)
-- Wall-clock time: 0.45 s
+- Total input tokens: 20717
+- Total output tokens: 4882
+- Tool calls: 7 (all read-only)
+- Wall-clock time: 76.17 s
 - External services: none declared
 - Seed: 42

@@ -28,10 +28,20 @@ def main():
     try:
         from .recommend import recommend
         from .llm import USAGE
+        from . import deps
+
         r["recommendation"] = recommend(r)
-        r["usage"].update(USAGE.as_dict())
+
         if r.get("recommendation"):
+            deps.trace_log({
+                "type": "recommendation",
+                "action_type": r["recommendation"]["action_type"],
+                "target": r["recommendation"]["target"],
+                "applied_status": "NOT APPLIED",
+            })
             print("RECOMMEND :", r["recommendation"]["action_type"], "->", r["recommendation"]["target"], "(NOT APPLIED)")
+
+        r["usage"].update(USAGE.as_dict())
     except Exception as e:
         print("recommendation skipped:", e)
     pkg, warnings = assemble(r, name, out, tracker)

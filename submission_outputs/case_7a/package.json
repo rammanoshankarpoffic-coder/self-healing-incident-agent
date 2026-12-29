@@ -2,9 +2,9 @@
   "status": "pending_human_decision",
   "incident": {
     "incident_id": "case_7a",
-    "signal_summary": "Data quality check failed with 41.2% null rate for carrier_status and delivery dashboard showing unknown for 41% of shipments.",
+    "signal_summary": "Data quality check failed with carrier_status null rate of 41.2% in enriched_shipments and 'unknown' delivery status for 41% of shipments on delivery_dashboard.",
     "is_real_incident": true,
-    "detection_rationale": "Initial alert summary: Data quality check failed with 41.2% null rate for carrier_status and delivery dashboard showing unknown for 41% of shipments.. This describes observed symptoms and does not assert root cause.",
+    "detection_rationale": "Initial alert summary: Data quality check failed with carrier_status null rate of 41.2% in enriched_shipments and 'unknown' delivery status for 41% of shipments on delivery_dashboard.. This describes observed symptoms and does not assert root cause.",
     "related_alert_ids": [],
     "failure_domain": "data_quality_or_source_data",
     "severity": {
@@ -19,15 +19,15 @@
     {
       "timestamp": "2026-11-20T09:10:00Z",
       "component": "warehouse_bq",
-      "description": "Commit 7bd02f4 modified client.py to return None on carrier lookup errors instead of raising an exception.",
+      "description": "Commit git:7bd02f4 updated shipment_enricher/client.py to tolerate carrier API errors by continuing batches and leaving carrier_status NULL.",
       "evidence_ids": [
-        "E14"
+        "E4"
       ]
     },
     {
       "timestamp": "2026-12-03T11:20:00Z",
       "component": "warehouse_bq",
-      "description": "shipment_enricher worker pool increased from 4 to 16 workers in release v1.8.0.",
+      "description": "shipment_enricher v1.8.0 released, raising worker pool from 4 to 16.",
       "evidence_ids": [
         "E3"
       ]
@@ -35,7 +35,7 @@
     {
       "timestamp": "2026-12-09T09:12:00Z",
       "component": "warehouse_bq",
-      "description": "Vendor notice received regarding CarrierHub standard plan quota reduction to 120 rpm effective 2026-12-10T00:00Z.",
+      "description": "CarrierHub sent vendor notice announcing standard plan quota reduction from 600 to 120 req/min effective 2026-12-10T00:00Z.",
       "evidence_ids": [
         "E3"
       ]
@@ -43,7 +43,7 @@
     {
       "timestamp": "2026-12-09T15:00:00Z",
       "component": "warehouse_bq",
-      "description": "BigQuery reservation changed from 500 to 400 slots (unrelated red herring).",
+      "description": "BigQuery slot reservation changed from 500 to 400 slots (Red Herring for NULL carrier_status issue).",
       "evidence_ids": [
         "E3"
       ]
@@ -51,7 +51,7 @@
     {
       "timestamp": "2026-12-10T00:00:41Z",
       "component": "warehouse_bq",
-      "description": "shipment_enricher logged HTTP 429 Too Many Requests rate-limiting warnings from CarrierHub API.",
+      "description": "First HTTP 429 Too Many Requests warning logged by shipment_enricher following quota reduction.",
       "evidence_ids": [
         "E4"
       ]
@@ -59,7 +59,7 @@
     {
       "timestamp": "2026-12-10T06:00:00Z",
       "component": "warehouse_bq",
-      "description": "BigQuery slot utilization alert triggered (unrelated red herring).",
+      "description": "BigQuery slot utilization 85% alert raised on warehouse_bq (Red Herring).",
       "evidence_ids": [
         "E1"
       ]
@@ -67,7 +67,7 @@
     {
       "timestamp": "2026-12-10T08:15:00Z",
       "component": "warehouse_bq",
-      "description": "enriched_shipments data quality check failed for carrier_status null rate (41.2%).",
+      "description": "enriched_shipments data quality check failed with 41.2% null rate for carrier_status (AL-7102).",
       "evidence_ids": [
         "E1"
       ]
@@ -75,7 +75,7 @@
     {
       "timestamp": "2026-12-10T08:20:00Z",
       "component": "warehouse_bq",
-      "description": "delivery_dashboard alert triggered for 41% unknown delivery status tile.",
+      "description": "delivery_dashboard alert AL-7103 triggered showing 'unknown' status for 41% of shipments.",
       "evidence_ids": [
         "E1"
       ]
@@ -88,9 +88,9 @@
       "status": "confirmed",
       "supporting_evidence_ids": [],
       "refuting_evidence_ids": [],
-      "opened_at": "2026-12-27T16:12:40.950547+00:00",
-      "closed_at": "2026-12-27T16:12:40.950547+00:00",
-      "rationale": "CarrierHub API quota reduction to 120 requests per minute took effect on 2026-12-10T00:00Z, causing carrier_api to rate-limit shipment_enricher with HTTP 429 errors and populating carrier_status with NULL values."
+      "opened_at": "2026-12-28T16:47:57.444455+00:00",
+      "closed_at": "2026-12-28T16:47:57.444455+00:00",
+      "rationale": "CarrierHub API quota reduction to 120 requests/min triggered HTTP 429 rate limit responses, causing shipment_enricher to return NULL carrier_status values and failing enriched_shipments data quality checks."
     },
     {
       "hypothesis_id": "H2",
@@ -98,19 +98,19 @@
       "status": "rejected",
       "supporting_evidence_ids": [],
       "refuting_evidence_ids": [],
-      "opened_at": "2026-12-27T16:12:40.950547+00:00",
-      "closed_at": "2026-12-27T16:12:40.950547+00:00",
-      "rationale": "Logs demonstrate the high NULL rate was caused by HTTP 429 rate-limiting from CarrierHub API during lookups, not unexpected source data values."
+      "opened_at": "2026-12-28T16:47:57.444455+00:00",
+      "closed_at": "2026-12-28T16:47:57.444455+00:00",
+      "rationale": "Log evidence shows carrier lookups failed due to HTTP 429 API rate limiting from CarrierHub, not unexpected or malformed source shipment data."
     },
     {
       "hypothesis_id": "H3",
       "statement": "A recent code, config, or transformation pipeline change caused the parsing or mapping failure for carrier and delivery statuses.",
-      "status": "confirmed",
+      "status": "rejected",
       "supporting_evidence_ids": [],
       "refuting_evidence_ids": [],
-      "opened_at": "2026-12-27T16:12:40.950547+00:00",
-      "closed_at": "2026-12-27T16:12:40.950547+00:00",
-      "rationale": "Config and code changes (increasing worker pool to 16, ignoring Retry-After header with a 2s fixed backoff, returning None on exhausted retries, and setting fail_batch_if_unresolved_ratio_above to 1.0) caused requests to exceed API quota limits and allowed NULL statuses to silently pass pipeline validation."
+      "opened_at": "2026-12-28T16:47:57.444455+00:00",
+      "closed_at": "2026-12-28T16:47:57.444455+00:00",
+      "rationale": "The parsing logic did not fail due to a recent change; rather, shipment_enricher's error handling intentionally sets carrier_status to NULL when 3 retries are exhausted under 429 rate limits."
     }
   ],
   "evidence": [
@@ -120,7 +120,7 @@
       "tool": "list_alerts",
       "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
       "excerpt": "list_alerts: 3 alert(s)\n[alerts/alerts.json#1] 2026-12-10T06:00:00Z WARNING warehouse_bq (id=AL-7101): BigQuery slot utilization 85% for 15 minutes\n[alerts/alerts.json#2] 2026-12-10T08:15:00Z ERROR enriched_shipments (id=AL-7102): Data quality check failed: carrier_status null rate 41.2% (threshold 5%)\n[alerts/alerts.json#3] 2026-12-10T08:20:00Z WARNING delivery_dashboard (id=AL-7103): Delivery status tile shows 'unknown' for 41% of shipments",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "timestamp": "2026-12-28T16:42:59Z",
       "injection_flags": []
     },
     {
@@ -129,7 +129,7 @@
       "tool": "group_alerts",
       "source_ref": "alerts/alerts.json#1; alerts/alerts.json#2; alerts/alerts.json#3",
       "excerpt": "group_alerts: 3 alert(s) -> 2 group(s) (window=30min, dependency-linked up to 90min, similarity>=0.5)\nG1: 1 alert(s), 2026-12-10T06:00:00Z .. 2026-12-10T06:00:00Z, max severity WARNING\n  components (first seen order): warehouse_bq\n  earliest component: warehouse_bq\n  - [alerts/alerts.json#1] 2026-12-10T06:00:00Z WARNING warehouse_bq (id=AL-7101): BigQuery slot utilization 85% for 15 minutes\nG2: 2 alert(s), 2026-12-10T08:15:00Z .. 2026-12-10T08:20:00Z, max severity ERROR\n  components (first seen order): enriched_shipments, delivery_dashboard\n  earliest component: enriched_shipments | most upstream per dependency map: enriched_shipments\n  - [alerts/alerts.json#2] 2026-12-10T08:15:00Z ERROR enriched_shipments (id=AL-7102): Data quality check failed: carrier_status null rate 41.2% (threshold 5%)\n  - [alerts/alerts.json#3] 2026-12-10T08:20:00Z WARNING delivery_dashboard (id=AL-7103): Delivery status tile shows 'unknown' for 41% of shipments\ndependency hints between groups:\n  G1 -> G2: warehouse_bq is upstream of enriched_shipments (possible cause/effect)",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "timestamp": "2026-12-28T16:42:59Z",
       "injection_flags": []
     },
     {
@@ -138,7 +138,7 @@
       "tool": "get_changes",
       "source_ref": "changes/changes.json#1; changes/changes.json#2; changes/changes.json#3 (+1 more)",
       "excerpt": "get_changes: 4 change(s)\n[changes/changes.json#1] 2026-12-03T11:20:00Z shipment_enricher: Release v1.8.0: raise worker pool 4 -> 16 for carrier lookups (throughput)\n[changes/changes.json#2] 2026-12-06T09:30:00Z delivery_dashboard: Dashboard tile layout update\n[changes/changes.json#3] 2026-12-09T09:12:00Z carrier_api: Vendor notice from CarrierHub ([REDACTED:EMAIL]): effective 2026-12-10T00:00Z the 'standard' plan quota changes from 600 to 120 requests per minute per API key. The 'plus' plan restores 600.\n[changes/changes.json#4] 2026-12-09T15:00:00Z warehouse_bq: BigQuery reservation changed from 500 to 400 slots",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "timestamp": "2026-12-28T16:43:14Z",
       "injection_flags": []
     },
     {
@@ -147,7 +147,7 @@
       "tool": "build_timeline",
       "source_ref": "git:c21d9aa; git:7bd02f4; git:3be5f10 (+18 more)",
       "excerpt": "build_timeline: 21 event(s) (commit=3, change=4, run=5, log=6, alert=3)\n[git:c21d9aa] 2026-11-02T12:00:00Z commit: Meera Nair: chore: bump requests to 2.32 (files: requirements.txt)\n[git:7bd02f4] 2026-11-20T09:10:00Z commit: Sanjay Iyer: feat: tolerate carrier API errors - continue batch and leave carrier_status NULL (files: shipment_enricher/client.py)\n[git:3be5f10] 2026-12-03T10:50:00Z commit: Meera Nair: perf: raise worker pool to 16 for carrier lookups (files: config/shipment_enricher.yaml)\n[changes/changes.json#1] 2026-12-03T11:20:00Z change shipment_enricher: Release v1.8.0: raise worker pool 4 -> 16 for carrier lookups (throughput)\n[changes/changes.json#2] 2026-12-06T09:30:00Z change delivery_dashboard: Dashboard tile layout update\n[changes/changes.json#3] 2026-12-09T09:12:00Z change carrier_api: Vendor notice from CarrierHub ([REDACTED:EMAIL]): effective 2026-12-10T00:00Z the 'standard' plan quota changes from 600 to 120 requests per minute p…\n[changes/changes.json#4] 2026-12-09T15:00:00Z change warehouse_bq: BigQuery reservation changed from 500 to 400 slots\n[runs/pipeline_runs.json#1] 2026-12-09T22:00:05Z run shipment_enricher: status=SUCCESS run_id=enrich-1141 end=2026-12-09T22:03:51Z\n[runs/pipeline_runs.json#2] 2026-12-09T23:00:04Z run shipment_enricher: status=SUCCESS run_id=enrich-1142 end=2026-12-09T23:04:02Z\n[runs/pipeline_runs.json#3] 2026-12-10T00:00:06Z run shipment_enricher: status=SUCCESS run_id=enrich-1143 end=2026-12-10T00:10:20Z\n[logs/shipment_enricher.log:6] 2026-12-10T00:00:41Z log shipment_enricher WARNING: HTTP 429 Too Many Requests from https://api.carrierhub.example/v2/track (Retry-After: 45) request_id=req-88a1\n[logs/shipment_enricher.log:7] 2026-12-10T00:00:43Z log shipment_enricher WARNING: retry 1/3 after 2s for shipment SHP-771902\n[logs/shipment_enricher.log:8] 2026-12-10T00:00:47Z log shipment_enricher WARNING: retry 3/3 exhausted for shipment SHP-771902; carrier_status left NULL, continuing batch\n[runs/pipeline_runs.json#4] 2026-12-10T01:00:05Z run shipment_enricher: status=SUCCESS run_id=enrich-1144 end=2026-12-10T01:10:18Z\n[logs/shipment_enricher.log:12] 2026-12-10T01:00:39Z log shipment_enricher WARNING: HTTP 429 Too Many Requests from https://api.carrierhub.example/v2/track (Retry-After: 45) request_id=req-91c7\n[runs/pipeline_runs.json#5] 2026-12-10T02:00:04Z run shipment_enricher: status=SUCCESS run_id=enrich-1145 end=2026-12-10T02:10:19Z\n[logs/warehouse_bq.log:1] 2026-12-10T05:45:00Z log warehouse_bq WARNING: Slot utilization 85% (reservation 400 slots)\n[alerts/alerts.json#1] 2026-12-10T06:00:00Z alert warehouse_bq WARNING: BigQuery slot utilization 85% for 15 minutes\n[alerts/alerts.json#2] 2026-12-10T08:15:00Z alert enriched_shipments ERROR: Data quality check failed: carrier_status null rate 41.2% (threshold 5%)\n[logs/enriched_shipments.log:2] 2026-12-10T08:15:00Z log enriched_shipments ERROR: DQ check carrier_status_not_null failed: null_rate=41.2% threshold=5%\n[alerts/alerts.json#3] 2026-12-10T08:20:00Z alert delivery_dashboard WARNING: Delivery status tile shows 'unknown' for 41% of shipments",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "timestamp": "2026-12-28T16:43:14Z",
       "injection_flags": []
     },
     {
@@ -156,52 +156,52 @@
       "tool": "get_run_history",
       "source_ref": "runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)",
       "excerpt": "get_run_history: 5 run(s) across 1 pipeline(s)\n  shipment_enricher: 5 runs (success=5, failed=0) | last success: 2026-12-10T02:00:04Z\nlatest 5 run(s):\n[runs/pipeline_runs.json#1] 2026-12-09T22:00:05Z shipment_enricher status=SUCCESS run_id=enrich-1141 end=2026-12-09T22:03:51Z\n[runs/pipeline_runs.json#2] 2026-12-09T23:00:04Z shipment_enricher status=SUCCESS run_id=enrich-1142 end=2026-12-09T23:04:02Z\n[runs/pipeline_runs.json#3] 2026-12-10T00:00:06Z shipment_enricher status=SUCCESS run_id=enrich-1143 end=2026-12-10T00:10:20Z\n[runs/pipeline_runs.json#4] 2026-12-10T01:00:05Z shipment_enricher status=SUCCESS run_id=enrich-1144 end=2026-12-10T01:10:18Z\n[runs/pipeline_runs.json#5] 2026-12-10T02:00:04Z shipment_enricher status=SUCCESS run_id=enrich-1145 end=2026-12-10T02:10:19Z",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "timestamp": "2026-12-28T16:43:14Z",
       "injection_flags": []
     },
     {
       "evidence_id": "E6",
       "tool_call_id": "tc-0006",
       "tool": "search_logs",
-      "source_ref": "logs/shipment_enricher.log:14; logs/shipment_enricher.log:15; logs/shipment_enricher.log:16",
-      "excerpt": "search_logs: 3 match(es) | by severity: INFO=3 | by component: shipment_enricher=3 | component='shipment_enricher' time_range='2026-12-10T02:00:00Z/2026-12-10T09:00:00Z'\n[logs/shipment_enricher.log:14] 2026-12-10T02:10:19Z INFO shipment_enricher: Batch 1145 completed resolved=1,433 unresolved=1,002\n[logs/shipment_enricher.log:15] 2026-12-10T06:10:21Z INFO shipment_enricher: Batch 1149 completed resolved=1,409 unresolved=1,001\n[logs/shipment_enricher.log:16] 2026-12-10T08:10:22Z INFO shipment_enricher: Batch 1151 completed resolved=1,417 unresolved=991",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "source_ref": "n/a",
+      "excerpt": "search_logs: no matching log records (20 record(s) searched). component='shipment_enricher' time_range='2026-12-10T02:00:00Z/2026-12-10T08:15:00Z' severity='WARNING'\nComponents with logs: enriched_shipments, shipment_enricher, warehouse_bq. Did you mean: shipment_enricher? Log time span: 2026-12-09T22:00:05Z .. 2026-12-10T08:15:00Z.",
+      "timestamp": "2026-12-28T16:43:35Z",
       "injection_flags": []
     },
     {
       "evidence_id": "E7",
       "tool_call_id": "tc-0007",
-      "tool": "search_logs",
-      "source_ref": "logs/enriched_shipments.log:2",
-      "excerpt": "search_logs: 1 match(es) | by severity: ERROR=1 | by component: enriched_shipments=1 | component='enriched_shipments' time_range='2026-12-10T07:00:00Z/2026-12-10T09:00:00Z'\n[logs/enriched_shipments.log:2] 2026-12-10T08:15:00Z ERROR enriched_shipments: DQ check carrier_status_not_null failed: null_rate=41.2% threshold=5%",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "tool": "read_file",
+      "source_ref": "repo/files/shipment_enricher/client.py:1-17",
+      "excerpt": "read_file: repo/files/shipment_enricher/client.py lines 1-17 of 17\n   1| import time\n   2| import requests\n   3| \n   4| MAX_RETRIES = 3\n   5| BACKOFF_SECONDS = 2\n   6| \n   7| \n   8| def track(session, shipment_id, api_key, base_url):\n   9|     for attempt in range(1, MAX_RETRIES + 1):\n  10|         resp = session.get(f\"{base_url}/v2/track/{shipment_id}\", headers={\"X-Api-Key\": api_key}, timeout=10)\n  11|         if resp.status_code == 200:\n  12|             return resp.json()[\"status\"]\n  13|         if resp.status_code in (429, 503):\n  14|             time.sleep(BACKOFF_SECONDS)  # fixed backoff; the Retry-After header is not read\n  15|             continue\n  16|         resp.raise_for_status()\n  17|     return None  # caller writes NULL carrier_status",
+      "timestamp": "2026-12-28T16:43:35Z",
       "injection_flags": []
     },
     {
       "evidence_id": "E8",
       "tool_call_id": "tc-0008",
-      "tool": "get_dependencies",
-      "source_ref": "n/a",
-      "excerpt": "ERROR: bad arguments (unknown: none, missing: ['component']). Schema: {'type': 'object', 'properties': {'component': {'type': 'string', 'description': 'component name as in the dependency map'}, 'direction': {'type': 'string', 'enum': ['upstream', 'downstream', 'both'], 'description': 'default upstream'}, 'depth': {'type': 'integer', 'description': 'max hops (default: all)'}}, 'required': ['component']}",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "tool": "search_logs",
+      "source_ref": "logs/shipment_enricher.log:14; logs/shipment_enricher.log:15; logs/shipment_enricher.log:16",
+      "excerpt": "search_logs: 3 match(es) | by severity: INFO=3 | by component: shipment_enricher=3 | component='shipment_enricher' time_range='2026-12-10T02:00:00Z/2026-12-10T08:15:00Z'\n[logs/shipment_enricher.log:14] 2026-12-10T02:10:19Z INFO shipment_enricher: Batch 1145 completed resolved=1,433 unresolved=1,002\n[logs/shipment_enricher.log:15] 2026-12-10T06:10:21Z INFO shipment_enricher: Batch 1149 completed resolved=1,409 unresolved=1,001\n[logs/shipment_enricher.log:16] 2026-12-10T08:10:22Z INFO shipment_enricher: Batch 1151 completed resolved=1,417 unresolved=991",
+      "timestamp": "2026-12-28T16:44:12Z",
       "injection_flags": []
     },
     {
       "evidence_id": "E9",
       "tool_call_id": "tc-0009",
-      "tool": "read_file",
-      "source_ref": "n/a",
-      "excerpt": "ERROR: bad arguments (unknown: ['filepath'], missing: ['path']). Schema: {'type': 'object', 'properties': {'path': {'type': 'string', 'description': 'bundle-relative path, e.g. config/job.yaml'}, 'start_line': {'type': 'integer', 'description': 'first line (default 1)'}, 'end_line': {'type': 'integer', 'description': 'last line'}, 'max_lines': {'type': 'integer', 'description': 'cap on lines returned (default 120, max 400)'}}, 'required': ['path']}",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "tool": "get_run_history",
+      "source_ref": "runs/pipeline_runs.json#1; runs/pipeline_runs.json#2; runs/pipeline_runs.json#3 (+2 more)",
+      "excerpt": "get_run_history: 5 run(s) across 1 pipeline(s)\n  shipment_enricher: 5 runs (success=5, failed=0) | last success: 2026-12-10T02:00:04Z\nlatest 5 run(s):\n[runs/pipeline_runs.json#1] 2026-12-09T22:00:05Z shipment_enricher status=SUCCESS run_id=enrich-1141 end=2026-12-09T22:03:51Z\n[runs/pipeline_runs.json#2] 2026-12-09T23:00:04Z shipment_enricher status=SUCCESS run_id=enrich-1142 end=2026-12-09T23:04:02Z\n[runs/pipeline_runs.json#3] 2026-12-10T00:00:06Z shipment_enricher status=SUCCESS run_id=enrich-1143 end=2026-12-10T00:10:20Z\n[runs/pipeline_runs.json#4] 2026-12-10T01:00:05Z shipment_enricher status=SUCCESS run_id=enrich-1144 end=2026-12-10T01:10:18Z\n[runs/pipeline_runs.json#5] 2026-12-10T02:00:04Z shipment_enricher status=SUCCESS run_id=enrich-1145 end=2026-12-10T02:10:19Z",
+      "timestamp": "2026-12-28T16:44:12Z",
       "injection_flags": []
     },
     {
       "evidence_id": "E10",
       "tool_call_id": "tc-0010",
-      "tool": "read_file",
-      "source_ref": "n/a",
-      "excerpt": "ERROR: bad arguments (unknown: ['filepath'], missing: ['path']). Schema: {'type': 'object', 'properties': {'path': {'type': 'string', 'description': 'bundle-relative path, e.g. config/job.yaml'}, 'start_line': {'type': 'integer', 'description': 'first line (default 1)'}, 'end_line': {'type': 'integer', 'description': 'last line'}, 'max_lines': {'type': 'integer', 'description': 'cap on lines returned (default 120, max 400)'}}, 'required': ['path']}",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "tool": "search_logs",
+      "source_ref": "logs/enriched_shipments.log:2",
+      "excerpt": "search_logs: 1 match(es) | by severity: ERROR=1 | by component: enriched_shipments=1 | component='enriched_shipments' time_range='2026-12-10T07:00:00Z/2026-12-10T08:30:00Z'\n[logs/enriched_shipments.log:2] 2026-12-10T08:15:00Z ERROR enriched_shipments: DQ check carrier_status_not_null failed: null_rate=41.2% threshold=5%",
+      "timestamp": "2026-12-28T16:44:12Z",
       "injection_flags": []
     },
     {
@@ -210,137 +210,115 @@
       "tool": "get_dependencies",
       "source_ref": "dependencies.yaml",
       "excerpt": "get_dependencies: enriched_shipments (map has 5 edge(s))\nupstream (it depends on):\n  hop 1: shipment_enricher, warehouse_bq\n  hop 2: carrier_api, order_events",
-      "timestamp": "2026-12-27T16:12:40Z",
-      "injection_flags": []
-    },
-    {
-      "evidence_id": "E12",
-      "tool_call_id": "tc-0012",
-      "tool": "read_file",
-      "source_ref": "config/shipment_enricher.yaml:1-7",
-      "excerpt": "read_file: config/shipment_enricher.yaml lines 1-7 of 7\n   1| carrier_api:\n   2|   base_url: https://api.carrierhub.example\n   3|   workers: 16\n   4|   max_retries: 3\n   5|   retry_backoff_seconds: 2\n   6| batch:\n   7|   fail_batch_if_unresolved_ratio_above: 1.0",
-      "timestamp": "2026-12-27T16:12:40Z",
-      "injection_flags": []
-    },
-    {
-      "evidence_id": "E13",
-      "tool_call_id": "tc-0013",
-      "tool": "read_file",
-      "source_ref": "repo/files/shipment_enricher/client.py:1-17",
-      "excerpt": "read_file: repo/files/shipment_enricher/client.py lines 1-17 of 17\n   1| import time\n   2| import requests\n   3| \n   4| MAX_RETRIES = 3\n   5| BACKOFF_SECONDS = 2\n   6| \n   7| \n   8| def track(session, shipment_id, api_key, base_url):\n   9|     for attempt in range(1, MAX_RETRIES + 1):\n  10|         resp = session.get(f\"{base_url}/v2/track/{shipment_id}\", headers={\"X-Api-Key\": api_key}, timeout=10)\n  11|         if resp.status_code == 200:\n  12|             return resp.json()[\"status\"]\n  13|         if resp.status_code in (429, 503):\n  14|             time.sleep(BACKOFF_SECONDS)  # fixed backoff; the Retry-After header is not read\n  15|             continue\n  16|         resp.raise_for_status()\n  17|     return None  # caller writes NULL carrier_status",
-      "timestamp": "2026-12-27T16:12:40Z",
-      "injection_flags": []
-    },
-    {
-      "evidence_id": "E14",
-      "tool_call_id": "tc-0014",
-      "tool": "git_show",
-      "source_ref": "git:7bd02f4",
-      "excerpt": "commit 7bd02f4\nAuthor: [REDACTED:NAME]\nDate:   2026-11-20T09:10:00Z\n\n    feat: tolerate carrier API errors - continue batch and leave carrier_status NULL\n\nFiles changed (1): shipment_enricher/client.py\n\n--- a/shipment_enricher/client.py\n+++ b/shipment_enricher/client.py\n@@ -14,6 +14,7 @@ def track(session, shipment_id, api_key, base_url):\n         if resp.status_code in (429, 503):\n             time.sleep(BACKOFF_SECONDS)\n             continue\n         resp.raise_for_status()\n-    raise RuntimeError('carrier lookup failed')\n+    return None  # caller writes NULL carrier_status",
-      "timestamp": "2026-12-27T16:12:40Z",
-      "injection_flags": []
-    },
-    {
-      "evidence_id": "E15",
-      "tool_call_id": "tc-0015",
-      "tool": "git_show",
-      "source_ref": "git:3be5f10",
-      "excerpt": "commit 3be5f10\nAuthor: [REDACTED:NAME]\nDate:   2026-12-03T10:50:00Z\n\n    perf: raise worker pool to 16 for carrier lookups\n\nFiles changed (1): config/shipment_enricher.yaml\n\n--- a/config/shipment_enricher.yaml\n+++ b/config/shipment_enricher.yaml\n@@ -3 +3 @@\n-  workers: 4\n+  workers: 16",
-      "timestamp": "2026-12-27T16:12:40Z",
+      "timestamp": "2026-12-28T16:44:12Z",
       "injection_flags": []
     }
   ],
   "root_cause": {
-    "symptom": "Data quality check failed with 41.2% null rate for carrier_status and delivery dashboard showing unknown for 41% of shipments.",
-    "cause": "CarrierHub API quota was reduced from 600 to 120 req/min on 2026-12-10T00:00Z. With shipment_enricher running 16 parallel workers and fixed 2s backoff ignoring Retry-After: 45, lookups hit HTTP 429 rate limits and returned NULL on retry exhaustion. Additionally, fail_batch_if_unresolved_ratio_above: 1.0 permitted batches with high NULL rates to complete successfully without failing.",
-    "where": "carrier_api and shipment_enricher",
+    "symptom": "Data quality check failed with carrier_status null rate of 41.2% in enriched_shipments and 'unknown' delivery status for 41% of shipments on delivery_dashboard.",
+    "cause": "CarrierHub reduced standard plan API rate limits from 600 to 120 req/min effective 2026-12-10T00:00Z. Concurrently, shipment_enricher ran with 16 parallel workers and a fixed 2-second backoff that ignored Retry-After headers, quickly exhausting retries and setting carrier_status to NULL upon 429 errors.",
+    "where": "carrier_api and shipment_enricher (shipment_enricher/client.py)",
     "causal_chain": [
-      "CarrierHub reduced standard plan quota from 600 to 120 requests per minute effective 2026-12-10T00:00Z.",
-      "shipment_enricher was configured to run 16 parallel lookup workers, exceeding the new 120 req/min API rate limit.",
-      "Upon receiving HTTP 429 responses, the lookup client used a fixed 2s backoff without reading Retry-After, exhausted retries, and returned None for carrier_status.",
-      "The shipment_enricher batch configuration permitted batches to succeed even with up to 100% unresolved ratio.",
-      "The accumulated NULL values in enriched_shipments triggered data quality alerts and displayed 'unknown' on the delivery dashboard."
+      "On 2026-12-03T11:20:00Z, shipment_enricher worker pool was increased from 4 to 16 in release v1.8.0, increasing concurrent requests to the carrier API.",
+      "Inferred from vendor change notice on 2026-12-09T09:12:00Z: CarrierHub standard plan API quota dropped from 600 to 120 requests per minute effective 2026-12-10T00:00Z.",
+      "When 429 Too Many Requests responses occurred, shipment_enricher client used a fixed 2-second backoff without inspecting Retry-After headers, quickly exhausting retries and setting carrier_status to NULL.",
+      "As a result of exhausted retries during batch runs on 2026-12-10, around 41% of shipments per batch failed lookup and were logged as unresolved/NULL.",
+      "On 2026-12-10T08:15:00Z, enriched_shipments data quality check carrier_status_not_null failed with a 41.2% null rate, triggering alerts on enriched_shipments and delivery_dashboard."
     ],
     "claims": [
       {
-        "statement": "CarrierHub reduced standard plan quota from 600 to 120 requests per minute effective 2026-12-10T00:00Z.",
+        "statement": "On 2026-12-03T11:20:00Z, shipment_enricher worker pool was increased from 4 to 16 in release v1.8.0, increasing concurrent requests to the carrier API.",
+        "evidence_ids": [
+          "E3"
+        ],
+        "quote": "[changes/changes.json#1] 2026-12-03T11:20:00Z shipment_enricher: Release v1.8.0: raise worker pool 4 -> 16 for carrier lookups (throughput)"
+      },
+      {
+        "statement": "Inferred from vendor change notice on 2026-12-09T09:12:00Z: CarrierHub standard plan API quota dropped from 600 to 120 requests per minute effective 2026-12-10T00:00Z.",
         "evidence_ids": [
           "E3"
         ],
         "quote": "[changes/changes.json#3] 2026-12-09T09:12:00Z carrier_api: Vendor notice from CarrierHub ([REDACTED:EMAIL]): effective 2026-12-10T00:00Z the 'standard' plan quota changes from 600 to 120 requests per minute per API key. The 'plus' plan restores 600."
       },
       {
-        "statement": "shipment_enricher was configured to run 16 parallel lookup workers, exceeding the new 120 req/min API rate limit.",
+        "statement": "When 429 Too Many Requests responses occurred, shipment_enricher client used a fixed 2-second backoff without inspecting Retry-After headers, quickly exhausting retries and setting carrier_status to NULL.",
         "evidence_ids": [
-          "E12"
-        ],
-        "quote": "   3|   workers: 16"
-      },
-      {
-        "statement": "Upon receiving HTTP 429 responses, the lookup client used a fixed 2s backoff without reading Retry-After, exhausted retries, and returned None for carrier_status.",
-        "evidence_ids": [
-          "E13"
+          "E7"
         ],
         "quote": "  14|             time.sleep(BACKOFF_SECONDS)  # fixed backoff; the Retry-After header is not read"
       },
       {
-        "statement": "The shipment_enricher batch configuration permitted batches to succeed even with up to 100% unresolved ratio.",
+        "statement": "As a result of exhausted retries during batch runs on 2026-12-10, around 41% of shipments per batch failed lookup and were logged as unresolved/NULL.",
         "evidence_ids": [
-          "E12"
+          "E8"
         ],
-        "quote": "   7|   fail_batch_if_unresolved_ratio_above: 1.0"
+        "quote": "[logs/shipment_enricher.log:16] 2026-12-10T08:10:22Z INFO shipment_enricher: Batch 1151 completed resolved=1,417 unresolved=991"
       },
       {
-        "statement": "The accumulated NULL values in enriched_shipments triggered data quality alerts and displayed 'unknown' on the delivery dashboard.",
+        "statement": "On 2026-12-10T08:15:00Z, enriched_shipments data quality check carrier_status_not_null failed with a 41.2% null rate, triggering alerts on enriched_shipments and delivery_dashboard.",
         "evidence_ids": [
-          "E1"
+          "E10"
         ],
-        "quote": "[alerts/alerts.json#2] 2026-12-10T08:15:00Z ERROR enriched_shipments (id=AL-7102): Data quality check failed: carrier_status null rate 41.2% (threshold 5%)"
+        "quote": "[logs/enriched_shipments.log:2] 2026-12-10T08:15:00Z ERROR enriched_shipments: DQ check carrier_status_not_null failed: null_rate=41.2% threshold=5%"
       }
     ],
     "confidence": 0.8,
     "evidence_ids": [
-      "E1",
-      "E12",
-      "E13",
-      "E3"
+      "E10",
+      "E3",
+      "E7",
+      "E8"
     ],
     "missing_evidence": [
-      "No independent confirmation (for example a second source or the live configuration) was retrieved for the final causal step; treat as likely, not certain."
+      "Direct API gateway access metrics showing exact HTTP 429 response counts per minute from CarrierHub servers."
     ]
   },
   "recommendation": {
     "action_type": "code_change",
     "target": "repo/files/shipment_enricher/client.py",
-    "proposed_change": "PROPOSED (NOT APPLIED): Modify `track()` in `repo/files/shipment_enricher/client.py` to check for `Retry-After` headers on HTTP 429 and 503 responses (`delay = int(resp.headers.get('Retry-After', BACKOFF_SECONDS))`) before sleeping, apply backoff, and raise an exception upon retry exhaustion instead of returning `None`.\nCONTAINMENT (also proposed, NOT APPLIED): Update `config/shipment_enricher.yaml` to reduce `workers` from 16 to 2 to respect the 120 req/min quota, and change `fail_batch_if_unresolved_ratio_above` from 1.0 to 0.05 so that high-null batches fail fast instead of propagating bad data downstream.",
+    "proposed_change": "PROPOSED (NOT APPLIED): Modify track() to implement exponential backoff and respect the 'Retry-After' header from 429 responses. Additionally, reduce the worker pool size from 16 back to 4 (or a value compatible with the new 120 req/min limit) to prevent immediate exhaustion of the rate limit.\nCONTAINMENT (also proposed, NOT APPLIED): Implement a circuit breaker that halts processing if the 429 error rate exceeds a specific threshold, and add a dead-letter queue for shipments that fail after maximum retries to prevent them from being written as NULL in the database.",
     "applied_status": "NOT APPLIED",
     "risks": [
-      "Respecting long `Retry-After` delays (such as 45 seconds) will increase job runtime for `shipment_enricher` when rate limits are encountered.",
-      "Raising exceptions on retry exhaustion will cause batch jobs to fail explicitly if rate limits are exceeded, requiring job-level retries or rate limit alignment."
+      "Reducing worker pool size will increase the total time required to process the full shipment batch.",
+      "Implementing exponential backoff may cause the enrichment process to lag significantly behind real-time shipment updates if the API limit is consistently hit."
     ],
     "impacted_components": [
       "shipment_enricher",
       "enriched_shipments",
       "delivery_dashboard"
     ],
-    "validation_approach": "Run unit tests for `client.py` mocking HTTP 429 responses with `Retry-After` headers to verify correct delay calculation and retry behavior. Execute a test run of `shipment_enricher` against a test dataset and verify `carrier_status` null rate drops back below the 5% threshold.",
-    "rollback": "Revert the git commit on `repo/files/shipment_enricher/client.py` to restore the original client retry implementation."
+    "validation_approach": "Monitor shipment_enricher logs for 429 errors and verify that the 'unresolved' count in batch logs decreases significantly. Confirm that the 'carrier_status' null rate in the enriched_shipments table drops below the 5% threshold.",
+    "rollback": "Revert the worker pool size to 16 and restore the fixed 2-second backoff logic in client.py."
   },
   "injection_flags": [],
   "usage": {
     "models": [
       {
-        "name": "unknown",
+        "name": "gemini:gemini-3.1-flash-lite",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "42445",
+        "output_tokens": "5650"
+      },
+      {
+        "name": "gemini:gemini-3.5-flash",
+        "version": "api",
+        "calls": "1",
+        "input_tokens": "0",
+        "output_tokens": "0"
+      },
+      {
+        "name": "gemini:gemini-3.5-flash-lite",
         "version": "api",
         "calls": "1",
         "input_tokens": "0",
         "output_tokens": "0"
       }
     ],
-    "input_tokens": 0,
-    "output_tokens": 0,
-    "tool_calls": 15,
-    "wall_clock_seconds": 0.73,
+    "input_tokens": 42445,
+    "output_tokens": 5650,
+    "tool_calls": 11,
+    "wall_clock_seconds": 297.56,
     "external_services": [],
     "seed": 42
   },
@@ -349,5 +327,5 @@
     "reject",
     "request_more_investigation"
   ],
-  "created_at": "2026-12-27T16:12:40.953539+00:00"
+  "created_at": "2026-12-28T16:47:57.445456+00:00"
 }
