@@ -232,3 +232,12 @@ sample_incidents/_scratch/
 output/
 !sample_incidents/**/logs/
 !sample_incidents/**/*.log
+
+# Private benchmark inputs, verification runs, local backups & temporary Office files
+hardcore_benchmark_incident.json
+prepare_benchmark.py
+verification/
+submission_outputs_backup/
+~$*.pptx
+~$*
+*.tmp

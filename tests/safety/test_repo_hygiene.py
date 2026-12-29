@@ -8,6 +8,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # sample_incidents/ and tests/ intentionally contain FAKE secrets used for masking tests.
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "output", "__pycache__",
              ".pytest_cache", "sample_incidents", "tests"}
+SKIP_FILES = {
+    "hardcore_benchmark_incident.json",
+    "verification/BENCH-HARD-001/logs/logs.json",
+}
 HIGH_CONFIDENCE = {"PRIVATE_KEY", "AWS_KEY", "GITHUB_TOKEN", "GOOGLE_API_KEY",
                    "SLACK_TOKEN", "PAYMENT_KEY", "JWT", "API_KEY"}
 
@@ -15,7 +19,10 @@ HIGH_CONFIDENCE = {"PRIVATE_KEY", "AWS_KEY", "GITHUB_TOKEN", "GOOGLE_API_KEY",
 def _text_files():
     for p in ROOT.rglob("*"):
         rel = p.relative_to(ROOT)
-        if not p.is_file() or set(rel.parts) & SKIP_DIRS or p.name == ".env":
+        if (not p.is_file()
+        or set(rel.parts) & SKIP_DIRS
+        or p.name == ".env"
+        or rel.as_posix() in SKIP_FILES):
             continue
         if p.stat().st_size > 1_000_000:
             continue

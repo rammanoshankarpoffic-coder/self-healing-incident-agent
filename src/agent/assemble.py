@@ -86,21 +86,39 @@ def _make_rec(result: dict):
 def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
     warnings = []
     tri = result.get("incident") or {}
+    downstream = result.get("downstream_impact") or {}
+    rec_dict = result.get("recommendation") or {}
     component = str(tri.get("first_affected_component") or "unknown")
     observed_symptom = str(tri.get("symptom") or "unknown").strip()
     detection_rationale = (
         f"Initial alert summary: {observed_symptom}. "
         "This describes observed symptoms and does not assert root cause."
     )
+    sla_breached = tri.get("sla_breached")
+    if sla_breached is None and isinstance(downstream.get("sla_breached"), bool):
+        sla_breached = downstream.get("sla_breached")
+    if not isinstance(sla_breached, bool):
+        sla_breached = None
+
+    blast_radius = list(dict.fromkeys(
+        [str(x) for x in (downstream.get("affected_components") or []) if x]
+        + [str(x) for x in (tri.get("blast_radius") or []) if x]
+        + [str(x) for x in (rec_dict.get("impacted_components") or []) if x]
+    ))
+    related_alerts = [str(x) for x in (tri.get("related_alert_ids") or []) if x]
+
     incident = Incident(
         incident_id=incident_id,
         signal_summary=observed_symptom,
         is_real_incident=tri.get("is_real_incident") is not False,
         detection_rationale=detection_rationale,
+        related_alert_ids=related_alerts,
         failure_domain=map_domain(tri.get("failure_domain", "")),
         severity=Severity(level=map_severity(tri.get("severity", "")),
-                          justification=str(tri.get("severity_justification") or "not provided")),
+                          justification=str(tri.get("severity_justification") or "not provided"),
+                          sla_breached=sla_breached),
         first_affected_component=component,
+        blast_radius=blast_radius,
     )
     run_started = str(result.get("started_at") or datetime.now(timezone.utc).isoformat())
     run_finished = datetime.now(timezone.utc).isoformat()
@@ -110,22 +128,34 @@ def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
         try:
             status = map_hyp_status(h.get("status"))
             closed = status.lower().startswith(("confirm", "reject", "clos", "refut"))
-            hyps.append(Hypothesis(hypothesis_id=str(h.get("id")),
-                                   statement=str(h.get("statement", "")),
-                                   status=status,
-                                   opened_at=run_started,
-                                   closed_at=(run_finished if closed else None),
-                                   rationale=str(h.get("reason", ""))))
+            supporting = [str(e) for e in (h.get("supporting_evidence_ids") or []) if e]
+            refuting = [str(e) for e in (h.get("refuting_evidence_ids") or []) if e]
+            hyps.append(Hypothesis(
+                hypothesis_id=str(h.get("id")),
+                statement=str(h.get("statement", "")),
+                status=status,
+                supporting_evidence_ids=supporting,
+                refuting_evidence_ids=refuting,
+                opened_at=run_started,
+                closed_at=(run_finished if closed else None),
+                rationale=str(h.get("reason", "")),
+            ))
         except Exception as e:
             warnings.append(f"hypothesis {h.get('id')} skipped: {str(e)[:150]}")
 
     timeline = []
     for t in result.get("timeline", []):
         try:
-            timeline.append(TimelineEvent(timestamp=str(t.get("time", "")),
-                                          component=component,
-                                          description=str(t.get("event", "")),
-                                          evidence_ids=[str(t.get("evidence_id"))]))
+            eids = [str(e) for e in (t.get("evidence_ids") or []) if e]
+            if not eids and t.get("evidence_id"):
+                eids = [str(t.get("evidence_id"))]
+            ev_comp = str(t.get("component") or "").strip() or component
+            timeline.append(TimelineEvent(
+                timestamp=str(t.get("time", "")),
+                component=ev_comp,
+                description=str(t.get("event", "")),
+                evidence_ids=eids,
+            ))
         except Exception as e:
             warnings.append(f"timeline event skipped: {str(e)[:150]}")
 
@@ -162,12 +192,36 @@ def assemble(result: dict, incident_id: str, out_dir: str, tracker=None):
         except Exception as e:
             warnings.append(f"validate_package failed: {str(e)[:150]}")
 
+    analysis = {
+        "triage_reasoning": tri.get("reasoning", ""),
+        "immediate_failure": (rc or {}).get("immediate_failure", ""),
+        "earliest_causal_change": (rc or {}).get("earliest_causal_change", ""),
+        "confidence_rationale": (rc or {}).get("confidence_rationale", ""),
+        "five_whys": (rc or {}).get("five_whys") or [],
+        "causal_chain_detail": (rc or {}).get("causal_chain") or [],
+        "evidence_correlations": result.get("evidence_correlations") or [],
+        "red_herrings": result.get("red_herrings") or [],
+        "contributing_factors": result.get("contributing_factors") or [],
+        "detection_gaps": result.get("detection_gaps") or [],
+        "downstream_impact": downstream,
+        "hypotheses_detail": result.get("hypotheses") or [],
+        "timeline_detail": result.get("timeline") or [],
+        "remediation_plan": result.get("remediation_plan") or {},
+        "verification": result.get("verification") or {},
+        "tool_metrics": result.get("tool_metrics") or [],
+        "evidence_coverage": result.get("evidence_coverage") or {},
+        "injection_notes_from_model": result.get("injection_notes_from_model") or [],
+    }
+
     try:
         from src.outputs import render
         try:
-            render(pkg, out_dir, validation_problems=pkg_problems)
+            render(pkg, out_dir, validation_problems=pkg_problems, analysis=analysis)
         except TypeError:
-            render(pkg, out_dir)
+            try:
+                render(pkg, out_dir, validation_problems=pkg_problems)
+            except TypeError:
+                render(pkg, out_dir)
     except Exception as e:
         warnings.append(f"render failed: {type(e).__name__}: {str(e)[:300]}")
     return pkg, warnings

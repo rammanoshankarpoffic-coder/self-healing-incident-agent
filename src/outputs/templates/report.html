@@ -76,6 +76,7 @@ ul,ol{margin:6px 0;padding-left:22px}
       {% if conf is not none %}
       <p class="big">{{ conf_pct }}% ({{ conf_level }})</p>
       <div class="bar"><span style="width:{{ conf_pct }}%"></span></div>
+      {% if analysis.confidence_rationale %}<p class="muted">{{ analysis.confidence_rationale }}</p>{% endif %}
       {% if p.root_cause.missing_evidence %}<p class="muted">Still missing: {{ p.root_cause.missing_evidence | join("; ") }}</p>{% endif %}
       {% else %}<p class="muted">Not assessed.</p>{% endif %}
     </div>
@@ -153,14 +154,52 @@ ul,ol{margin:6px 0;padding-left:22px}
 </div></details>
 
 {% if p.root_cause %}
-<details><summary>Root cause and causal chain</summary><div class="body">
+<details open><summary>Root cause, 5-Whys, and causal chain</summary><div class="body">
   <p><strong>Symptom:</strong> {{ p.root_cause.symptom }}</p>
+  {% if analysis.immediate_failure %}<p><strong>Immediate failure:</strong> {{ analysis.immediate_failure }}</p>{% endif %}
   <p><strong>Cause:</strong> {{ p.root_cause.cause }}</p>
+  {% if analysis.earliest_causal_change %}<p><strong>Earliest causal change:</strong> {{ analysis.earliest_causal_change }}</p>{% endif %}
   <p><strong>Where:</strong> {{ p.root_cause.where }}</p>
+  {% if analysis.five_whys %}<p><strong>5-Whys Analysis:</strong></p><ol>{% for w in analysis.five_whys %}<li><strong>{{ w.why }}</strong> &rarr; {{ w.answer }} ({{ evlinks(w.evidence_ids) }})</li>{% endfor %}</ol>{% endif %}
   {% if p.root_cause.causal_chain %}<p><strong>Causal chain (cause to symptom):</strong></p><ol>{% for s in p.root_cause.causal_chain %}<li>{{ s }}</li>{% endfor %}</ol>{% endif %}
   {% if p.root_cause.claims %}<p><strong>Claims and their evidence:</strong></p>
   <ul>{% for c in p.root_cause.claims %}<li>{{ c.statement }} ({{ evlinks(c.evidence_ids) }}){% if c.quote %}<pre>{{ c.quote }}</pre>{% endif %}</li>{% endfor %}</ul>{% endif %}
   {% if p.root_cause.missing_evidence %}<p><strong>Missing evidence:</strong></p><ul>{% for m in p.root_cause.missing_evidence %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+</div></details>
+{% endif %}
+
+{% if analysis.evidence_correlations or analysis.detection_gaps or analysis.red_herrings or analysis.contributing_factors %}
+<details><summary>Evidence correlation, detection gaps, and red herrings</summary><div class="body">
+  {% if analysis.evidence_correlations %}
+  <h3>Evidence Correlation Matrix</h3>
+  <table><tr><th>Sources</th><th>Relationship</th><th>Causal Significance</th></tr>
+  {% for c in analysis.evidence_correlations %}<tr><td>{{ c.sources | join(", ") }}</td><td>{{ c.relationship }}</td><td>{{ c.causal_significance }}</td></tr>{% endfor %}</table>
+  {% endif %}
+  {% if analysis.red_herrings %}
+  <h3>Red Herrings</h3>
+  <ul>{% for rh in analysis.red_herrings %}<li><strong>{{ rh.evidence_id }}</strong>: {{ rh.event }} &mdash; {{ rh.why_unrelated }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if analysis.contributing_factors %}
+  <h3>Contributing Factors</h3>
+  <ul>{% for cf in analysis.contributing_factors %}<li>{{ cf }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if analysis.detection_gaps %}
+  <h3>Detection Gap Analysis</h3>
+  <table><tr><th>Gap</th><th>Category</th><th>Basis</th><th>Evidence</th><th>Recommendation</th></tr>
+  {% for g in analysis.detection_gaps %}<tr><td>{{ g.gap }}</td><td>{{ g.category }}</td><td>{{ g.confirmed_or_inferred }}</td><td>{{ evlinks(g.evidence_ids) }}</td><td>{{ g.recommendation }}</td></tr>{% endfor %}</table>
+  {% endif %}
+</div></details>
+{% endif %}
+
+{% if analysis.remediation_plan %}
+<details><summary>Structured remediation plan (PROPOSED, NOT APPLIED)</summary><div class="body">
+  {% for section_key, section_title in [("immediate_mitigation", "Immediate Mitigation"), ("permanent_fix", "Permanent Remediation"), ("preventive_controls", "Preventive Controls"), ("monitoring_improvements", "Monitoring Improvements"), ("regression_tests", "Regression Tests"), ("rollback_strategy", "Rollback Strategy"), ("verification_procedure", "Verification Procedure")] %}
+  {% set items = analysis.remediation_plan.get(section_key) %}
+  {% if items %}
+  <h3>{{ section_title }}</h3>
+  <ul>{% for it in items %}<li>{% if it is mapping %}<strong>[{{ it.priority or "P1" }}]</strong> {{ it.action }} <span class="notapplied">{{ it.status or "PROPOSED (NOT APPLIED)" }}</span>{% if it.reason %}<br><span class="muted">Reason: {{ it.reason }}</span>{% endif %}{% if it.validation_method %}<br><span class="muted">Validation: {{ it.validation_method }}</span>{% endif %}{% else %}{{ it }}{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% endfor %}
 </div></details>
 {% endif %}
 
@@ -175,6 +214,21 @@ ul,ol{margin:6px 0;padding-left:22px}
   </div>
   {% else %}<p class="muted">No evidence recorded.</p>{% endfor %}
 </div></details>
+
+{% if analysis.verification or analysis.tool_metrics %}
+<details><summary>Independent verification &amp; tool execution summary</summary><div class="body">
+  {% if analysis.verification %}
+  <p><strong>Verification Status:</strong> <span class="badge">{{ analysis.verification.status }}</span> &mdash; {{ analysis.verification.final_justification }}</p>
+  <ul>{% for chk in analysis.verification.checks %}<li><strong>{{ "PASS" if chk.passed else "FAIL" }}</strong> <code>{{ chk.name }}</code>: {{ chk.detail }}</li>{% endfor %}</ul>
+  {% if analysis.verification.unresolved_questions %}<p><strong>Unresolved questions:</strong> {{ analysis.verification.unresolved_questions | join("; ") }}</p>{% endif %}
+  {% endif %}
+  {% if analysis.tool_metrics %}
+  <h3>Tool Execution Summary</h3>
+  <table><tr><th>Tool</th><th>Status</th><th>Duration (ms)</th><th>Evidence / Error</th></tr>
+  {% for m in analysis.tool_metrics %}<tr><td><code>{{ m.tool }}</code></td><td>{{ "OK" if m.success else "FAIL" }}</td><td>{{ m.duration_ms }}</td><td>{{ m.evidence_id or m.error or "none" }}</td></tr>{% endfor %}</table>
+  {% endif %}
+</div></details>
+{% endif %}
 
 {% if p.usage %}
 <details><summary>Usage declaration</summary><div class="body">

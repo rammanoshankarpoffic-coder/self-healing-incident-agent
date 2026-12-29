@@ -171,3 +171,27 @@ No key, or no internet? Set `LLM_PROVIDER=ollama` in `.env` to use a local model
 are already set in `.env.example`; the model that actually answered and the seed are recorded in `usage_declaration.md`.
 
 <!-- person-c:end -->
+
+## IncidentIQ Web Platform (Interactive UI & Live SSE)
+
+Start the zero-dependency backend and enterprise web interface:
+
+```cmd
+.venv\Scripts\python.exe -m src.web --host 127.0.0.1 --port 8080
+```
+
+Open `http://127.0.0.1:8080` in your browser to access:
+- **Overview & History:** Real-time metrics from stored and active investigations.
+- **New Investigation & Live Monitor:** Launch bundle investigations and watch live Server-Sent Events (SSE) stage progression.
+- **Evidence & Hypothesis Explorers:** Filterable evidence provenance, coverage ratios, and supporting/refuting hypothesis links.
+- **Timeline & Causal Graph:** Interactive SVG dependency propagation graph and chronological timeline.
+- **HTML & Markdown Reports:** Unified 22-section report viewer with export downloads (`.html`, `.md`, `.json`).
+- **Model Routing & System Health:** Task-based model routing (`LLM_REASONING_MODEL`, `LLM_STRUCTURED_MODEL`, `LLM_FALLBACK_MODELS`) and independent output validation (`src/safety/validator.py`).
+
+## Multi-Incident Benchmark
+
+Run the reproducible benchmark suite (outputs to `verification/antigravity_improved_04/`):
+
+```cmd
+.venv\Scripts\python.exe scripts\run_benchmark.py
+```
