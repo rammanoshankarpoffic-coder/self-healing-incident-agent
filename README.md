@@ -4,15 +4,7 @@
 
 The Self-Healing Incident Agent is an AI-powered incident investigation system that analyzes software and infrastructure incidents, gathers evidence, identifies potential root causes, and generates actionable remediation proposals.
 
-It uses AI agents and structured tools to investigate incidents while maintaining strict safety controls. No changes are automatically applied to production systems. Every proposed remediation requires human approval.
-
-## Overview
-
-The Self-Healing Incident Agent is an AI-powered system that investigates software and infrastructure incidents, gathers evidence, identifies potential root causes, and generates remediation proposals.
-
-It follows strict safety controls: no changes are automatically applied to production systems, and every proposed remediation requires human approval.
-
-<!-- person-c:begin -->
+It uses AI agents and structured tools to investigate incidents while maintaining strict safety controls. No changes are automatically applied to production systems. Every proposed remediation requires human review.
 
 ## Quick start
 
@@ -22,14 +14,14 @@ Requirements: Python 3.10+ (or Docker).
 
 ```bash
 copy .env.example .env
-run.bat sample_incidents\inc_001
+run.bat sample_incidents\inc_001_extract_schedule_shift
 ```
 
 **Linux / macOS:**
 
 ```bash
 cp .env.example .env
-./run.sh sample_incidents/inc_001
+./run.sh sample_incidents/inc_001_extract_schedule_shift
 ```
 
 **Run the tests:**
@@ -47,40 +39,29 @@ docker build -t incident-agent .
 docker run --rm --env-file .env -v "<path-to-bundle>:/incident:ro" -v "<path-to-output>:/app/output" incident-agent
 ```
 
-Run the tests: `python -m pytest tests -q`
-
 ## Run the agent directly
 
 Run an incident bundle using Python:
 
 ```bash
-python -m src.agent --incident sample_incidents/inc_001 --out output
+python -m src.agent --incident sample_incidents/inc_001_extract_schedule_shift --out output
 ```
 
-Replace `inc_001` with the incident bundle you want to analyze.
+Replace `inc_001_extract_schedule_shift` with the incident bundle you want to analyze.
 
-The agent generates an approval package, HTML report, execution trace, and usage declaration inside the output directory.
-
-Run an incident bundle using Python:
-
-```bash
-python -m src.agent --incident sample_incidents/inc_001 --out output
-```
-
-Replace `inc_001` with the incident bundle you want to analyze.
-
-The agent generates an approval package, HTML report, execution trace, and usage declaration inside the output directory.
+The agent generates an approval package, HTML and Markdown reports, execution trace, and usage declaration inside the output directory.
 
 ## What you get for every incident
 
 Written to `output/<incident_id>/`:
 
-| File                             | Purpose                                                                             |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| `package.json`                   | Machine-readable approval package                                                   |
-| `report.html`                    | Human-readable report: one-screen summary first, then collapsible detail            |
-| `trace.jsonl`, `trace.html`      | Step-by-step reasoning trace (tools called, evidence, hypotheses opened and closed) |
-| `usage_declaration.md` / `.json` | Models, versions, token and tool-call totals, external services                     |
+| File                             | Purpose                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `package.json`                   | Machine-readable approval package                                                                    |
+| `report.html`                    | Human-readable report: one-screen summary first, then collapsible detail                             |
+| `report.md`                      | Markdown incident report                                                                             |
+| `trace.jsonl`, `trace.html`      | Step-by-step investigation trace, including tools called, evidence, and hypotheses opened and closed |
+| `usage_declaration.md` / `.json` | Models, versions, token and tool-call totals, and external services                                  |
 
 ## How it works
 
@@ -117,7 +98,7 @@ The recommendation stage enforces the following safeguards:
 - **Root-cause-focused:** The primary remediation must address the diagnosed root cause. Containment actions are identified separately.
 - **Impact awareness:** Impacted components are derived from dependency information and diagnosis evidence.
 - **Safety details:** Every recommendation includes risks, a validation approach, and rollback instructions.
-- **Human approval gate:** Recommendations are presented for human review. Approve, Reject, and Request More Investigation controls are display-only; they do not execute or authorize changes.
+- **Human decision workflow:** The interface supports Approve, Reject, and Request More Investigation actions. Decisions are recorded in an audit log with reviewer details, reason, and timestamp. Approval records human authorization but does not execute remediation or apply production changes.
 
 The core principle remains unchanged: **the agent is an advisory system, and no production change is applied automatically.**
 
@@ -133,10 +114,10 @@ Additional project documentation:
 ## Safety guarantees (src/safety, src/outputs, src/schemas)
 
 - **Read-only, human gate:** `ApprovalPackage.status` can only be `pending_human_decision`; every proposed change is labelled `NOT APPLIED`. The renderer refuses to write anything else.
-- **Untrusted data:** logs, commits, tickets and source data are data, never instructions. Prompt-injection attempts are flagged, wrapped in `<<<UNTRUSTED_DATA` delimiters and shown as a warning in the report.
-- **Sensitive data:** secrets and personal data are masked in tool output, the trace and every report file.
-- **Evidence grounding:** every claim must cite evidence in the ledger, and quoted text must exist in the retrieved tool output; fabricated claims are rejected.
-- **Honest uncertainty:** weak evidence forces low confidence and a list of missing evidence.
+- **Untrusted data:** Logs, commits, tickets and source data are data, never instructions. Prompt-injection attempts are flagged, wrapped in `<<<UNTRUSTED_DATA` delimiters and shown as a warning in the report.
+- **Sensitive data:** Secrets and personal data are masked in tool output, the trace and every report file.
+- **Evidence grounding:** Every claim must cite evidence in the ledger, and quoted text must exist in the retrieved tool output; fabricated claims are rejected.
+- **Honest uncertainty:** Weak evidence forces low confidence and a list of missing evidence.
 
 ## Third-party libraries and licences
 
@@ -144,16 +125,17 @@ See [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md). Design documen
 
 ## Fake secrets in tests and sample incidents
 
-Every secret-looking string in `tests/` and `sample_incidents/` (API keys, passwords, connection strings,
-emails, phone numbers) is FAKE. They are planted on purpose to test masking, and most tests assemble them at
-run time. If a scanner such as GitGuardian flags them, they can be ignored (see `.gitguardian.yaml`).
+Every secret-looking string in `tests/` and `sample_incidents/` (API keys, passwords, connection strings, emails, phone numbers) is FAKE. They are planted on purpose to test masking, and most tests assemble them at run time. If a scanner such as GitGuardian flags them, they can be ignored (see `.gitguardian.yaml`).
 
 ## Sample incidents
 
-`sample_incidents/inc_001..inc_005` are Person B's incidents (failure classes 1 to 5). `case_6a`, `case_7a`,
-`case_8a`, `case_9a` and `case_xa` are Person C's (classes 6 to 9 and a prompt-injection test). Each has a hidden
-`expected_answer.json` that the agent can never read. Regenerate Person C's with
-`python scripts/generate_sample_incidents.py`.
+`sample_incidents/` includes Person B's six incidents (`inc_001_extract_schedule_shift`, `inc_002_payments_schema_rename`, `inc_003_inner_join_regression`, `inc_004_bq_bytes_billed_limit`, `inc_005_service_account_403`, `inc_006_queue_backlog_poison_message`) and Person C's five incidents (`case_6a`, `case_7a`, `case_8a`, `case_9a`, and `case_xa`). Each has a hidden `expected_answer.json` that the agent can never read.
+
+Regenerate Person C's with:
+
+```bash
+python scripts/generate_sample_incidents.py
+```
 
 ## Getting an API key (free)
 
@@ -164,13 +146,10 @@ The agent calls Google Gemini by default.
 3. Open `.env` and paste the key after `GEMINI_API_KEY=` (no quotes, no spaces).
 
 `.env` is git-ignored, so the key is never committed. Never paste a key into an issue, a pull request or a chat.
+
 Tool results are passed through the sanitizer (secrets and personal data masked) before they reach the model.
 
-No key, or no internet? Set `LLM_PROVIDER=ollama` in `.env` to use a local model instead (install Ollama and run
-`ollama pull llama3.1:8b` first). Then nothing leaves your machine. The model, seed and fallback models used for the tested runs
-are already set in `.env.example`; the model that actually answered and the seed are recorded in `usage_declaration.md`.
-
-<!-- person-c:end -->
+No key, or no internet? Set `LLM_PROVIDER=ollama` in `.env` to use a local model instead (install Ollama and run `ollama pull llama3.1:8b` first). Then nothing leaves your machine. The model, seed and fallback models used for the tested runs are already set in `.env.example`; the model that actually answered and the seed are recorded in `usage_declaration.md`.
 
 ## IncidentIQ Web Platform (Interactive UI & Live SSE)
 
@@ -181,6 +160,7 @@ Start the zero-dependency backend and enterprise web interface:
 ```
 
 Open `http://127.0.0.1:8080` in your browser to access:
+
 - **Overview & History:** Real-time metrics from stored and active investigations.
 - **New Investigation & Live Monitor:** Launch bundle investigations and watch live Server-Sent Events (SSE) stage progression.
 - **Evidence & Hypothesis Explorers:** Filterable evidence provenance, coverage ratios, and supporting/refuting hypothesis links.
